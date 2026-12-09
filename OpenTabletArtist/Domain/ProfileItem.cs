@@ -36,8 +36,26 @@ public record ProfileItem(Profile Profile, bool IsDetected, DateTime? LastSeen)
         {
             if (IsDetected) return "CONNECTED";
             if (LastSeen == null) return null;
-            return $"Last seen {LastSeen.Value:yyyy-MM-dd} at {LastSeen.Value:h:mm tt}";
+            return FormatLastSeen(LastSeen.Value, DateTime.Now);
         }
+    }
+
+    /// <summary>
+    /// "Last seen today at 3:15 PM": the day counts in calendar days, not elapsed hours, so a tablet
+    /// unplugged at 11 PM reads "yesterday" the next morning. Today, yesterday, then "N days ago" up
+    /// to two weeks; past that, the date itself.
+    /// </summary>
+    public static string FormatLastSeen(DateTime lastSeen, DateTime now)
+    {
+        var days = (now.Date - lastSeen.Date).Days;
+        var day = days switch
+        {
+            <= 0 => "today",
+            1 => "yesterday",
+            < 14 => $"{days} days ago",
+            _ => lastSeen.ToString("yyyy-MM-dd"),
+        };
+        return $"Last seen {day} at {lastSeen:h:mm tt}";
     }
 
     private static string FormatRelativeTime(DateTime lastSeen)
