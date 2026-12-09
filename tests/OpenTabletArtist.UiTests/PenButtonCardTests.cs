@@ -352,7 +352,9 @@ public class PenButtonCardTests
     public void AButtonThatSharesItsAction_WearsTheSharedColour_AndSaysWhoItMatches()
     {
         var (window, card, row, _) = Show(PenButtonBinding.MakeDefault(1));
-        var shared = Color.Parse("#0F766E");
+        // Each theme has its own shared colour, so ask the card's theme for it rather than naming one.
+        Assert.True(card.TryFindResource("PenShared", card.ActualThemeVariant, out var found));
+        var shared = (Color)found!;
 
         Assert.False(Shown(card, "same as 2"));
         var before = NumberColor(card);
