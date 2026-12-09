@@ -165,8 +165,10 @@ public class ScribbleFillsTheWindowTests
         window.Close();
     }
 
+    /// <summary>Scribble asks to fill; so do the pages that scroll themselves (see
+    /// <see cref="SelfScrollingPagesFillTheWindowTests"/>); plain pages do not.</summary>
     [AvaloniaFact]
-    public void OnlyScribble_AsksToFill()
+    public void ScribbleAsksToFill_PlainPagesDoNot()
     {
         Assert.True(PageLayout.FillsHeight(new TestViewModel(new NoopDebugSession(), new FakeDeviceData())));
         Assert.False(PageLayout.FillsHeight(null));

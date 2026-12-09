@@ -135,14 +135,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     // no view-lookup converter, and no per-view DataContext re-point.
     [ObservableProperty] private ObservableObject? _currentPage;
 
-    /// <summary>Pages that manage their own scrolling get the outer content ScrollViewer <c>Disabled</c>,
-    /// which bounds them to the viewport so their inner scroll engages and their fixed chrome stops
-    /// scrolling away: the tablet detail page (fixed header + per-tab scroll, #507), and the ADVANCED
-    /// <c>Console</c> tab (fixed toolbar + an internally-scrolling log list, so it never shows dual
-    /// scrollbars). Every other page is plain content and uses the outer scroll (<c>Auto</c>).</summary>
+    /// <summary>Pages that manage their own scrolling (see <see cref="PageLayout.ScrollsItself"/>) get the outer
+    /// content ScrollViewer <c>Disabled</c>, so their inner scroll engages and their fixed chrome stops
+    /// scrolling away. Every other page is plain content and uses the outer scroll (<c>Auto</c>).</summary>
     public Avalonia.Controls.Primitives.ScrollBarVisibility ContentScrollBarVisibility =>
-        CurrentPage is TabletPageViewModel or TabletDetailViewModel
-        || (CurrentPage is AdvancedViewModel adv && adv.SelectedTab == Domain.AdvancedTab.Console)
+        PageLayout.ScrollsItself(CurrentPage)
             ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
             : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
 
@@ -282,7 +279,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Advanced.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AdvancedViewModel.SelectedTab))
+            {
                 OnPropertyChanged(nameof(ContentScrollBarVisibility));
+                OnPropertyChanged(nameof(ContentVerticalAlignment));
+            }
         };
         // The SETTINGS page holds OTA's own preferences as tabs, sharing the same VM instances,
         // under its own page-menu entry in front of ADVANCED. Presets (#571) and Developer
