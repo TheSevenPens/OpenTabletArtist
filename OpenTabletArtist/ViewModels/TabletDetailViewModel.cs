@@ -16,6 +16,7 @@ using OpenTabletArtist.Concurrency;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 using OtdInterop;
+using OtdHealth;
 
 namespace OpenTabletArtist.ViewModels;
 
@@ -50,8 +51,8 @@ public sealed record RotationOption(int Degrees, string Label);
 /// </summary>
 public partial class TabletDetailViewModel : ObservableObject, IDisposable
 {
-    private const string WinInkAbsoluteModePath = "VoiDPlugins.OutputMode.WinInkAbsoluteMode";
-    private const string WinInkRelativeModePath = "VoiDPlugins.OutputMode.WinInkRelativeMode";
+    private const string WinInkAbsoluteModePath = PenOutput.WinInkAbsoluteModePath;
+    private const string WinInkRelativeModePath = PenOutput.WinInkRelativeModePath;
     // OTD's built-in output modes — used on macOS/Linux, where Windows Ink doesn't exist. Their type
     // names carry "Absolute"/"Relative", so the substring detection in RefreshFromProfile recognises
     // them exactly as it does the WinInk modes (#140).
@@ -713,7 +714,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // (Services/WindowsInkAutoSetup). If the flag is set only after the await, that reconcile races in
         // first, sees this tablet as still-not-opted-out, and flips it back to Windows Ink — so "Don't use
         // Windows Ink" would switch on for a moment then immediately revert (#winink-revert).
-        if (path.Contains("WinInk", StringComparison.OrdinalIgnoreCase))
+        if (PenOutput.IsPenOutput(path))
             WinInkAutoOptOut.Clear(_profile.Tablet);
         else
             WinInkAutoOptOut.OptOut(_profile.Tablet);
@@ -1171,15 +1172,17 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OutputModePath = _profile.OutputMode?.Path ?? "Not set";
         OutputModeShort = OutputModePath.Split('.').LastOrDefault() ?? OutputModePath;
 
-        var isWinInk = OutputModePath.Contains("WinInk", StringComparison.OrdinalIgnoreCase);
+        // Either pen-output method counts: Windows Pen Pointer sends pressure and tilt just as Windows Ink does.
+        var isWinInk = PenOutput.IsPenOutput(OutputModePath);
 
         _skipOutputModeChange = true;
         // Detect the movement direction from the mode-path name, so OTD's NATIVE modes
         // (OpenTabletDriver.Desktop.Output.AbsoluteMode/RelativeMode) are recognised as well as the
         // WinInk modes — both carry the word "Absolute"/"Relative" (#140). For a WinInk path this is the
         // same result the old exact-match gave, so Windows behaviour is unchanged.
-        IsAbsoluteOutputMode = OutputModePath.Contains("Absolute", StringComparison.OrdinalIgnoreCase);
-        IsRelativeOutputMode = OutputModePath.Contains("Relative", StringComparison.OrdinalIgnoreCase);
+        // Windows Pen Pointer's type name carries neither word, but it is absolute; PenOutput knows that.
+        IsAbsoluteOutputMode = PenOutput.IsAbsoluteMode(OutputModePath);
+        IsRelativeOutputMode = PenOutput.IsRelativeMode(OutputModePath);
         // "Don't use Windows Ink" is on whenever a Windows tablet is on a non-WinInk mode — either
         // direction (#549).
         DisableWindowsInk = OperatingSystem.IsWindows() && !isWinInk;

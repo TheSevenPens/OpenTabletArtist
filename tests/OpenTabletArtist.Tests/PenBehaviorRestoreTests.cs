@@ -57,4 +57,21 @@ public class PenBehaviorRestoreTests
 
         Assert.False(PenBehaviorRestore.ToRecommended(profile, isWindows: true));
     }
+
+    [Fact]
+    public void ToRecommended_LeavesWindowsPenPointerAlone_OnWindows()
+    {
+        // Windows Pen Pointer already delivers pressure and tilt; switching it to Windows Ink would need VMulti.
+        var profile = new Profile
+        {
+            Tablet = "T",
+            OutputMode = new PluginSettingStore(typeof(object), true) { Path = OtdHealth.PenOutput.PenPointerModePath },
+        };
+        profile.BindingSettings.TipButton = PenSwitchBinding.MakeAdaptiveBinding(PenSwitchKind.Tip);
+        profile.BindingSettings.DisablePressure = true;
+
+        Assert.True(PenBehaviorRestore.ToRecommended(profile, isWindows: true));
+        Assert.Equal(OtdHealth.PenOutput.PenPointerModePath, profile.OutputMode!.Path);
+        Assert.False(profile.BindingSettings.DisablePressure);
+    }
 }

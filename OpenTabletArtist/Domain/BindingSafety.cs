@@ -1,4 +1,5 @@
 using OpenTabletDriver.Desktop.Reflection;
+using OtdHealth;
 
 namespace OpenTabletArtist.Domain;
 
@@ -23,9 +24,9 @@ public enum BindingHazard
 /// </summary>
 public static class BindingSafety
 {
-    /// <summary>True when the output mode path is one of the Windows Ink plugin's modes.</summary>
-    public static bool IsWindowsInkOutput(string? outputModePath) =>
-        outputModePath != null && outputModePath.Contains("WinInk", StringComparison.OrdinalIgnoreCase);
+    /// <summary>True when the output mode path is one of the Windows Ink plugin's modes. Windows Pen Pointer is
+    /// deliberately not included: its button and mouse behaviour differs, and is assessed separately.</summary>
+    public static bool IsWindowsInkOutput(string? outputModePath) => PenOutput.IsWindowsInk(outputModePath);
 
     public static BindingHazard Assess(PluginSettingStore? store, bool outputIsWindowsInk)
     {

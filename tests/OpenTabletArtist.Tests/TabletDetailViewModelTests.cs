@@ -394,6 +394,20 @@ public class TabletDetailViewModelTests
     }
 
     [Fact]
+    public void WindowsPenPointerMode_IsDetectedAsAbsolute_AndAPenMode()
+    {
+        // Its type name has no "Absolute" and no "WinInk", but it is an absolute pen-output mode.
+        var settings = SettingsWithMode("T", OtdHealth.PenOutput.PenPointerModePath);
+        var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+
+        Assert.True(vm.IsAbsoluteMode);
+        Assert.True(vm.CanCalibrate);
+        Assert.False(vm.PressesLikeMouse);   // pressure and tilt reach apps
+        Assert.False(vm.CanFixOutputMode);   // nothing to fix
+    }
+
+    [Fact]
     public void NativeRelativeMode_IsDetectedAsRelative_AndNotCalibratable()
     {
         var settings = SettingsWithMode("T", NativeRelative);

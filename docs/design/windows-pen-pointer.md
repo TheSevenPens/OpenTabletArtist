@@ -1,6 +1,6 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
-**Status:** Decided; implementation not started
+**Status:** Decided; phase 1 (foundation) implemented
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -140,6 +140,30 @@ The override is stored in OTA's own settings (`AppSettings`), not in OTD's setti
 
 **Behaviour change while refactoring.** `IsPenOutput` is true for both methods. Callers that really
 mean "Windows Ink specifically" (the `WindowsInkButtonHandler` binding checks) use `BackendOf`.
+
+**As implemented in phase 1:**
+
+- `PenOutput`, `PenOutputBackend`, `PenOutputPreference` and `PenOutputChoice` live in
+  `OtdHealth/PenOutput.cs`, so the collector and the app share them.
+- The capability probe is `OtdHealth.Collector/WindowsPointerCapability.cs` (`HostProbes.PointerCapability()`).
+- The override is stored by `Services/PenOutputSettings.cs` under the `PenOutputPreference` key. It has
+  no UI yet.
+
+How each call site was moved:
+
+| Call site | Now uses | Why |
+| --- | --- | --- |
+| `ProfileInspector` (health) | `IsWindowsInk` | Keeps the health result exactly as before; phase 2 redoes it |
+| `AppSession.HasWindowsInk` | `IsWindowsInk` | It reports the Windows Ink plugin specifically |
+| `BindingSafety.IsWindowsInkOutput` | `IsWindowsInk` | Pen Pointer button behaviour is assessed separately in phase 4 |
+| `SetupActions` | `IsPenOutput` | The list of tablets to switch skips tablets already on either pen mode |
+| `PenBehaviorRestore` | `IsPenOutput` | Leaves a tablet already on either pen mode alone |
+| `TabletDetailViewModel` (pen-mode test, opt-out) | `IsPenOutput` | Same reason |
+| `TabletDetailViewModel` (direction) | `IsAbsoluteMode` / `IsRelativeMode` | They know Pen Pointer is absolute |
+
+The only visible effect: a tablet that someone set to Windows Pen Pointer in OTD's own UI is now
+treated as a pen mode. It is no longer offered "Fix to Windows Ink", no longer switched back by
+auto-setup or the pen-behaviour restore, and it is shown as absolute.
 
 ### 2. Detecting Pen Pointer support (new host probe)
 

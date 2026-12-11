@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using OpenTabletDriver.Desktop.Profiles;
 using OpenTabletDriver.Desktop.Reflection;
 using OpenTabletArtist.Domain;
+using OtdHealth;
 
 namespace OpenTabletArtist.Services;
 
@@ -15,8 +16,6 @@ namespace OpenTabletArtist.Services;
 /// </summary>
 public sealed class SetupActions
 {
-    private const string WinInkAbsoluteModePath = "VoiDPlugins.OutputMode.WinInkAbsoluteMode";
-
     private readonly ISettingsCoordinator _settings;
     private readonly IDeviceData _device;
 
@@ -26,12 +25,12 @@ public sealed class SetupActions
         _device = device;
     }
 
-    private static bool IsWinInk(Profile p) =>
-        (p.OutputMode?.Path ?? "").Contains("WinInk", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Names of connected tablets whose output mode isn't a Windows Ink mode.</summary>
+    /// <summary>Names of connected tablets whose output mode sends no pen pressure or tilt. A tablet already on
+    /// a pen-output mode (Windows Ink or Windows Pen Pointer) is not listed, so a deliberate Windows Pen
+    /// Pointer choice is never switched back to Windows Ink.</summary>
     public IReadOnlyList<string> DetectedTabletsNotOnWindowsInk() =>
-        _device.Profiles.Where(p => p.IsDetected && !IsWinInk(p.Profile)).Select(p => p.Tablet).ToList();
+        _device.Profiles.Where(p => p.IsDetected && !PenOutput.IsPenOutput(p.Profile.OutputMode?.Path))
+            .Select(p => p.Tablet).ToList();
 
     /// <summary>Sets connected non-Windows-Ink tablets to Windows Ink Absolute mode, then applies +
     /// persists. Returns how many tablets were changed (0 if none needed it or there are no settings).
@@ -49,8 +48,8 @@ public sealed class SetupActions
             var prof = settings.Profiles.FirstOrDefault(p =>
                 string.Equals(p.Tablet, name, StringComparison.OrdinalIgnoreCase));
             if (prof == null) continue;
-            prof.OutputMode ??= new PluginSettingStore(WinInkAbsoluteModePath, true);
-            prof.OutputMode.Path = WinInkAbsoluteModePath;
+            prof.OutputMode ??= new PluginSettingStore(PenOutput.WinInkAbsoluteModePath, true);
+            prof.OutputMode.Path = PenOutput.WinInkAbsoluteModePath;
             WinInkAutoOptOut.Clear(name); // now on Windows Ink → no longer opted out (keeps the set fresh)
             changed++;
         }

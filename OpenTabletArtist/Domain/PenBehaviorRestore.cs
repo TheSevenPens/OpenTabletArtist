@@ -1,6 +1,7 @@
 using System;
 using OpenTabletDriver.Desktop.Profiles;
 using OpenTabletDriver.Desktop.Reflection;
+using OtdHealth;
 
 namespace OpenTabletArtist.Domain;
 
@@ -11,9 +12,8 @@ namespace OpenTabletArtist.Domain;
 /// </summary>
 public static class PenBehaviorRestore
 {
-    /// <summary>The VoiD Windows Ink absolute output mode (Windows). Mirrors the constant in
-    /// <c>TabletDetailViewModel</c>; the recommended output mode for pressure + tilt.</summary>
-    public const string WinInkAbsoluteModePath = "VoiDPlugins.OutputMode.WinInkAbsoluteMode";
+    /// <summary>The VoiD Windows Ink absolute output mode (Windows); the mode this restores to.</summary>
+    public const string WinInkAbsoluteModePath = PenOutput.WinInkAbsoluteModePath;
 
     /// <summary>Set <paramref name="profile"/> to the artist-recommended pen behaviour. Returns true if it
     /// changed anything (so the caller can skip a no-op apply).</summary>
@@ -27,7 +27,9 @@ public static class PenBehaviorRestore
         if (isWindows)
         {
             var path = profile.OutputMode?.Path ?? "";
-            if (!path.Contains("WinInk", StringComparison.OrdinalIgnoreCase))
+            // Already on a pen-output mode (Windows Ink or Windows Pen Pointer): pressure and tilt already
+            // reach apps, so leave the mode alone.
+            if (!PenOutput.IsPenOutput(path))
             {
                 profile.OutputMode ??= new PluginSettingStore(WinInkAbsoluteModePath, true);
                 profile.OutputMode.Path = WinInkAbsoluteModePath;

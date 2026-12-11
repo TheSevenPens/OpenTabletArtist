@@ -12,6 +12,7 @@ using OpenTabletArtist.Domain;
 using OtdInterop;
 using DaemonVersionGate = OtdHealth.DaemonVersionGate;
 using OtdVersion = OtdHealth.OtdVersion;
+using OtdHealth;
 
 namespace OpenTabletArtist.Services;
 
@@ -1204,7 +1205,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
                 {
                     var mode = Profiles[0].Profile.OutputMode?.Path;
                     OutputMode = mode?.Split('.').LastOrDefault() ?? "Unknown";
-                    HasWindowsInk = mode?.Contains("WinInk", StringComparison.OrdinalIgnoreCase) ?? false;
+                    HasWindowsInk = PenOutput.IsWindowsInk(mode);
                 }
             }
 
@@ -1345,8 +1346,9 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         {
             Profiles = settings.Profiles.Select(p => new ProfileItem(p,
                 DetectedTablets.Any(t => t.Name == p.Tablet), null)).ToList();
-            OutputMode = settings.Profiles.FirstOrDefault()?.OutputMode?.Path?.Split('.').LastOrDefault() ?? "Unknown";
-            HasWindowsInk = OutputMode.Contains("WinInk", StringComparison.OrdinalIgnoreCase);
+            var modePath = settings.Profiles.FirstOrDefault()?.OutputMode?.Path;
+            OutputMode = modePath?.Split('.').LastOrDefault() ?? "Unknown";
+            HasWindowsInk = PenOutput.IsWindowsInk(modePath);
         }
         DataLoaded?.Invoke();
     }
