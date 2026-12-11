@@ -26,7 +26,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppSession _session;
     private readonly DaemonStatusViewModel _daemonStatus;
     private readonly TabletAutoMapper _autoMapper;
-    private readonly WindowsInkAutoSetup _winInkAutoSetup;
+    private readonly PenOutputAutoSetup _penOutputAutoSetup;
     private readonly IDialogService _dialogs;
     private readonly DriverConflictMonitor _conflicts;
     private readonly PenPointerFailureMonitor _penPointerFailures;
@@ -217,9 +217,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // doesn't span every monitor out of the box. Only ever acts once per tablet (persisted).
         _autoMapper = new TabletAutoMapper(_session);
 
-        // Windows Ink auto-setup: install the plugin if missing and switch tablets to Windows Ink
-        // (once VMulti is functional), so the user never has to configure Windows Ink themselves.
-        _winInkAutoSetup = new WindowsInkAutoSetup(_session, _health);
+        // Pen-output auto-setup: install the plugin of the pen-output method in use (Windows Pen Pointer,
+        // or Windows Ink with VMulti) if missing, and switch tablets with no pen mode onto it, so the user
+        // never has to configure pressure and tilt themselves.
+        _penOutputAutoSetup = new PenOutputAutoSetup(_session, _health, _penPointerFailures);
 
         // Global hotkeys (#320, #89): one shared hotkey window; the profile-switch manager and the
         // monitor-cycle manager each register their own chords on it and filter presses by their ids.
@@ -696,7 +697,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _session.DataLoaded -= ReconcileOpenTabletDetails;
         _session.SettingsReplaced -= ResetEditorInput;
         _autoMapper.Dispose();    // unsubscribes DataLoaded (first-detection auto-mapping)
-        _winInkAutoSetup.Dispose(); // unsubscribes DataLoaded (Windows Ink auto-setup)
+        _penOutputAutoSetup.Dispose(); // unsubscribes DataLoaded (pen-output auto-setup)
         Daemon.Dispose();         // stops the connection card's uptime timer + unsubscribes
         _daemonStatus.Dispose();  // unsubscribes from session PropertyChanged
         foreach (var vm in _tabletDetails.Values) vm.Dispose(); // unsubscribe per-tablet detection

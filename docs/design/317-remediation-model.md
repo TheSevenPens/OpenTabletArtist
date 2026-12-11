@@ -35,7 +35,7 @@ Pure, testable core in `Domain/Health/Health.cs`:
 
 Live wiring in `Services/HealthService.cs` (an `ObservableObject`):
 
-- Gathers a `HealthInputs` snapshot from `IConnectionState` + `IDeviceData` + `WindowsInkPluginService`.
+- Gathers a `HealthInputs` snapshot from `IConnectionState` + `IDeviceData` + `PenOutputPluginService`.
 - Re-evaluates on every daemon **DataLoaded** and connection-state change — plus a public `Refresh()`
   the app calls after an action that changes health state without a reload (e.g. installing the WinInk
   plugin), so the catalog updates immediately instead of on the next 30 s poll.

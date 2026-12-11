@@ -9,6 +9,8 @@ using OpenTabletDriver.Desktop.Reflection.Metadata;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 
+using OtdHealth;
+
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
@@ -21,8 +23,8 @@ public partial class WindowsInkViewModel : ObservableObject, IDisposable
     private readonly AppSession _session;
     private readonly IDialogService _dialogs;
     private readonly HealthService _health;
-    private readonly WindowsInkPluginService _winInk = new();
-    private readonly WindowsInkBundledInstaller _bundledWinInk = new();
+    private readonly PenOutputPluginService _winInk = new();
+    private readonly BundledPluginInstaller _bundledWinInk = new();
     private readonly SetupActions _setup;
 
     private PluginMetadata? _winInkLatest;
@@ -130,7 +132,7 @@ public partial class WindowsInkViewModel : ObservableObject, IDisposable
         WinInkPluginVersion = installed.PluginVersion?.ToString() ?? "?";
         WinInkInstallStatusText = $"v{WinInkPluginVersion} installed";
         WinInkSupportedDriverVersion = installed.SupportedDriverVersion?.ToString() ?? "?";
-        WinInkVersionMismatch = !WindowsInkPluginService.IsCompatible(installed);
+        WinInkVersionMismatch = !PenOutputPluginService.IsCompatible(installed);
 
         RecomputeWinInkUpdate();
         _health.Refresh(); // reflect an install/update immediately, not on the next background poll (#317)
@@ -272,7 +274,7 @@ public partial class WindowsInkViewModel : ObservableObject, IDisposable
             {
                 // The plugin only delivers pressure/tilt once a tablet is on a Windows Ink output mode.
                 // Offer to set that here (#361) so install → enable is one flow, not two disconnected steps.
-                var pending = _setup.DetectedTabletsNotOnWindowsInk();
+                var pending = _setup.DetectedTabletsToSwitch(PenOutputBackend.VMultiWindowsInk);
                 if (pending.Count > 0)
                 {
                     var who = pending.Count == 1 ? $"\"{pending[0]}\"" : $"your {pending.Count} connected tablets";
@@ -281,7 +283,7 @@ public partial class WindowsInkViewModel : ObservableObject, IDisposable
                         $"Set {who} to Windows Ink mode now so pressure and tilt reach your apps?");
                     if (setNow)
                     {
-                        var n = await _setup.SetDetectedTabletsToWindowsInkAsync();
+                        var n = await _setup.SetDetectedTabletsToPenOutputAsync(PenOutputBackend.VMultiWindowsInk);
                         _health.Refresh();
                         await _dialogs.ShowMessageAsync("Windows Ink Plugin",
                             n > 0

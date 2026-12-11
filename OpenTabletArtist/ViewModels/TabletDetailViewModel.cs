@@ -710,8 +710,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (OutputModePath.Equals(path, StringComparison.OrdinalIgnoreCase)) return;
 
         // Record the Windows-Ink opt-out BEFORE applying, not after. The apply triggers a daemon reload
-        // whose WindowsInkAutoSetup re-enables Windows Ink on every detected tablet that isn't opted out
-        // (Services/WindowsInkAutoSetup). If the flag is set only after the await, that reconcile races in
+        // whose PenOutputAutoSetup re-enables a pen mode on every detected tablet that isn't opted out
+        // (Services/PenOutputAutoSetup). If the flag is set only after the await, that reconcile races in
         // first, sees this tablet as still-not-opted-out, and flips it back to Windows Ink — so "Don't use
         // Windows Ink" would switch on for a moment then immediately revert (#winink-revert).
         if (PenOutput.IsPenOutput(path))
@@ -1276,10 +1276,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private void UpdateRawJson() =>
         RawJson = JsonConvert.SerializeObject(_profile, Formatting.Indented);
 
+    /// <summary>Puts the tablet on the absolute mode of the pen-output method in use: Windows Pen Pointer
+    /// where Windows supports it, otherwise Windows Ink.</summary>
     [RelayCommand]
     private async Task FixOutputMode()
     {
-        await SetOutputMode(WinInkAbsoluteModePath);
+        await SetOutputMode(PenOutput.AbsoluteModePath(PenOutputMethod.Current));
     }
 
     /// <summary>Map the tablet to the currently-selected display. Called automatically when the user picks

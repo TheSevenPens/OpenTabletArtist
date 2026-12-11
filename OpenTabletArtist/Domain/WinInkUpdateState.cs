@@ -4,7 +4,7 @@ namespace OpenTabletArtist.Domain;
 
 /// <summary>
 /// Pure plugin update/compatibility logic, extracted from <c>MainViewModel.RecomputeWinInkUpdate</c>
-/// and <c>WindowsInkPluginService.GetLatestCompatibleAsync</c> so it can be unit-tested with fake
+/// and <c>PenOutputPluginService.GetLatestCompatibleAsync</c> so it can be unit-tested with fake
 /// metadata (the network download and disk reads stay in the service/view model).
 /// </summary>
 public static class WinInkUpdateState

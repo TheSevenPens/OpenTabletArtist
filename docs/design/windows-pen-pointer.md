@@ -1,6 +1,6 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
-**Status:** Decided; phases 1 (foundation) and 2 (health) implemented
+**Status:** Decided; phases 1 (foundation), 2 (health) and 3 (install and auto-setup) implemented
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -321,6 +321,44 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
   type is renamed in code, but the settings key stays, so existing opt-outs survive.
 - `PenBehaviorRestore.ToRecommended` takes the backend, so it restores to the right mode.
 
+**As implemented in phase 3:**
+
+- **Plugin service and installer:** `PenOutputPluginService(backend)` and `BundledPluginInstaller(backend)`.
+  The parameterless constructors and the static helpers' defaults mean Windows Ink, so the Windows Ink
+  page is unchanged.
+- **Release bundle:**
+  - `PLUGIN_REPO_REF` is now `a8eaf6f1` (2026-11-27), the commit that added Windows Pen Pointer 0.5.6 for
+    OTD 0.6.8.
+  - The same bump moves the bundled Windows Ink plugin from 0.5.2 (built for OTD 0.6.6) to 0.5.5 (built
+    for OTD 0.6.8).
+  - Both are picked and checked by one loop in `release.yml`. It was run locally against that revision:
+    both archives matched their manifest digests.
+  - A test checks that the folder names in `release.yml` match `PenOutput.BundleFolder`.
+- **`NOTICE`** records the upstream release tag, commit and archive digest of both bundled plugins.
+- **`BundleVerification`** checks both plugins with one helper.
+- **`SetupActions`:**
+  - `DetectedTabletsToSwitch(target, replaceOtherPenOutput)` and
+    `SetDetectedTabletsToPenOutputAsync(target, include, replaceOtherPenOutput)`.
+  - A tablet on no pen mode is always a candidate.
+  - A tablet on the other pen method is a candidate only with `replaceOtherPenOutput`.
+- **`PenOutputAutoSetup`:**
+  - It is Windows only. The old auto-setup also ran elsewhere and could install the Windows Ink plugin
+    on Linux and macOS, where it can do nothing.
+  - The decision is the pure `PenOutputAutoSetup.Plan`:
+    - Pen Pointer switches unless the plugin failed to start this session. It never replaces Windows Ink
+      (decision 3).
+    - VMulti waits for a functional VMulti. It replaces Pen Pointer only when the user chose VMulti
+      explicitly, or Windows reports that it can't run Pen Pointer. An unknown capability doesn't count.
+  - Install retries are counted per method, so "Use VMulti" after a failure gets its own attempts.
+- **Tablet page:** the Fix button uses the method's absolute mode.
+- **Not renamed:** `WinInkAutoOptOut` keeps its name and settings key. Its meaning is now "opted out of
+  pen output".
+- **Left for phase 4:**
+  - The tablet page's Absolute/Relative and "Don't use Windows Ink" controls still pick Windows Ink modes.
+  - The Plugins page has no Pen Pointer card yet.
+  - Pen-button bindings that use the Windows Ink plugin's own handler (`WindowsInkButtonHandler`) are
+    not converted when a tablet moves to Pen Pointer. The binding-hazard pass should flag them.
+
 ### 6. UI
 
 - **Advanced → Plugins:**
@@ -401,9 +439,9 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
 
 Phase 3 is the switch-over. Phase 1 is safe to ship on its own.
 
-**Phase 2 must not be released without phase 3.** On a PC that supports Pen Pointer, phase 2 expects the
-Pen Pointer plugin and reports "Windows Pen Pointer plugin not installed" (Broken). The app can only
-install that plugin from phase 3.
+Phase 2 could not be released without phase 3. On a PC that supports Pen Pointer, phase 2 expects the
+Pen Pointer plugin, and only phase 3 installs it. With phase 3 in place, phases 1 to 3 can ship together.
+Phase 4 is still wanted before release, so that users can see and change the method.
 
 ## Risks
 

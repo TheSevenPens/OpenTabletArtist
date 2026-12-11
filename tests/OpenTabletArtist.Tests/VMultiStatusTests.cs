@@ -411,7 +411,7 @@ public class VMultiStatusTests
         var c = new Collections();
         using var service = NewService(c);
         using var session = NewSession();
-        using var setup = new WindowsInkAutoSetup(session, service);
+        using var setup = new PenOutputAutoSetup(session, service);
 
         var gate = setup.VMultiIsFunctionalAsync();
         Assert.False(gate.IsCompleted);                          // would be false-and-skipped if it read too early
@@ -428,7 +428,7 @@ public class VMultiStatusTests
         var c = new Collections();
         using var service = NewService(c);
         using var session = NewSession();
-        using var setup = new WindowsInkAutoSetup(session, service);
+        using var setup = new PenOutputAutoSetup(session, service);
 
         c.Started[0].SetResult(notInstalled ? Missing()
             : Report(true, Details("Installed & enabled (1 devices)", Hid(false, false, 0), Node())));
