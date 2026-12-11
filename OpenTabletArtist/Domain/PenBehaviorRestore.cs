@@ -1,6 +1,7 @@
 using System;
 using OpenTabletDriver.Desktop.Profiles;
 using OpenTabletDriver.Desktop.Reflection;
+using OtdHealth;
 
 namespace OpenTabletArtist.Domain;
 
@@ -11,13 +12,18 @@ namespace OpenTabletArtist.Domain;
 /// </summary>
 public static class PenBehaviorRestore
 {
-    /// <summary>The VoiD Windows Ink absolute output mode (Windows). Mirrors the constant in
-    /// <c>TabletDetailViewModel</c>; the recommended output mode for pressure + tilt.</summary>
-    public const string WinInkAbsoluteModePath = "VoiDPlugins.OutputMode.WinInkAbsoluteMode";
+    /// <summary>The VoiD Windows Ink absolute output mode (Windows); the mode this restores to.</summary>
+    public const string WinInkAbsoluteModePath = PenOutput.WinInkAbsoluteModePath;
 
     /// <summary>Set <paramref name="profile"/> to the artist-recommended pen behaviour. Returns true if it
     /// changed anything (so the caller can skip a no-op apply).</summary>
-    public static bool ToRecommended(Profile profile, bool isWindows)
+    /// <param name="target">The pen-output method in use (<c>PenOutputMethod.Current</c>). A tablet on no pen
+    /// mode is set to this method's absolute mode. A tablet already on Windows Ink is left alone (it works
+    /// wherever VMulti is installed, and switching it changes what its pen buttons do), and so is one already
+    /// on the target. A tablet on Windows Pen Pointer while the method is VMulti + Windows Ink is switched:
+    /// either the PC cannot run Pen Pointer, or the user chose VMulti.</param>
+    public static bool ToRecommended(Profile profile, bool isWindows,
+        PenOutputBackend target = PenOutputBackend.VMultiWindowsInk)
     {
         var changed = false;
         var b = profile.BindingSettings;
@@ -27,10 +33,13 @@ public static class PenBehaviorRestore
         if (isWindows)
         {
             var path = profile.OutputMode?.Path ?? "";
-            if (!path.Contains("WinInk", StringComparison.OrdinalIgnoreCase))
+            var current = PenOutput.BackendOf(path);
+            bool keep = current == target || current == PenOutputBackend.VMultiWindowsInk;
+            if (!keep)
             {
-                profile.OutputMode ??= new PluginSettingStore(WinInkAbsoluteModePath, true);
-                profile.OutputMode.Path = WinInkAbsoluteModePath;
+                var mode = PenOutput.AbsoluteModePath(target);
+                profile.OutputMode ??= new PluginSettingStore(mode, true);
+                profile.OutputMode.Path = mode;
                 changed = true;
             }
         }

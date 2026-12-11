@@ -16,16 +16,19 @@ public partial class ButtonBinding : ObservableObject
     private readonly Func<AuxBinding, string, Task<AuxBinding?>>? _editBinding;
     private AuxBinding _applied;
 
-    private readonly bool _outputIsWindowsInk;
+    /// <summary>The tablet's pen-output method, or null for a mouse-like mode.</summary>
+    private readonly OtdHealth.PenOutputBackend? _output;
     private readonly BindingHazard _otherHazard;
 
     /// <param name="outputIsWindowsInk">Whether the tablet uses Windows Ink, for the warning below.</param>
+    /// <param name="outputIsPenPointer">Whether the tablet uses Windows Pen Pointer, for the same warning.</param>
     /// <param name="otherHazard">The hazard of a binding this editor cannot model (its own store was judged by
     /// the caller, since the row only holds a label for it).</param>
     public ButtonBinding(int index, AuxBinding binding, bool isOtherBinding, string otherLabel,
         bool canEdit, Func<int, AuxBinding, Task>? applyBinding, string? label = null,
         Func<AuxBinding, string, Task<AuxBinding?>>? editBinding = null,
-        bool outputIsWindowsInk = false, BindingHazard otherHazard = BindingHazard.None)
+        bool outputIsWindowsInk = false, BindingHazard otherHazard = BindingHazard.None,
+        bool outputIsPenPointer = false)
     {
         Index = index;
         _label = label;
@@ -35,12 +38,14 @@ public partial class ButtonBinding : ObservableObject
         _applyBinding = applyBinding;
         _editBinding = editBinding;
         _applied = binding;
-        _outputIsWindowsInk = outputIsWindowsInk;
+        _output = outputIsWindowsInk ? OtdHealth.PenOutputBackend.VMultiWindowsInk
+            : outputIsPenPointer ? OtdHealth.PenOutputBackend.PenPointer
+            : null;
         _otherHazard = otherHazard;
     }
 
     /// <summary>A plain sentence when what this button is set to does not suit the output mode (a mouse click
-    /// or scroll under Windows Ink, #1015), else null. Worked out from the saved binding, so it is there
+    /// or scroll under a pen mode, #1015), else null. Worked out from the saved binding, so it is there
     /// whoever set it. The binding is never changed for the user: Edit and Clear are theirs to use.</summary>
     public string? Warning => BindingSafety.Message(Hazard);
     public bool HasWarning => Warning != null;
@@ -50,13 +55,7 @@ public partial class ButtonBinding : ObservableObject
         get
         {
             if (IsOtherBinding && !_applied.IsBound) return _otherHazard;
-            if (!_outputIsWindowsInk) return BindingHazard.None;
-            return _applied.Kind switch
-            {
-                AuxKind.Mouse when _applied.IsBound => BindingHazard.MouseClickUnderWindowsInk,
-                AuxKind.Scroll when _applied.IsBound => BindingHazard.ScrollUnderWindowsInk,
-                _ => BindingHazard.None,
-            };
+            return _applied.IsBound ? BindingSafety.Assess(_applied.Kind, _output) : BindingHazard.None;
         }
     }
 

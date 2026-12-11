@@ -10,8 +10,9 @@ using OpenTabletArtist.Services;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>What the editor may offer for the button being edited (#1015).</summary>
-/// <param name="AllowMouseAndScroll">False under Windows Ink, where a mouse click can interrupt a stroke and
-/// scroll does nothing; the Mouse and Scroll tabs are then hidden.</param>
+/// <param name="AllowMouseAndScroll">False under a pen mode: under Windows Ink a mouse click can interrupt a
+/// stroke, under Windows Pen Pointer it does nothing, and neither can scroll. The Mouse and Scroll tabs are
+/// then hidden.</param>
 public sealed record BindingEditorOptions(bool AllowMouseAndScroll = true)
 {
     public static readonly BindingEditorOptions Default = new();
@@ -54,7 +55,7 @@ public partial class BindingEditorViewModel : ObservableObject
     [ObservableProperty] private string? _selectedScroll;
     [ObservableProperty] private string? _selectedMediaKey;
 
-    /// <summary>False hides the Mouse and Scroll tabs (Windows Ink, #1015).</summary>
+    /// <summary>False hides the Mouse and Scroll tabs (a pen mode, #1015).</summary>
     public bool AllowMouseAndScroll { get; }
 
     public BindingEditorViewModel(AuxBinding initial, string title, BindingEditorOptions? options = null)

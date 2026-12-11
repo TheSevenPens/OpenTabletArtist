@@ -103,7 +103,7 @@ independent, mergeable PR. After Phase 0, the later phases are small and low-ris
 
 ⁴ **0.5's scope is wider than two files.** Beyond `ExecutablePathTests` / `ProfileSwitchServiceTests`, at
   least `DaemonExePathsTests` (also `C:` roots), `PerAppProfileStoreTests`, `PressurePluginInstallerTests`,
-  `WindowsInkBundledInstallerTests`, `TabletConfigNamingTests`, `StartupServiceTests`, `PresetsViewModelTests`,
+  `BundledPluginInstallerTests`, `TabletConfigNamingTests`, `StartupServiceTests`, `PresetsViewModelTests`,
   and `ConflictingDriverParserTests` bake Windows path/`.exe` literals. The audit (and an explicit
   "portable vs Windows-only test" policy) **is** the exit criterion, alongside the lane. Also pin the Linux
   runner image and whether Avalonia/Skia tests need headless setup (`xvfb-run` / Avalonia headless) — a lane

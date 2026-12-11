@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenTabletArtist.Services;
+using OtdHealth;
 using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-public class WindowsInkBundledInstallerTests
+public class BundledPluginInstallerTests
 {
     [Fact]
     public void CopyIfNeeded_FreshInstall_CopiesEveryFile_IntoWindowsInkFolder()
@@ -21,7 +22,7 @@ public class WindowsInkBundledInstallerTests
             File.WriteAllText(Path.Combine(src, "metadata.json"), "{}");
             var pluginDir = Path.Combine(dir, "plugins");
 
-            Assert.Equal(PluginInstallOutcome.Installed, WindowsInkBundledInstaller.CopyIfNeeded(src, pluginDir));
+            Assert.Equal(PluginInstallOutcome.Installed, BundledPluginInstaller.CopyIfNeeded(src, pluginDir));
 
             var destDir = Path.Combine(pluginDir, "Windows Ink");
             Assert.True(File.Exists(Path.Combine(destDir, "WindowsInk.dll")));
@@ -42,9 +43,9 @@ public class WindowsInkBundledInstallerTests
             File.WriteAllText(Path.Combine(src, "metadata.json"), "{}");
             var pluginDir = Path.Combine(dir, "plugins");
 
-            Assert.Equal(PluginInstallOutcome.Installed, WindowsInkBundledInstaller.CopyIfNeeded(src, pluginDir));
+            Assert.Equal(PluginInstallOutcome.Installed, BundledPluginInstaller.CopyIfNeeded(src, pluginDir));
             // A second copy over an existing metadata.json → Updated (daemon may need a restart to swap DLLs).
-            Assert.Equal(PluginInstallOutcome.Updated, WindowsInkBundledInstaller.CopyIfNeeded(src, pluginDir));
+            Assert.Equal(PluginInstallOutcome.Updated, BundledPluginInstaller.CopyIfNeeded(src, pluginDir));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -52,7 +53,7 @@ public class WindowsInkBundledInstallerTests
     [Fact]
     public void CopyIfNeeded_MissingSource_IsNone()
         => Assert.Equal(PluginInstallOutcome.None,
-            WindowsInkBundledInstaller.CopyIfNeeded(Path.Combine("C:", "nope"), Path.Combine("C:", "plugins")));
+            BundledPluginInstaller.CopyIfNeeded(Path.Combine("C:", "nope"), Path.Combine("C:", "plugins")));
 
     // --- Compatibility gate on the offline bundle (#739) ---
 
@@ -79,7 +80,7 @@ public class WindowsInkBundledInstallerTests
         try
         {
             var src = Bundle(dir, min: "0.6.0");
-            var outcome = WindowsInkBundledInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd);
+            var outcome = BundledPluginInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd);
 
             Assert.Equal(PluginInstallOutcome.Installed, outcome);
             Assert.True(File.Exists(Path.Combine(dir, "plugins", "Windows Ink", "WindowsInk.dll")));
@@ -102,7 +103,7 @@ public class WindowsInkBundledInstallerTests
             var pluginDir = Path.Combine(dir, "plugins");
 
             Assert.Equal(PluginInstallOutcome.Incompatible,
-                WindowsInkBundledInstaller.InstallIfCompatible(src, pluginDir, Otd));
+                BundledPluginInstaller.InstallIfCompatible(src, pluginDir, Otd));
             Assert.False(Directory.Exists(Path.Combine(pluginDir, "Windows Ink")));
         }
         finally { Directory.Delete(dir, true); }
@@ -117,7 +118,7 @@ public class WindowsInkBundledInstallerTests
             var src = Bundle(dir, min: "0.5.0", max: "0.6.3");
 
             Assert.Equal(PluginInstallOutcome.Incompatible,
-                WindowsInkBundledInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd));
+                BundledPluginInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -134,7 +135,7 @@ public class WindowsInkBundledInstallerTests
             var src = Bundle(dir, min: "0.6.0", max: "0.6.4.0");
 
             Assert.Equal(PluginInstallOutcome.Installed,
-                WindowsInkBundledInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd));
+                BundledPluginInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -150,7 +151,7 @@ public class WindowsInkBundledInstallerTests
         try
         {
             Assert.Equal(PluginInstallOutcome.Incompatible,
-                WindowsInkBundledInstaller.InstallIfCompatible(Bundle(dir, min), Path.Combine(dir, "plugins"), Otd));
+                BundledPluginInstaller.InstallIfCompatible(Bundle(dir, min), Path.Combine(dir, "plugins"), Otd));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -166,7 +167,7 @@ public class WindowsInkBundledInstallerTests
             File.WriteAllText(Path.Combine(src, "WindowsInk.dll"), "dll");   // DLLs but no manifest
 
             Assert.Equal(PluginInstallOutcome.None,
-                WindowsInkBundledInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd));
+                BundledPluginInstaller.InstallIfCompatible(src, Path.Combine(dir, "plugins"), Otd));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -186,7 +187,7 @@ public class WindowsInkBundledInstallerTests
             var pluginDir = Path.Combine(dir, "plugins");
 
             Assert.Equal(PluginInstallOutcome.None,
-                WindowsInkBundledInstaller.InstallIfCompatible(src, pluginDir, Otd));
+                BundledPluginInstaller.InstallIfCompatible(src, pluginDir, Otd));
             Assert.False(Directory.Exists(Path.Combine(pluginDir, "Windows Ink")));
         }
         finally { Directory.Delete(dir, true); }
@@ -208,8 +209,46 @@ public class WindowsInkBundledInstallerTests
             var pluginDir = Path.Combine(dir, "plugins");
 
             Assert.Equal(PluginInstallOutcome.None,
-                WindowsInkBundledInstaller.InstallIfCompatible(src, pluginDir, Otd));
+                BundledPluginInstaller.InstallIfCompatible(src, pluginDir, Otd));
             Assert.False(Directory.Exists(Path.Combine(pluginDir, "Windows Ink")));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    // --- Windows Pen Pointer (docs/design/windows-pen-pointer.md) ---
+
+    [Fact]
+    public void PenPointerBundle_IsCopied_IntoTheWindowsPenPointerFolder()
+    {
+        var dir = TempDir();
+        try
+        {
+            var src = Bundle(dir, min: "0.6.0");
+            var pluginDir = Path.Combine(dir, "plugins");
+
+            Assert.Equal(PluginInstallOutcome.Installed,
+                BundledPluginInstaller.InstallIfCompatible(src, pluginDir, Otd, PenOutputBackend.PenPointer));
+
+            Assert.True(File.Exists(Path.Combine(pluginDir, "Windows Pen Pointer", "metadata.json")));
+            Assert.False(Directory.Exists(Path.Combine(pluginDir, "Windows Ink")));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void PenPointerBundle_IsFoundWhereTheReleaseWorkflowPutsIt()
+    {
+        var dir = TempDir();
+        try
+        {
+            Assert.Null(BundledPluginInstaller.BundleDirectory(dir, PenOutputBackend.PenPointer));
+
+            var bundle = Path.Combine(dir, "BundledPlugins", "WindowsPenPointer");
+            Directory.CreateDirectory(bundle);
+            File.WriteAllText(Path.Combine(bundle, "metadata.json"), "{}");
+
+            Assert.Equal(bundle, BundledPluginInstaller.BundleDirectory(dir, PenOutputBackend.PenPointer));
+            Assert.Null(BundledPluginInstaller.BundleDirectory(dir, PenOutputBackend.VMultiWindowsInk));
         }
         finally { Directory.Delete(dir, true); }
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using OpenTabletArtist.Domain;
+using OtdHealth;
 
 namespace OpenTabletArtist.Services;
 
@@ -10,7 +11,7 @@ namespace OpenTabletArtist.Services;
 /// Checks that a published build can actually find the things it ships with (#741).
 ///
 /// This deliberately goes through the app's own resolution logic — <see cref="DaemonExePaths"/>,
-/// <see cref="WindowsInkBundledInstaller"/>, <see cref="PressurePluginInstaller"/> — rather than
+/// <see cref="BundledPluginInstaller"/>, <see cref="PressurePluginInstaller"/> — rather than
 /// re-listing expected paths. A release can contain every file and still be broken if the app looks
 /// somewhere else for them, and a check that re-implements the lookup would agree with itself while the
 /// product failed. The release workflow runs this against the packaged output, under an isolated
@@ -40,38 +41,16 @@ public static class BundleVerification
         checks.Add(new Check("Pen Dynamics plugin", dynamics, File.Exists(dynamics),
             File.Exists(dynamics) ? null : "pressure curves and smoothing would be unavailable"));
 
-        // Windows Ink: present, readable, and compatible with the OTD we ship beside it. Presence alone
-        // is not enough — the installer refuses an incompatible bundle, so shipping one means shipping a
-        // dead offline path (#739).
-        var winInkDir = Path.Combine(baseDir, "BundledPlugins", "WindowsInk");
-        var winInkManifest = Path.Combine(winInkDir, "metadata.json");
-        if (!File.Exists(winInkManifest))
-        {
-            checks.Add(new Check("Windows Ink plugin", winInkManifest, false,
-                "offline install of Windows Ink would be unavailable"));
-        }
-        else
-        {
-            var metadata = WindowsInkBundledInstaller.ReadBundleMetadata(winInkDir);
-            if (metadata?.SupportedDriverVersion == null)
-            {
-                checks.Add(new Check("Windows Ink plugin", winInkManifest, false,
-                    "its manifest is unreadable or declares no supported driver version"));
-            }
-            else
-            {
-                var otd = WindowsInkPluginService.OtdVersion;
-                var ok = metadata.IsSupportedBy(otd);
-                checks.Add(new Check("Windows Ink plugin", winInkManifest, ok, ok
-                    ? null
-                    : $"v{metadata.PluginVersion} does not support the bundled OpenTabletDriver {otd}"));
-            }
-        }
+        // Both pen-output plugins: present, readable, and compatible with the OTD we ship beside it.
+        // Presence alone is not enough — the installer refuses an incompatible bundle, so shipping one
+        // means shipping a dead offline path (#739).
+        checks.Add(PluginCheck(baseDir, PenOutputBackend.PenPointer));
+        checks.Add(PluginCheck(baseDir, PenOutputBackend.VMultiWindowsInk));
 
         // VMulti, and the digest the installer verifies it against before elevating anything.
         var vmulti = Path.Combine(baseDir, "Bundled", "VMulti.Driver.zip");
         checks.Add(new Check("VMulti driver", vmulti, File.Exists(vmulti),
-            File.Exists(vmulti) ? null : "Windows Ink would have no virtual device to inject through"));
+            File.Exists(vmulti) ? null : "on older Windows versions, Windows Ink would have no virtual device to inject through"));
 
         var digest = Path.Combine(baseDir, "Bundled", VMultiInstaller.PackageDigestFileName);
         if (File.Exists(vmulti))
@@ -92,6 +71,27 @@ public static class BundleVerification
         }
 
         return checks;
+    }
+
+    /// <summary>The check for one bundled pen-output plugin, found where <see cref="BundledPluginInstaller"/>
+    /// looks for it.</summary>
+    private static Check PluginCheck(string baseDir, PenOutputBackend backend)
+    {
+        var name = $"{PenOutput.PluginName(backend)} plugin";
+        var dir = BundledPluginInstaller.BundlePath(baseDir, backend);
+        var manifest = Path.Combine(dir, "metadata.json");
+        if (!File.Exists(manifest))
+            return new Check(name, manifest, false, $"offline install of {PenOutput.PluginName(backend)} would be unavailable");
+
+        var metadata = BundledPluginInstaller.ReadBundleMetadata(dir);
+        if (metadata?.SupportedDriverVersion == null)
+            return new Check(name, manifest, false, "its manifest is unreadable or declares no supported driver version");
+
+        var otd = PenOutputPluginService.OtdVersion;
+        var ok = metadata.IsSupportedBy(otd);
+        return new Check(name, manifest, ok, ok
+            ? null
+            : $"v{metadata.PluginVersion} does not support the bundled OpenTabletDriver {otd}");
     }
 
     /// <summary>Human-readable report. Names every problem, since a bundle is usually wrong in more than

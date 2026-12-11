@@ -35,7 +35,7 @@ Pure, testable core in `Domain/Health/Health.cs`:
 
 Live wiring in `Services/HealthService.cs` (an `ObservableObject`):
 
-- Gathers a `HealthInputs` snapshot from `IConnectionState` + `IDeviceData` + `WindowsInkPluginService`.
+- Gathers a `HealthInputs` snapshot from `IConnectionState` + `IDeviceData` + `PenOutputPluginService`.
 - Re-evaluates on every daemon **DataLoaded** and connection-state change — plus a public `Refresh()`
   the app calls after an action that changes health state without a reload (e.g. installing the WinInk
   plugin), so the catalog updates immediately instead of on the next 30 s poll.
@@ -59,10 +59,17 @@ pen-behavior bundle, its per-setting review links. Ids ending `:<name>` are per-
 
 | Id | Severity | When it fires | Primary button → action | Secondary |
 | --- | --- | --- | --- | --- |
-| `winink.notInstalled` | Broken | Windows Ink plugin missing from the daemon plugin dir *(Windows)* | **Fix** → Advanced › Drivers (install) | — |
-| `winink.versionMismatch` | Misconfigured | Installed plugin doesn't declare support for the running driver *(Windows)* | **Fix** → Advanced › Drivers (update) | — |
-| `vmulti.notInstalled` | Broken | VMulti virtual-pen driver not installed *(Windows)* | **Fix** → Advanced › Drivers (install) | — |
-| `tablet.notWinInk:<name>` | Misconfigured | Detected tablet not on a Windows Ink output mode (and not deliberately opted out) | **Fix** → switch the tablet to Windows Ink | **Review** → Pen Behavior |
+| `winink.notInstalled` | Broken | Windows Ink plugin missing from the daemon plugin dir *(Windows, VMulti method)* | **Fix** → Advanced › Plugins (install) | — |
+| `winink.versionMismatch` | Misconfigured | Installed plugin doesn't declare support for the running driver *(Windows, VMulti method)* | **Fix** → Advanced › Plugins (update) | — |
+| `vmulti.notInstalled` | Broken | VMulti virtual-pen driver not installed *(Windows, VMulti method)* | **Fix** → Settings › Drivers (install) | — |
+| `windows.penPointerUnsupported` | Information | Automatic chose VMulti because this Windows can't run Windows Pen Pointer *(Windows)*; names the Windows version | *(no button)* | — |
+| `penpointer.notInstalled` | Broken | Windows Pen Pointer plugin missing *(Windows, Pen Pointer method)* | **Fix** → Advanced › Plugins (install) | — |
+| `penpointer.versionMismatch` | Misconfigured | Installed Pen Pointer plugin doesn't declare support for the running driver *(Windows, Pen Pointer method)* | **Fix** → Advanced › Plugins (update) | — |
+| `penpointer.failed` | Broken | The daemon log shows the plugin couldn't create its pen device *(Windows, Pen Pointer method)*; injection failures are ignored | **Use VMulti** → set the method to VMulti + Windows Ink and open Settings › Drivers | — |
+| `vmulti.notNeeded` | Recommendation | VMulti is installed but the method is Windows Pen Pointer and no detected tablet still uses Windows Ink *(Windows)* | **Review** → Settings › Drivers | — |
+| `tablet.notWinInk:<name>` | Misconfigured | *(VMulti method)* Detected tablet not on a Windows Ink output mode (and not deliberately opted out) | **Fix** → switch the tablet to Windows Ink | **Review** → Pen Behavior |
+| `tablet.notPenPointer:<name>` | Misconfigured | *(Pen Pointer method, plugin installed)* Detected tablet on no pen output mode (and not deliberately opted out) | **Fix** → switch the tablet to Windows Pen Pointer | **Review** → Pen Behavior |
+| `tablet.legacyInk:<name>` | Recommendation | *(Pen Pointer method, plugin installed)* Detected tablet still on Windows Ink; never switched silently | **Switch** → Windows Pen Pointer (warns that mouse-click and scroll bindings stop working) | **Review** → Pen Behavior |
 | `tablet.winInkOff:<name>` | Information | Detected tablet with "Don't use Windows Ink" on (deliberate, #549); suppressed when the pen-behavior bundle fires | **Review** → Pen Behavior | — |
 | `tablet.mappingOffScreen:<name>` | Misconfigured | Mapped area extends past every monitor (dead zones) | **Fix** → map active area to the primary display | **Review** → Display Mapping |
 | `tablet.mappingCustom:<name>` | Recommendation | Mapped on-screen but not to one whole monitor (sub-region / spanning) | **Fix** → map to the primary display | **Review** → Display Mapping |
@@ -81,17 +88,26 @@ pen-behavior bundle, its per-setting review links. Ids ending `:<name>` are per-
 > Home's daemon problem card so it can morph through the "connecting…" state and offer an in-place retry.
 > Only the `daemon.foreign` recommendation stays a health item.
 
-The pen-pressure setup chain is **three** prerequisites, all independent so they surface at once when
-missing: the **VMulti driver** (the virtual pen device), the **Windows Ink plugin**, and the tablet's
-**Pen Behavior** set to a Windows Ink mode. The Windows Ink plugin injects pressure/tilt *through*
-VMulti's virtual HID device — see OTD's own README ("Windows Ink … and VMulti system driver").
+The pen-pressure setup chain depends on the **pen output method** (`docs/design/windows-pen-pointer.md`).
+Health resolves the method first and checks only that method's prerequisites, all independent so they
+surface at once when missing:
+
+- **Windows Pen Pointer** (recent Windows 11, the default where supported): the **Windows Pen Pointer
+  plugin**, and the tablet's **Pen Behavior** set to its mode. No driver.
+- **VMulti + Windows Ink** (older Windows, or chosen by the user): the **VMulti driver** (the virtual pen
+  device), the **Windows Ink plugin**, and the tablet's **Pen Behavior** set to a Windows Ink mode. The
+  Windows Ink plugin injects pressure/tilt *through* VMulti's virtual HID device — see OTD's own README
+  ("Windows Ink … and VMulti system driver").
+
+A snapshot saved before the method existed has neither the preference nor the capability, so it resolves
+to VMulti + Windows Ink and evaluates as it always did.
 
 ## Decisions / notes
 
-- **Windows Ink and VMulti management moved to their own pages** (Advanced → *Windows Ink Plugin*,
-  *VMulti Driver*), off Home. Home now just flags the issue and the Fix button navigates there — the
+- **Windows Ink and VMulti management moved to their own pages** (now Advanced → *Plugins*, which holds
+  both pen-output plugins and the method picker, and Settings → *Drivers* for VMulti), off Home. Home now just flags the issue and the Fix button navigates there — the
   direct-to-location model in action.
-- **VMulti *is* a checked prerequisite** (corrected — an earlier draft wrongly excluded it). The Windows
+- **VMulti *is* a checked prerequisite of the VMulti method** (corrected — an earlier draft wrongly excluded it). The Windows
   Ink plugin injects pen input through VMulti's virtual HID device, so a missing VMulti driver breaks
   pressure/tilt just like a missing plugin does. Its detection is the health collector's VMulti
   probe (it was first owned by the VMulti page, which pushed its result into `HealthService`; the page

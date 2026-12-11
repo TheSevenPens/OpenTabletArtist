@@ -18,7 +18,7 @@
   Windows lane so the failure lands on a pull request instead.
 
   DELIBERATELY NARROW. It checks the root and nothing else. The release job additionally checks the
-  bundled daemon, the two plugins, the VMulti archive and its digest, and the Windows Ink version match
+  bundled daemon, the bundled plugins, the VMulti archive and its digest, and the pen-output plugin version match
   -- all of which need downloads this script does not do. The root is where the regression actually
   happened, and a narrow check is one that stays honest.
 

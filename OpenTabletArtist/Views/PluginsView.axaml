@@ -66,10 +66,44 @@
         </ItemsControl>
         </StackPanel>
 
-        <!-- Hidden off Windows, where the VM is null: nothing inside WindowsInkView guards the OS itself —
-             it relied on the VMULTI pivot (which carried it) being filtered out, and PLUGINS is not. -->
-        <ContentControl Grid.Column="2" VerticalAlignment="Top"
-                        Content="{Binding WindowsInk}"
-                        IsVisible="{Binding HasWindowsInk}" />
+        <!-- Hidden off Windows, where the VM is null: nothing inside the pen-output section guards the OS
+             itself, and PLUGINS is not filtered off other platforms. -->
+        <Border Grid.Column="2" VerticalAlignment="Top" IsVisible="{Binding HasPenOutput}">
+        <StackPanel DataContext="{Binding PenOutput}">
+
+            <!-- The pen input method: which plugin delivers pressure and tilt on this PC, why, and the
+                 override (docs/design/windows-pen-pointer.md, section 6). -->
+            <c:Section>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="Display section" Text="pen input method" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding MethodName}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Reason}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasWarning}">
+                        <TextBlock Classes="warning" />
+                        <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+                    <ComboBox Margin="0,8,0,0" MinWidth="220"
+                              ItemsSource="{Binding Options}"
+                              SelectedItem="{Binding SelectedOption}"
+                              AutomationProperties.Name="Pen input method" />
+                    <TextBlock Text="{Binding ChangeNote}" TextWrapping="Wrap" FontStyle="Italic"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </c:Section>
+
+            <!-- The plugin the method in use needs. -->
+            <ContentControl Content="{Binding ActivePlugin}" />
+
+            <!-- The other method's plugin, collapsed: still reachable, so a plugin that is no longer used
+                 can be removed. -->
+            <Expander Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                      Header="{Binding OtherPluginHeader}">
+                <ContentControl Content="{Binding OtherPlugin}" />
+            </Expander>
+        </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

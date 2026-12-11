@@ -137,7 +137,7 @@ public class DialogService : IDialogService
         {
             await ShowMessageAsync("Calibration unavailable",
                 "Calibration needs an Absolute output mode with a known tablet area and display. " +
-                "Set this tablet to Windows Ink Absolute and map it to a display first.");
+                "Set this tablet to Absolute mode and map it to a display first.");
             return;
         }
 

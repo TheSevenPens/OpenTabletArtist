@@ -65,7 +65,13 @@ Cover at least one from each column.
 
 ## Platform
 
-- [ ] Windows: the shipping platform, and the only one where VMulti and Windows Ink apply.
+- [ ] Windows: the shipping platform, and the only one where the pen output methods apply. Cover both:
+      - [ ] Windows Pen Pointer on a recent Windows 11 PC, with no VMulti installed: clean install,
+            auto-setup, pressure, tilt, pen buttons, and the relative-mode note.
+      - [ ] VMulti + Windows Ink on an older Windows (Windows 11 23H2 or Windows 10, real or VM), with the
+            "needs the VMulti driver" health notice.
+      - [ ] Moving a PC already set up with VMulti + Windows Ink: the "can switch to Windows Pen Pointer"
+            recommendation, then "VMulti driver is no longer needed".
 - [ ] macOS: the port's own matrix lives in `docs/design/macos/`. Platform support is claimed from
       end-to-end verification, not from a build that compiled.
 - [ ] Linux: builds in CI; treat any support claim as unverified until a run is recorded here.

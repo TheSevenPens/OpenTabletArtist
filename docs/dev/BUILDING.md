@@ -7,7 +7,8 @@ for building and running from source.
 
 - **.NET 10 SDK** — the app, the bundled OpenTabletDriver daemon (from 0.6.8) and our pen-dynamics plugin all target `net10.0`.
 - **Git** — OpenTabletDriver is a submodule, so clone recursively.
-- **Windows** for the full experience (VMulti / Windows Ink are Windows-only). The app builds and runs on
+- **Windows** for the full experience (the pen output methods, Windows Pen Pointer and VMulti + Windows Ink,
+  are Windows-only). The app builds and runs on
   macOS/Linux too, with the Windows-only surface hidden; see the [macOS notes](../design/macos/HANDOFF.md) and
   [Linux notes](../design/linux/dev-environment.md).
 

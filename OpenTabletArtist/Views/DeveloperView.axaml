@@ -55,12 +55,32 @@
                                      IsChecked="{Binding Settings.ForceTrayHostUnavailable}" />
                     <c:ToggleSetting Label="Using an external daemon"
                                      IsChecked="{Binding Settings.ForceForeignDaemon}" />
+                    <c:ToggleSetting Label="Pretend this PC supports Windows Pen Pointer"
+                                     Description="Health is judged as if the method were Windows Pen Pointer. Fixes still use the real method."
+                                     IsChecked="{Binding Settings.ForcePenPointerSupported}" />
+                    <c:ToggleSetting Label="Pretend this PC can't run Windows Pen Pointer"
+                                     IsChecked="{Binding Settings.ForcePenPointerUnsupported}" />
+                    <c:ToggleSetting Label="Windows Pen Pointer plugin not installed"
+                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
+                                     IsChecked="{Binding Settings.ForcePenPointerNotInstalled}" />
+                    <c:ToggleSetting Label="Windows Pen Pointer plugin may be incompatible"
+                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
+                                     IsChecked="{Binding Settings.ForcePenPointerVersionMismatch}" />
+                    <c:ToggleSetting Label="Windows Pen Pointer couldn't start"
+                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
+                                     IsChecked="{Binding Settings.ForcePenPointerFailed}" />
+                    <c:ToggleSetting Label="VMulti driver no longer needed"
+                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
+                                     IsChecked="{Binding Settings.ForceVMultiNotNeeded}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Spacing="4">
                     <c:ToggleSetting Label="Tablet: not using Windows Ink"
                                      Description="Emitted for a sample tablet; its Fix deep-links to that (absent) tablet."
                                      IsChecked="{Binding Settings.ForceTabletNotWinInk}" />
+                    <c:ToggleSetting Label="Tablet: can switch to Windows Pen Pointer"
+                                     Description="A sample tablet on Windows Ink. Shows only when the method is Windows Pen Pointer."
+                                     IsChecked="{Binding Settings.ForceTabletLegacyInk}" />
                     <c:ToggleSetting Label="Tablet: mapped area partly off-screen"
                                      IsChecked="{Binding Settings.ForceTabletMappingOffScreen}" />
                     <c:ToggleSetting Label="Tablet: custom display mapping"
@@ -110,7 +130,7 @@
 
                     <StackPanel Spacing="6">
                         <TextBlock Text="Break the pen for drawing (artist health check)" FontWeight="SemiBold" />
-                        <Button Content="Turn off Windows Ink + tip + pressure + tilt"
+                        <Button Content="Turn off pen mode + tip + pressure + tilt"
                                 Command="{Binding BreakPenForDrawingCommand}"
                                 Theme="{StaticResource GhostButton}" Padding="12,6"
                                 HorizontalAlignment="Left" Margin="0,4,0,0" />

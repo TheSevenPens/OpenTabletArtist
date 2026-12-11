@@ -135,7 +135,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
-          # The version comes from the submodule's release tag, the same source the Windows Ink step uses,
+          # The version comes from the submodule's release tag, the same source the pen-output plugin step uses,
           # so the daemon we ship and the libraries OTA compiles against can never name different releases.
           $otdTag = $null
           try { $otdTag = (git -C external/OpenTabletDriver describe --tags --exact-match 2>$null) } catch { }
@@ -195,9 +195,11 @@ jobs:
           New-Item -ItemType Directory -Force $dest | Out-Null
           Copy-Item "plugins/OpenTabletArtist.Dynamics/bin/Release/net10.0/OpenTabletArtist.Dynamics.dll" $dest
 
-      # Bundle the Windows Ink plugin for offline install (#364). The bundle is the plugin DLLs + the
-      # manifest saved as metadata.json (what an online install writes), so the app copies it straight
-      # into the daemon's plugin dir.
+      # Bundle both pen-output plugins for offline install (#364): Windows Pen Pointer (the default on
+      # Windows versions that support it) and Windows Ink (used with VMulti on older ones). See
+      # docs/design/windows-pen-pointer.md. Each bundle is the plugin DLLs + the manifest saved as
+      # metadata.json (what an online install writes), so the app copies it straight into the daemon's
+      # plugin dir.
       #
       # Reproducibility and integrity (#739): this used to fetch the plugin repository's moving `master`,
       # pick the manifest with the highest directory version, and extract whatever it downloaded — so the
@@ -205,17 +207,19 @@ jobs:
       # the OTD version actually shipping beside it, and the manifest's own SHA256 went unchecked. Now the
       # repository revision is pinned, selection applies the same compatibility rule the app uses at
       # runtime, and the archive is verified against the manifest before it is unpacked.
-      - name: Bundle the Windows Ink plugin for offline install
+      - name: Bundle the pen-output plugins for offline install
         shell: pwsh
         env:
           # Pinned Plugin-Repository revision, so the same tag always bundles the same plugin. Was
           # `master`, which meant the bundle depended on the day the release happened to be built.
           # Bump deliberately when adopting a newer plugin release; the compatibility and digest checks
-          # below still gate whatever it points at. (OpenTabletDriver/Plugin-Repository, 2026-08-31.)
-          PLUGIN_REPO_REF: 8c626d2f5064d39c6d2a656ba096ea13654818e0
+          # below still gate whatever it points at. (OpenTabletDriver/Plugin-Repository, 2026-11-27:
+          # the commit that added Windows Pen Pointer 0.5.6 for OTD 0.6.8. It also carries Windows Ink
+          # 0.5.5 for OTD 0.6.8, which replaces 0.5.2 from the 2026-08-31 pin.)
+          PLUGIN_REPO_REF: a8eaf6f1cacad7c7aa00205333058a7653c3b06a
         run: |
           $ErrorActionPreference = 'Stop'
-          $tmp = Join-Path $env:RUNNER_TEMP 'winink'
+          $tmp = Join-Path $env:RUNNER_TEMP 'penplugins'
           New-Item -ItemType Directory -Force $tmp | Out-Null
 
           $ref = $env:PLUGIN_REPO_REF
@@ -248,47 +252,59 @@ jobs:
           $otd = [version]($parts -join '.')
           Write-Host "Bundled OpenTabletDriver version: $otd (submodule tag $otdTag)"
 
-          # Mirrors PluginMetadata.IsSupportedBy exactly -- the same rule the app applies to the online
-          # lookup and now to the offline bundle. Note it compares major and minor for EQUALITY, not
-          # "at least": a plugin built for another driver line is unsupported in either direction. A
-          # manifest with no declared minimum can't be judged and is skipped (upstream throws on it).
-          # Newest compatible wins by PLUGIN version, rather than by the directory name the old sort used.
-          $candidates = Get-ChildItem "$tmp/pr" -Recurse -Filter WindowsInk.json | ForEach-Object {
-            $j = Get-Content $_.FullName -Raw | ConvertFrom-Json
-            if (-not $j.SupportedDriverVersion) { return }
-            $min = [version]$j.SupportedDriverVersion
-            $max = if ($j.MaxSupportedDriverVersion) { [version]$j.MaxSupportedDriverVersion } else { $null }
-            $supported = $min.Major -eq $otd.Major -and
-                         $min.Minor -eq $otd.Minor -and
-                         $min.Build -le $otd.Build -and
-                         ($null -eq $max -or $max -ge $otd)
-            if ($supported) {
-              [pscustomobject]@{ File = $_; Json = $j; Version = [version]$j.PluginVersion }
+          # One entry per plugin: the manifest file name in the repository, the bundle folder the app looks
+          # in (BundledPluginInstaller / PenOutput.BundleFolder), and a name for messages.
+          $plugins = @(
+            @{ Manifest = 'WindowsPenPointer.json'; Folder = 'WindowsPenPointer'; Name = 'Windows Pen Pointer' },
+            @{ Manifest = 'WindowsInk.json';        Folder = 'WindowsInk';        Name = 'Windows Ink' }
+          )
+
+          foreach ($plugin in $plugins) {
+            $name = $plugin.Name
+
+            # Mirrors PluginMetadata.IsSupportedBy exactly -- the same rule the app applies to the online
+            # lookup and now to the offline bundle. Note it compares major and minor for EQUALITY, not
+            # "at least": a plugin built for another driver line is unsupported in either direction. A
+            # manifest with no declared minimum can't be judged and is skipped (upstream throws on it).
+            # Newest compatible wins by PLUGIN version, rather than by the directory name the old sort used.
+            $candidates = Get-ChildItem "$tmp/pr" -Recurse -Filter $plugin.Manifest | ForEach-Object {
+              $j = Get-Content $_.FullName -Raw | ConvertFrom-Json
+              if (-not $j.SupportedDriverVersion) { return }
+              $min = [version]$j.SupportedDriverVersion
+              $max = if ($j.MaxSupportedDriverVersion) { [version]$j.MaxSupportedDriverVersion } else { $null }
+              $supported = $min.Major -eq $otd.Major -and
+                           $min.Minor -eq $otd.Minor -and
+                           $min.Build -le $otd.Build -and
+                           ($null -eq $max -or $max -ge $otd)
+              if ($supported) {
+                [pscustomobject]@{ File = $_; Json = $j; Version = [version]$j.PluginVersion }
+              }
             }
-          }
-          $pick = $candidates | Sort-Object Version -Descending | Select-Object -First 1
-          if (-not $pick) { throw "No Windows Ink plugin release in $ref supports OpenTabletDriver $otd" }
-          $json = $pick.Json
+            $pick = $candidates | Sort-Object Version -Descending | Select-Object -First 1
+            if (-not $pick) { throw "No $name plugin release in $ref supports OpenTabletDriver $otd" }
+            $json = $pick.Json
 
-          Invoke-WebRequest $json.DownloadUrl -OutFile "$tmp/winink.zip"
+            $zip = Join-Path $tmp "$($plugin.Folder).zip"
+            Invoke-WebRequest $json.DownloadUrl -OutFile $zip
 
-          # Verify the archive against the digest the manifest declares, before unpacking it into the
-          # release. The app copies these files straight into the daemon's plugin directory.
-          if ($json.SHA256) {
-            $actual = (Get-FileHash "$tmp/winink.zip" -Algorithm SHA256).Hash
-            if ($actual -ne $json.SHA256.ToUpperInvariant()) {
-              throw "Windows Ink archive digest mismatch: manifest says $($json.SHA256), got $actual"
+            # Verify the archive against the digest the manifest declares, before unpacking it into the
+            # release. The app copies these files straight into the daemon's plugin directory.
+            if ($json.SHA256) {
+              $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+              if ($actual -ne $json.SHA256.ToUpperInvariant()) {
+                throw "$name archive digest mismatch: manifest says $($json.SHA256), got $actual"
+              }
+              Write-Host "$name archive digest verified: $actual"
+            } else {
+              throw "The selected $name manifest declares no SHA256; refusing to bundle it unverified"
             }
-            Write-Host "Archive digest verified: $actual"
-          } else {
-            throw "The selected Windows Ink manifest declares no SHA256; refusing to bundle it unverified"
-          }
 
-          $dest = 'publish/OpenTabletArtist/BundledPlugins/WindowsInk'
-          New-Item -ItemType Directory -Force $dest | Out-Null
-          Expand-Archive "$tmp/winink.zip" $dest -Force
-          Copy-Item $pick.File.FullName (Join-Path $dest 'metadata.json')
-          Write-Host "Bundled Windows Ink plugin v$($json.PluginVersion) (supports OTD $($json.SupportedDriverVersion) to $(if ($json.MaxSupportedDriverVersion) { $json.MaxSupportedDriverVersion } else { 'any' }))"
+            $dest = "publish/OpenTabletArtist/BundledPlugins/$($plugin.Folder)"
+            New-Item -ItemType Directory -Force $dest | Out-Null
+            Expand-Archive $zip $dest -Force
+            Copy-Item $pick.File.FullName (Join-Path $dest 'metadata.json')
+            Write-Host "Bundled $name plugin v$($json.PluginVersion) from $($json.DownloadUrl) (supports OTD $($json.SupportedDriverVersion) to $(if ($json.MaxSupportedDriverVersion) { $json.MaxSupportedDriverVersion } else { 'any' }))"
+          }
 
       # Bundle the VMulti driver so users can install it offline — the installer prefers this copy
       # (Bundled/VMulti.Driver.zip next to the app) and only downloads as a fallback (#364).
@@ -364,6 +380,7 @@ jobs:
             'Daemon/OpenTabletDriver.Daemon.exe',
             'BundledPlugins/OpenTabletArtistDynamics/OpenTabletArtist.Dynamics.dll',
             'BundledPlugins/WindowsInk/metadata.json',
+            'BundledPlugins/WindowsPenPointer/metadata.json',
             'Bundled/VMulti.Driver.zip',
             "Bundled/VMulti.Driver.zip.sha256"
           )
@@ -404,22 +421,25 @@ jobs:
             if ($recorded -ne $actual) { $missing += "VMulti digest mismatch (recorded $recorded, actual $actual)" }
           }
 
-          # The bundled Windows Ink plugin must support the OTD version shipping beside it -- the app
+          # Each bundled pen-output plugin must support the OTD version shipping beside it -- the app
           # refuses it at runtime otherwise, so shipping a mismatch means shipping a dead offline path.
-          $meta = Join-Path $root 'BundledPlugins/WindowsInk/metadata.json'
           $otdDll = Get-ChildItem (Join-Path $root 'Daemon') -Filter 'OpenTabletDriver.dll' -Recurse | Select-Object -First 1
-          if ((Test-Path $meta) -and $otdDll) {
-            $j = Get-Content $meta -Raw | ConvertFrom-Json
-            $otd = [version][System.Diagnostics.FileVersionInfo]::GetVersionInfo($otdDll.FullName).FileVersion
-            if (-not $j.SupportedDriverVersion) {
-              $missing += 'bundled Windows Ink manifest declares no SupportedDriverVersion'
-            } else {
-              $min = [version]$j.SupportedDriverVersion
-              $max = if ($j.MaxSupportedDriverVersion) { [version]$j.MaxSupportedDriverVersion } else { $null }
-              $supported = $min.Major -eq $otd.Major -and $min.Minor -eq $otd.Minor -and
-                           $min.Build -le $otd.Build -and ($null -eq $max -or $max -ge $otd)
-              if (-not $supported) {
-                $missing += "bundled Windows Ink plugin v$($j.PluginVersion) does not support the bundled OpenTabletDriver $otd"
+          foreach ($plugin in @(@{ Folder = 'WindowsInk'; Name = 'Windows Ink' },
+                                @{ Folder = 'WindowsPenPointer'; Name = 'Windows Pen Pointer' })) {
+            $meta = Join-Path $root "BundledPlugins/$($plugin.Folder)/metadata.json"
+            if ((Test-Path $meta) -and $otdDll) {
+              $j = Get-Content $meta -Raw | ConvertFrom-Json
+              $otd = [version][System.Diagnostics.FileVersionInfo]::GetVersionInfo($otdDll.FullName).FileVersion
+              if (-not $j.SupportedDriverVersion) {
+                $missing += "bundled $($plugin.Name) manifest declares no SupportedDriverVersion"
+              } else {
+                $min = [version]$j.SupportedDriverVersion
+                $max = if ($j.MaxSupportedDriverVersion) { [version]$j.MaxSupportedDriverVersion } else { $null }
+                $supported = $min.Major -eq $otd.Major -and $min.Minor -eq $otd.Minor -and
+                             $min.Build -le $otd.Build -and ($null -eq $max -or $max -ge $otd)
+                if (-not $supported) {
+                  $missing += "bundled $($plugin.Name) plugin v$($j.PluginVersion) does not support the bundled OpenTabletDriver $otd"
+                }
               }
             }
           }

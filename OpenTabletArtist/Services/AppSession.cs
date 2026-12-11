@@ -12,6 +12,7 @@ using OpenTabletArtist.Domain;
 using OtdInterop;
 using DaemonVersionGate = OtdHealth.DaemonVersionGate;
 using OtdVersion = OtdHealth.OtdVersion;
+using OtdHealth;
 
 namespace OpenTabletArtist.Services;
 
@@ -1204,7 +1205,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
                 {
                     var mode = Profiles[0].Profile.OutputMode?.Path;
                     OutputMode = mode?.Split('.').LastOrDefault() ?? "Unknown";
-                    HasWindowsInk = mode?.Contains("WinInk", StringComparison.OrdinalIgnoreCase) ?? false;
+                    HasWindowsInk = PenOutput.IsWindowsInk(mode);
                 }
             }
 
@@ -1345,8 +1346,9 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         {
             Profiles = settings.Profiles.Select(p => new ProfileItem(p,
                 DetectedTablets.Any(t => t.Name == p.Tablet), null)).ToList();
-            OutputMode = settings.Profiles.FirstOrDefault()?.OutputMode?.Path?.Split('.').LastOrDefault() ?? "Unknown";
-            HasWindowsInk = OutputMode.Contains("WinInk", StringComparison.OrdinalIgnoreCase);
+            var modePath = settings.Profiles.FirstOrDefault()?.OutputMode?.Path;
+            OutputMode = modePath?.Split('.').LastOrDefault() ?? "Unknown";
+            HasWindowsInk = PenOutput.IsWindowsInk(modePath);
         }
         DataLoaded?.Invoke();
     }
@@ -1436,7 +1438,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         var profile = settings.Profiles.FirstOrDefault(p => p.Tablet == tabletName);
         if (profile == null) return;
 
-        var changed = Domain.PenBehaviorRestore.ToRecommended(profile, OperatingSystem.IsWindows());
+        var changed = Domain.PenBehaviorRestore.ToRecommended(profile, OperatingSystem.IsWindows(), PenOutputMethod.Current);
 
         // The Windows-Ink-off health offender reads the opt-out flag (WinInkAutoOptOut), not just the
         // output-mode path — so switching the mode back to Windows Ink above isn't enough; clear the flag
@@ -1448,6 +1450,23 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         }
 
         if (changed) await ApplySettingsAsync(settings);
+    }
+
+    /// <summary>The health "Switch" for a tablet still on Windows Ink where Windows Pen Pointer is in use: sets
+    /// the tablet's output mode to <paramref name="backend"/>'s absolute mode and nothing else. No-op when the
+    /// tablet or settings are unavailable, or it is already on that method.</summary>
+    public async Task SwitchTabletToPenOutputAsync(string? tabletName, PenOutputBackend backend)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (CurrentSettings is not { } settings || string.IsNullOrEmpty(tabletName)) return;
+        var profile = settings.Profiles.FirstOrDefault(p => p.Tablet == tabletName);
+        if (profile == null || PenOutput.BackendOf(profile.OutputMode?.Path) == backend) return;
+
+        var mode = PenOutput.AbsoluteModePath(backend);
+        profile.OutputMode ??= new OpenTabletDriver.Desktop.Reflection.PluginSettingStore(mode, true);
+        profile.OutputMode.Path = mode;
+        WinInkAutoOptOut.Clear(tabletName);
+        await ApplySettingsAsync(settings);
     }
 
     /// <summary>The Home health-check "Fix" for an off-screen mapping (#629): re-map the tablet's active

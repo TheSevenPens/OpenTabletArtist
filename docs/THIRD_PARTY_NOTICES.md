@@ -5,19 +5,22 @@ This file satisfies attribution and license-awareness obligations for bundled ar
 
 ## Bundled in release artifacts
 
-### Windows Ink plugin (Kuuube / VoiDPlugins)
+### Windows Pen Pointer and Windows Ink plugins (Kuuube / VoiDPlugins)
 
 - **License:** GPL-3.0
-- **Source:** https://github.com/Kuuuube/VoiDPlugins (Windows Ink plugin)
-- **Shipped as:** `BundledPlugins/WindowsInk/` (DLLs + `metadata.json`)
-- **GPL note:** You may obtain source code for the GPL-licensed plugin from the upstream repository above.
+- **Source:** https://github.com/Kuuuube/VoiDPlugins (Windows Pen Pointer and Windows Ink plugins)
+- **Shipped as:** `BundledPlugins/WindowsPenPointer/` and `BundledPlugins/WindowsInk/` (DLLs + `metadata.json`)
+- **Versions:** the exact upstream release tag, commit and archive SHA256 of each bundled plugin are
+  recorded in the repository's `NOTICE` file.
+- **GPL note:** You may obtain source code for the GPL-licensed plugins from the upstream repository above.
 
 ### VMulti virtual pen driver package
 
 - **Driver files (`vmulti.sys`, `vmulti.inf`, etc.):** MIT — https://github.com/djpnewton/vmulti
 - **Packaged zip:** https://github.com/X9VoiD/vmulti-bin (release v1.0)
 - **WDK tools in package (`devcon.exe`, `DIFxCmd.exe`, …):** Microsoft Windows Driver Kit — used under upstream packaging; redistribution terms are upstream's responsibility.
-- **Shipped as:** `Bundled/VMulti.Driver.zip`
+- **Shipped as:** `Bundled/VMulti.Driver.zip` (installed only for the VMulti + Windows Ink method, on Windows
+  versions without Windows Pen Pointer support or when the user chooses it)
 
 ### OpenTabletDriver daemon
 
@@ -33,7 +36,7 @@ This file satisfies attribution and license-awareness obligations for bundled ar
 
 When bundles are absent or fail, the app may download:
 
-- Windows Ink plugin from the OpenTabletDriver Plugin-Repository
+- the Windows Pen Pointer and Windows Ink plugins from the OpenTabletDriver Plugin-Repository
 - VMulti package from X9VoiD/vmulti-bin on GitHub
 
 Those downloads are fetched at runtime from upstream; OpenTabletArtist does not republish them in that path.

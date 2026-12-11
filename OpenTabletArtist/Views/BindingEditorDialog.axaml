@@ -110,7 +110,8 @@
                              IsChecked="{Binding IsKeyboardTab, Mode=TwoWay}" />
                 <RadioButton Classes="tab" Content="MEDIA" GroupName="type"
                              IsChecked="{Binding IsMediaTab, Mode=TwoWay}" />
-                <!-- Hidden under Windows Ink (#1015): a click there can interrupt a stroke and scroll does nothing. -->
+                <!-- Hidden under a pen mode (#1015): under Windows Ink a click can interrupt a stroke, under Windows Pen
+                     Pointer a click does nothing, and neither can scroll. -->
                 <RadioButton Classes="tab" Content="MOUSE" GroupName="type"
                              IsVisible="{Binding AllowMouseAndScroll}"
                              IsChecked="{Binding IsMouseTab, Mode=TwoWay}" />

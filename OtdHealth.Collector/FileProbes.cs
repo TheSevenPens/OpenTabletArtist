@@ -16,23 +16,38 @@ public static class FileProbes
         catch (DirectoryNotFoundException) { return false; }
     }
 
-    public static PluginMetadata? ReadWindowsInk(string directory)
+    /// <summary>The metadata of the plugin installed in <paramref name="folder"/> under the daemon's plugin
+    /// directory, or null when it is not installed.</summary>
+    public static PluginMetadata? ReadPlugin(string directory, string folder)
     {
         if (string.IsNullOrWhiteSpace(directory)) throw new ProbeUnavailableException("The daemon plugin directory is unknown.");
-        string path = Path.Combine(directory, "Windows Ink", "metadata.json");
+        string path = Path.Combine(directory, folder, "metadata.json");
         if (!Exists(path)) return null;
         return JsonConvert.DeserializeObject<PluginMetadata>(File.ReadAllText(path))
-            ?? throw new InvalidDataException("Windows Ink metadata is null.");
+            ?? throw new InvalidDataException($"{folder} metadata is null.");
     }
 
-    public static InkObservation WindowsInk(string directory, string expectedVersion)
+    /// <summary>Whether the plugin is installed, and whether it supports <paramref name="expectedVersion"/>.</summary>
+    public static InkObservation Plugin(string directory, string folder, string expectedVersion)
     {
-        var metadata = ReadWindowsInk(directory);
+        var metadata = ReadPlugin(directory, folder);
         if (metadata == null) return new(false, false);
         if (!Version.TryParse(expectedVersion, out var version))
             throw new ProbeUnavailableException("An expected OTD version is required to assess plugin compatibility.");
         return new(true, !metadata.IsSupportedBy(version));
     }
+
+    public static PluginMetadata? ReadWindowsInk(string directory) =>
+        ReadPlugin(directory, PenOutput.PluginFolder(PenOutputBackend.VMultiWindowsInk));
+
+    public static InkObservation WindowsInk(string directory, string expectedVersion) =>
+        Plugin(directory, PenOutput.PluginFolder(PenOutputBackend.VMultiWindowsInk), expectedVersion);
+
+    public static PluginMetadata? ReadPenPointer(string directory) =>
+        ReadPlugin(directory, PenOutput.PluginFolder(PenOutputBackend.PenPointer));
+
+    public static InkObservation PenPointer(string directory, string expectedVersion) =>
+        Plugin(directory, PenOutput.PluginFolder(PenOutputBackend.PenPointer), expectedVersion);
 
     public static IReadOnlySet<string> ConfigurationOverrides(string directory, bool tolerateInvalidFiles = false)
     {

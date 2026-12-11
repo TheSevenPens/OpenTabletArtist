@@ -28,21 +28,21 @@ public partial class PluginsViewModel : ObservableObject, IDisposable
     public bool HasPlugins => Plugins.Count > 0;
     partial void OnPluginsChanged(List<PluginInfo> value) => OnPropertyChanged(nameof(HasPlugins));
 
-    /// <summary>The Windows Ink section, shown beside the plugin list — it manages a plugin, so it belongs
-    /// with them rather than under DRIVERS with the VMulti driver (#wininK-to-plugins).
+    /// <summary>The pen-output section (the pen input method and its plugins), shown beside the plugin list —
+    /// it manages plugins, so it belongs with them rather than under DRIVERS with the VMulti driver
+    /// (#wininK-to-plugins).
     ///
-    /// Null off Windows. Nothing inside WindowsInkView guards the OS itself: it relied entirely on the
-    /// VMULTI pivot (which carried it) being filtered out off-Windows, and PLUGINS is not. The composition
-    /// root decides, so
-    /// this stays a pure container and the OS check stays in one place.</summary>
-    public WindowsInkViewModel? WindowsInk { get; }
+    /// Null off Windows. Nothing inside the section guards the OS itself: both plugins are Windows plugins,
+    /// and PLUGINS is not filtered off other platforms. The composition root decides, so this stays a pure
+    /// container and the OS check stays in one place.</summary>
+    public PenOutputMethodViewModel? PenOutput { get; }
 
-    public bool HasWindowsInk => WindowsInk != null;
+    public bool HasPenOutput => PenOutput != null;
 
     public PluginsViewModel(IDeviceData deviceData, ISettingsCoordinator settings,
-                            WindowsInkViewModel? windowsInk = null)
+                            PenOutputMethodViewModel? penOutput = null)
     {
-        WindowsInk = windowsInk;
+        PenOutput = penOutput;
         _deviceData = deviceData;
         _settings = settings;
         _deviceData.DataLoaded += Refresh;

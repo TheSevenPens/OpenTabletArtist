@@ -8,7 +8,7 @@ public enum HealthPlatform
 {
     /// <summary>No platform-specific checks are enabled.</summary>
     Unspecified,
-    /// <summary>Windows Ink and VMulti checks apply.</summary>
+    /// <summary>Pen-output (Windows Pen Pointer, or VMulti + Windows Ink) and driver checks apply.</summary>
     Windows,
     /// <summary>The supplied Input Monitoring observation can apply.</summary>
     MacOS,
@@ -45,7 +45,7 @@ public enum HidAccessStatus
 /// <summary>Observed tablet facts and caller-supplied policy. Checks only apply to detected tablets.</summary>
 /// <param name="Name">Display name; may repeat when distinct Id values are supplied.</param>
 /// <param name="Detected">Whether the daemon detected this tablet.</param>
-/// <param name="OutputModeIsWinInk">Whether its output mode uses Windows Ink.</param>
+/// <param name="OutputModeIsWinInk">Whether its output mode is one of the Windows Ink plugin's modes.</param>
 /// <param name="Mapping">Mapping classification, or None if not assessed.</param>
 /// <param name="NonCardinalRotation">The observed rotation is not within tolerance of a multiple of 90 degrees.</param>
 /// <param name="DynamicsWarningRequired">True when the consumer's policy requires a warning about a
@@ -59,6 +59,7 @@ public enum HidAccessStatus
 /// <param name="Id">Optional consumer-assigned identity, independent of the display name. When omitted,
 /// Name is the identity. Effective identities must be nonblank and ordinally unique within a snapshot,
 /// including undetected tablets. Keep IDs stable across snapshots when correlating findings.</param>
+/// <param name="OutputModeIsPenPointer">Whether its output mode is the Windows Pen Pointer mode.</param>
 public sealed record TabletHealthSnapshot(
     string Name, bool Detected, bool OutputModeIsWinInk,
     DisplayMappingStatus Mapping = DisplayMappingStatus.None,
@@ -69,7 +70,13 @@ public sealed record TabletHealthSnapshot(
     bool PenTipDisabled = false,
     bool PressureDisabled = false,
     bool TiltDisabled = false,
-    string? Id = null);
+    string? Id = null,
+    bool OutputModeIsPenPointer = false)
+{
+    /// <summary>Whether the output mode sends pen pressure and tilt to Windows, by either method.</summary>
+    [JsonIgnore]
+    public bool OutputModeIsPenOutput => OutputModeIsWinInk || OutputModeIsPenPointer;
+}
 
 /// <summary>
 /// Facts supplied by a consumer. Evaluation does not collect evidence or certify completeness.
@@ -107,6 +114,26 @@ public sealed record HealthSnapshot
     public bool WinInkVersionMismatch { get; init; }
     /// <summary>VMulti installation observation. Null means it has not been established.</summary>
     public bool? VMultiInstalled { get; init; }
+    /// <summary>The consumer's pen-output choice. Automatic unless the user forced a method.</summary>
+    public PenOutputPreference PenOutputPreference { get; init; }
+    /// <summary>Whether this Windows can run Windows Pen Pointer. Null means it has not been established,
+    /// which resolves to VMulti + Windows Ink under Automatic.</summary>
+    public bool? PenPointerSupported { get; init; }
+    /// <summary>The observed Windows version, such as "26H2 (build 26300.10075)", for explanations only.
+    /// Empty when unknown.</summary>
+    public string WindowsVersion { get; init; } = "";
+    /// <summary>Windows Pen Pointer plugin installation observation. Null means it has not been established.</summary>
+    public bool? PenPointerInstalled { get; init; }
+    /// <summary>The installed Windows Pen Pointer plugin does not support the expected driver version.</summary>
+    public bool PenPointerVersionMismatch { get; init; }
+    /// <summary>The daemon reported that the Windows Pen Pointer device could not be created.</summary>
+    public bool PenPointerFailed { get; init; }
+    /// <summary>The pen-output method the checks expect, from <see cref="PenOutputPreference"/> and
+    /// <see cref="PenPointerSupported"/>. Null off Windows.</summary>
+    [JsonIgnore]
+    public PenOutputBackend? PenOutput => Platform == HealthPlatform.Windows
+        ? PenOutputChoice.Resolve(PenOutputPreference, PenPointerSupported)
+        : null;
     /// <summary>A conflicting manufacturer driver was reported.</summary>
     public bool HasDriverConflict { get; init; }
     /// <summary>The conflict blocks tablet detection rather than only affecting behavior.</summary>

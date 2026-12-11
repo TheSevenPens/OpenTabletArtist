@@ -48,6 +48,22 @@ public class PluginInventoryTests
         Assert.Equal(Path.Combine(Dir, "WindowsInk.dll"), PluginInventory.PluginDll("Windows Ink", dlls));
     }
 
+    /// <summary>The real Windows Pen Pointer 0.5.6 folder: PenPointer.dll sorts first, but it's the shared
+    /// library, not the plugin.</summary>
+    [Fact]
+    public void PluginDll_PicksWindowsPenPointer_NotItsSharedLibrary()
+    {
+        var dir = Path.Combine("plugins", "Windows Pen Pointer");
+        var dlls = new[]
+        {
+            Path.Combine(dir, "PenPointer.dll"),
+            Path.Combine(dir, "VoiD.dll"),
+            Path.Combine(dir, "WindowsPenPointer.dll"),
+        };
+
+        Assert.Equal(Path.Combine(dir, "WindowsPenPointer.dll"), PluginInventory.PluginDll("Windows Pen Pointer", dlls));
+    }
+
     [Theory]
     [InlineData("Windows Ink", "WindowsInk")]                               // folder has a space an assembly name cannot
     [InlineData("windows ink", "WindowsInk")]                               // case differs

@@ -89,6 +89,15 @@ public sealed partial class DeveloperSettings : ObservableObject
     [ObservableProperty] private bool _forceTabletMappingCustom;
     [ObservableProperty] private bool _forceTabletConfigOverride;
     [ObservableProperty] private bool _forceArtistPenBehavior;
+    // Windows Pen Pointer (docs/design/windows-pen-pointer.md). Display-only, like the rest: they change what the
+    // checks expect, never which method a Fix sets a tablet to.
+    [ObservableProperty] private bool _forcePenPointerSupported;
+    [ObservableProperty] private bool _forcePenPointerUnsupported;
+    [ObservableProperty] private bool _forcePenPointerNotInstalled;
+    [ObservableProperty] private bool _forcePenPointerVersionMismatch;
+    [ObservableProperty] private bool _forcePenPointerFailed;
+    [ObservableProperty] private bool _forceVMultiNotNeeded;
+    [ObservableProperty] private bool _forceTabletLegacyInk;
 
     /// <summary>True for any developer flag that changes the health catalog (everything except the
     /// tab-visibility toggles), so the health service knows to re-evaluate.</summary>
@@ -123,7 +132,9 @@ public sealed partial class DeveloperSettings : ObservableObject
         || ForceWinInkNotInstalled || ForceWinInkVersionMismatch || ForceVMultiNotInstalled
         || ForceDriverConflict || ForceRunningElevated || ForceTrayHostUnavailable || ForceForeignDaemon
         || ForceTabletNotWinInk || ForceTabletMappingOffScreen || ForceTabletMappingCustom
-        || ForceTabletConfigOverride || ForceArtistPenBehavior;
+        || ForceTabletConfigOverride || ForceArtistPenBehavior
+        || ForcePenPointerSupported || ForcePenPointerUnsupported || ForcePenPointerNotInstalled
+        || ForcePenPointerVersionMismatch || ForcePenPointerFailed || ForceVMultiNotNeeded || ForceTabletLegacyInk;
 
     partial void OnShowFiltersTabChanged(bool value)
     {
@@ -188,6 +199,11 @@ public sealed partial class DeveloperSettings : ObservableObject
             case "app.elevated": ForceRunningElevated = false; break;
             case "tray.gnomeNoSni": ForceTrayHostUnavailable = false; break;
             case "daemon.foreign": ForceForeignDaemon = false; break;
+            case "penpointer.notInstalled": ForcePenPointerNotInstalled = false; break;
+            case "penpointer.versionMismatch": ForcePenPointerVersionMismatch = false; break;
+            case "penpointer.failed": ForcePenPointerFailed = false; break;
+            case "vmulti.notNeeded": ForceVMultiNotNeeded = false; break;
+            case "windows.penPointerUnsupported": ForcePenPointerUnsupported = false; break;
             default:
                 if (issue.Id.StartsWith("tablet.notWinInk:", System.StringComparison.Ordinal))
                     ForceTabletNotWinInk = false;
@@ -199,6 +215,10 @@ public sealed partial class DeveloperSettings : ObservableObject
                     ForceTabletConfigOverride = false;
                 else if (issue.Id.StartsWith("tablet.penBehavior:", System.StringComparison.Ordinal))
                     ForceArtistPenBehavior = false;
+                else if (issue.Id.StartsWith("tablet.legacyInk:", System.StringComparison.Ordinal))
+                    ForceTabletLegacyInk = false;
+                else if (issue.Id.StartsWith("tablet.notPenPointer:", System.StringComparison.Ordinal))
+                    ForceTabletNotWinInk = false; // the same sample tablet, judged under Windows Pen Pointer
                 break;
         }
     }

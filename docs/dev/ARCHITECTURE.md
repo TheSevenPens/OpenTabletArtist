@@ -31,7 +31,7 @@ the older *left pane / node / subpage / complex header* vocabulary is historical
 some identifiers.
 
 **Key directories:**
-- `Services/` — process / I/O / daemon seams: `AppSession.cs` (the shared session — see *Internal structure* below), `DaemonClient.cs` (named pipe + StreamJsonRpc), `DaemonLifecycleService.cs` (locate / launch / stop the daemon exe), `SettingsFileStore.cs` (settings (de)serialization), `DialogService.cs` (the `IDialogService` seam — all app dialogs), `ConfigurationsDirectoryProvider.cs` (locates the OTD configs folder), `DaemonPenInputSource.cs` (Test tab — daemon `DeviceReport` stream → pen samples), `VMultiDetector.cs` / `VMultiInstaller.cs` (HID + Setup API scanning and driver install), `WindowsInkPluginService.cs` (Windows Ink plugin install + version checks)
+- `Services/` — process / I/O / daemon seams: `AppSession.cs` (the shared session — see *Internal structure* below), `DaemonClient.cs` (named pipe + StreamJsonRpc), `DaemonLifecycleService.cs` (locate / launch / stop the daemon exe), `SettingsFileStore.cs` (settings (de)serialization), `DialogService.cs` (the `IDialogService` seam — all app dialogs), `ConfigurationsDirectoryProvider.cs` (locates the OTD configs folder), `DaemonPenInputSource.cs` (Test tab — daemon `DeviceReport` stream → pen samples), `VMultiDetector.cs` / `VMultiInstaller.cs` (HID + Setup API scanning and driver install), `PenOutputPluginService.cs` (pen-output plugin install + version checks: Windows Pen Pointer or Windows Ink)
 - `ViewModels/` — `MainViewModel.cs` (the shell: navigation + composition only) plus one VM per page: `DashboardViewModel`, `HealthPageViewModel` (every health finding, worst first, with its fix buttons; the badge on the HEALTH tab, `HealthBadgeViewModel`, summarises the same findings on every page), `TabletSettingsViewModel`, `PresetsViewModel`, `CustomTabletConfigsViewModel`, `UtilitiesViewModel`, `DiagnosticsViewModel`, `PluginsViewModel`, `TestViewModel`, `SettingsViewModel`, `AboutViewModel`
 - `Views/` — Avalonia AXAML pages (Home, Tablets, Pen, Saved Settings, Custom Tablet Compatibility, Driver Cleanup, Diagnostics, Log, Plugins, Scribble, Daemon, Theme, About) and the per-tablet `TabletDetailView` — shown **in-app** for the Tablets nav (#tablet-ux-overhaul), and also hosted by the tray's thin `TabletSettingsDialog` for the focused Pen Dynamics editor. Pen **dynamics** (pressure/position/tilt) is a shared `DynamicsView` control hosted by the PEN page's dynamics pivot and by that focused editor (#pen-dynamics-move). The SETTINGS *System* pivot is a two-column `SystemSettingsView` (Startup + Shortcut left, Driver Cleanup right); the tablet switcher cluster is the shared `TabletSwitcherBar`
 - `Domain/` — pure, UI-free logic, unit-tested directly: `AreaMappingCalculator`, `DisplayMappingApplier` (apply/lookup a profile's display mapping, shared by the in-app page and the tray), `AuxKeyBinding` (express-key bindings), `ConflictingDriverParser` (parse the daemon's conflicting-driver warnings), `TabletAreaInfo`, `DynamicsStatus` (describe what the dynamics filter is doing to the pen), `PresetNaming`, `TabletConfigNaming`, `ExecutablePath`, `WinInkUpdateState`, `DiagnosticsMath`, `ProfileItem`, `PenSample` + `DeviceReportSample` (Test tab — normalized pen reading + `DeviceReport` parser)
@@ -164,13 +164,46 @@ How the app actually talks to the daemon, end to end.
 
 This component is not part of our codebase. It is the standard OTD daemon, running unmodified.
 
+### Pen output on Windows: Windows Pen Pointer or VMulti + Windows Ink
+
+**Why OTD needs a plugin on Windows:** OTD's core input on Windows uses `SendInput()` for basic cursor
+positioning, which cannot transmit pressure or tilt. Artists need both, so OTA sets every tablet up with one
+of two **pen output methods** (`OtdHealth/PenOutput.cs`, design: `docs/design/windows-pen-pointer.md`):
+
+| Method | Used when | Needs | Modes |
+| --- | --- | --- | --- |
+| **Windows Pen Pointer** | Windows exports `CreateSyntheticPointerDevice2` (recent Windows 11) | The Windows Pen Pointer plugin only. No driver, no admin, no reboot. | Absolute only. Relative falls back to OTD's native relative mode, with no pressure or tilt. |
+| **VMulti + Windows Ink** | Older Windows, or chosen by the user | The VMulti driver and the Windows Ink plugin | Absolute and relative |
+
+- **Choosing the method:**
+  - The user's choice is Automatic (the default), Windows Pen Pointer, or VMulti + Windows Ink, from
+    Advanced → Plugins. It is stored by `Services/PenOutputSettings` under the `PenOutputPreference` key.
+  - `PenOutputChoice.Resolve` turns that choice and the capability check into a method.
+  - Under Automatic, an unknown capability resolves to VMulti, so a failed check never strands a user
+    without pressure.
+- **Detecting support:**
+  - `WindowsPointerCapabilityProbe` checks whether user32 exports the function. That is a feature test:
+    the Windows build is read only for display.
+  - `Services/PenOutputMethod` caches the result once per session, and health, auto-setup and the UI all
+    read it, so they agree.
+- **Who acts on the method:**
+  - **Health** checks only the method in use (see `docs/design/317-remediation-model.md`).
+  - **`PenOutputAutoSetup`** installs that method's plugin and switches tablets that have no pen mode.
+    It never moves a tablet off Windows Ink by itself: health offers that as a recommendation.
+  - **Advanced → Plugins** shows the method and both plugin cards.
+  - **The tablet page** picks that method's modes.
+  - **Pen buttons** warn about bindings the method can't perform. Neither method can scroll. A mouse
+    click can interrupt a stroke under Windows Ink and does nothing under Windows Pen Pointer.
+- **Release bundle:** both plugins are bundled for offline install (`BundledPlugins/WindowsPenPointer`,
+  `BundledPlugins/WindowsInk`), from the Plugin-Repository revision pinned in `release.yml`.
+
 ### vmulti (Windows Virtual HID Driver)
 
 **What it is:** A virtual HID miniport driver (originally by Djpnewton) that creates virtual input devices at the Windows kernel level. It injects HID reports directly into the input stack as if they came from real hardware.
 
-**Why OTD needs it on Windows:** OTD's core input on Windows uses `SendInput()` for basic cursor positioning. However, `SendInput` cannot transmit pressure or tilt data. For artists who need pressure sensitivity and tilt in drawing applications, vmulti is **required**. It works alongside the Windows Ink plugin to create a virtual digitizer device that reports pressure and tilt through the Windows Ink API.
+**When OTA needs it:** only for the VMulti + Windows Ink method, which is the fallback on Windows versions without Windows Pen Pointer support (see above). There it works alongside the Windows Ink plugin to create a virtual digitizer device that reports pressure and tilt through the Windows Ink API. On PCs that use Windows Pen Pointer, health recommends uninstalling it once no tablet still uses Windows Ink (`vmulti.notNeeded`).
 
-**The full artist setup on Windows requires:**
+**The VMulti + Windows Ink setup requires:**
 1. vmulti driver installed (enables the virtual HID device)
 2. Windows Ink plugin installed within OTD
 3. Output mode set to "Windows Ink Absolute Mode" (not the default "Absolute Mode")
@@ -178,7 +211,7 @@ This component is not part of our codebase. It is the standard OTD daemon, runni
 
 **Detecting vmulti:** The vmulti driver registers as a HID device with Vendor ID `0x00FF` (255) and Product ID `0xBACC` (47820). Detection is done by enumerating HID devices matching these IDs. The vmulti binary is distributed at [X9VoiD/vmulti-bin](https://github.com/X9VoiD/vmulti-bin/).
 
-**Relevance to our prototype:** Since our target audience is creatives (not gamers), pressure and tilt are essential. Our UX should guide users through the vmulti + Windows Ink setup and surface clear status about whether these components are properly configured. See the [SevenPens OTD Windows install guide](https://docs.sevenpens.com/drawtab/guides/drivers/opentabletdriver/otd-windows-install) for the full artist workflow.
+**Relevance to our prototype:** Since our target audience is creatives (not gamers), pressure and tilt are essential. Our UX should set up the pen output method automatically and surface clear status about whether these components are properly configured. See the [SevenPens OTD Windows install guide](https://docs.sevenpens.com/drawtab/guides/drivers/opentabletdriver/otd-windows-install) for the full artist workflow.
 
 ## Key Design Decisions
 
@@ -188,7 +221,7 @@ This component is not part of our codebase. It is the standard OTD daemon, runni
 
 **Rationale:** The original Svelte 5 frontend had a persistent navigation bug where client-side routing broke when navigating back to previously-visited pages. This was traced to a Svelte 5 rendering issue. The app was first rebuilt as WPF (Windows-only), then converted to Avalonia UI for cross-platform potential. Avalonia provides native navigation via simple property binding (`CurrentPage` → `ContentControl`, resolved by typed `DataTemplate`s), direct named pipe access (no bridge needed), and eliminates an entire process from the architecture.
 
-**Trade-off:** Avalonia is cross-platform capable, and the macOS port (Phases 0–5, merged) realized that potential — the OS-integration seams (e.g. `IDisplayEnumerator`) now have cross-platform implementations. A few features remain Windows-only *by nature* (vmulti detection, the Windows Ink output mode) and are hidden off-Windows. The glassmorphism design language translates well to Avalonia's styling system.
+**Trade-off:** Avalonia is cross-platform capable, and the macOS port (Phases 0–5, merged) realized that potential — the OS-integration seams (e.g. `IDisplayEnumerator`) now have cross-platform implementations. A few features remain Windows-only *by nature* (vmulti detection, the Windows Pen Pointer and Windows Ink output modes) and are hidden off-Windows. The glassmorphism design language translates well to Avalonia's styling system.
 
 ### 2. Direct daemon connection instead of bridge
 

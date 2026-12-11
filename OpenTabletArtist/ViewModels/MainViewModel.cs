@@ -9,6 +9,8 @@ using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 using OtdInterop;
 
+using OtdHealth;
+
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
@@ -26,9 +28,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppSession _session;
     private readonly DaemonStatusViewModel _daemonStatus;
     private readonly TabletAutoMapper _autoMapper;
-    private readonly WindowsInkAutoSetup _winInkAutoSetup;
+    private readonly PenOutputAutoSetup _penOutputAutoSetup;
     private readonly IDialogService _dialogs;
     private readonly DriverConflictMonitor _conflicts;
+    private readonly PenPointerFailureMonitor _penPointerFailures;
     private readonly HealthService _health;
     private readonly ProfileSwitchService _profileSwitch;
     // One shared hotkey window holds every global hotkey; the managers each register their own ids on it.
@@ -98,7 +101,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public LogViewModel Log { get; }
     public PluginsViewModel Plugins { get; }
     public DaemonViewModel Daemon { get; }
-    public WindowsInkViewModel WindowsInk { get; }
+    public PenOutputMethodViewModel PenOutput { get; }
     public VMultiViewModel VMulti { get; }
     /// <summary>The ADVANCED page: OpenTabletDriver's own surfaces as tabs — Daemon / Console / Configs /
     /// Diagnostics / Plugins. Windows Ink moved onto Plugins (it is a plugin, #winink-to-plugins); VMulti
@@ -209,15 +212,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Health-check catalog (#317): shared source of the "Needs attention" issues for Home + pages.
         // Takes the conflict monitor too so a conflicting driver surfaces as a health issue.
-        _health = new HealthService(_session, _session, _conflicts);
+        _penPointerFailures = new PenPointerFailureMonitor(_session.Daemon, _session);
+        _health = new HealthService(_session, _session, _conflicts, _penPointerFailures);
 
         // First-detection auto-mapping (#362): map a brand-new tablet to the primary display so it
         // doesn't span every monitor out of the box. Only ever acts once per tablet (persisted).
         _autoMapper = new TabletAutoMapper(_session);
 
-        // Windows Ink auto-setup: install the plugin if missing and switch tablets to Windows Ink
-        // (once VMulti is functional), so the user never has to configure Windows Ink themselves.
-        _winInkAutoSetup = new WindowsInkAutoSetup(_session, _health);
+        // Pen-output auto-setup: install the plugin of the pen-output method in use (Windows Pen Pointer,
+        // or Windows Ink with VMulti) if missing, and switch tablets with no pen mode onto it, so the user
+        // never has to configure pressure and tilt themselves.
+        _penOutputAutoSetup = new PenOutputAutoSetup(_session, _health, _penPointerFailures);
 
         // Global hotkeys (#320, #89): one shared hotkey window; the profile-switch manager and the
         // monitor-cycle manager each register their own chords on it and filter presses by their ids.
@@ -239,7 +244,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Presets = new PresetsViewModel(_presetStore, _session, _session, dialogs, _profileHotkeys, _profileSwitch);
         Hotkeys = new HotkeysViewModel(_profileHotkeys, _monitorHotkeys, dialogs, _session);
         Diagnostics = new DiagnosticsViewModel(_session.Daemon, _session, _session);
-        WindowsInk = new WindowsInkViewModel(_session, dialogs, _health);
+        PenOutput = new PenOutputMethodViewModel(
+            new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.PenPointer),
+            new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.VMultiWindowsInk));
         VMulti = new VMultiViewModel(dialogs, _health);
         // Shared daemon status/control surface for the Home problem card + the Daemon tab.
         _daemonStatus = new DaemonStatusViewModel(_session, () => OpenAdvancedTab(AdvancedTab.Daemon));
@@ -261,11 +268,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),
             openPen: (name, tab) => NavigateToPenByName(name, tab));   // the link to the pressure settings (#1044)
         Log = new LogViewModel(_session.Daemon, _session);
-        // Windows Ink moved to PLUGINS from the pivot now called VMULTI, so it is handed to that page —
-        // and only
-        // on Windows, since PLUGINS (unlike DRIVERS) is not filtered off other platforms.
+        // The pen-output section (method + plugins) lives on PLUGINS, so it is handed to that page — and
+        // only on Windows, since PLUGINS (unlike DRIVERS) is not filtered off other platforms.
         Plugins = new PluginsViewModel(_session, _session,
-            OperatingSystem.IsWindows() ? WindowsInk : null);
+            OperatingSystem.IsWindows() ? PenOutput : null);
         Daemon = new DaemonViewModel(_daemonStatus, _health, dialogs.ShowMessageAsync);
         // Developer page: its "introduce a real config error" commands act on the live tablet settings.
         Developer = new DeveloperViewModel(_session, _session);
@@ -694,7 +700,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _session.DataLoaded -= ReconcileOpenTabletDetails;
         _session.SettingsReplaced -= ResetEditorInput;
         _autoMapper.Dispose();    // unsubscribes DataLoaded (first-detection auto-mapping)
-        _winInkAutoSetup.Dispose(); // unsubscribes DataLoaded (Windows Ink auto-setup)
+        _penOutputAutoSetup.Dispose(); // unsubscribes DataLoaded (pen-output auto-setup)
         Daemon.Dispose();         // stops the connection card's uptime timer + unsubscribes
         _daemonStatus.Dispose();  // unsubscribes from session PropertyChanged
         foreach (var vm in _tabletDetails.Values) vm.Dispose(); // unsubscribe per-tablet detection
@@ -708,10 +714,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Test.Dispose();           // stops the daemon debug stream if running
         Log.Dispose();        // unsubscribes the daemon log stream + connection sync
         Plugins.Dispose();        // unsubscribes DataLoaded
-        WindowsInk.Dispose();     // unsubscribes DataLoaded + connection sync
+        PenOutput.Dispose();      // unsubscribes the preference and both plugin cards' DataLoaded
         VMulti.Dispose();         // cancels the VMulti install/uninstall token
         DriverCleanup.Dispose();
         _conflicts.Dispose();
+        _penPointerFailures.Dispose();
         _health.Dispose();        // unsubscribes from DataLoaded + connection changes
         _profileHotkeys.Dispose(); // drops its registrations + event hook (shared service, not disposed here)
         _monitorHotkeys.Dispose(); // drops its registration + event hook

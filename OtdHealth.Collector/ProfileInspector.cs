@@ -43,13 +43,14 @@ public static class ProfileInspector
         var rotation = p.AbsoluteModeSettings?.Tablet?.Rotation ?? 0;
         double normalized = ((rotation % 360f) + 360f) % 360f;
         return new(item.Name, item.Detected,
-            (p.OutputMode?.Path ?? "").Contains("WinInk", StringComparison.OrdinalIgnoreCase),
+            PenOutput.IsWindowsInk(p.OutputMode?.Path),
             item.Detected ? ClassifyMapping(p, displays) : DisplayMappingStatus.None,
             item.Detected && Math.Abs(normalized - Math.Round(normalized / 90) * 90) > 0.5,
             policy.RequiredDynamicsFilter is { } path && p.Filters?.Any(f => f?.Path == path && !f.Enable) == true,
             overrides.Contains(item.Name), policy.WinInkOptedOutProfileIds.Contains(item.Id),
             p.BindingSettings.TipButton?.Path == null, p.BindingSettings.DisablePressure,
-            p.BindingSettings.DisableTilt, item.Id);
+            p.BindingSettings.DisableTilt, item.Id,
+            OutputModeIsPenPointer: PenOutput.IsPenPointer(p.OutputMode?.Path));
     }
 
     public static DisplayMappingStatus ClassifyMapping(Profile profile, IReadOnlyList<DisplayBounds> displays)
