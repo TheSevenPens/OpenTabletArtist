@@ -1,6 +1,6 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
-**Status:** Decided; phases 1 to 4 (foundation, health, install and auto-setup, UI) implemented
+**Status:** Decided; all five phases implemented. Hardware verification outstanding (section 7).
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -452,6 +452,27 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
 - `health-library.md`, `health-collection.md`: the new probe and codes.
 - The user docs: pressure-setup pages.
 - This design doc: update its Status as phases land.
+
+**As implemented in phase 5:**
+
+- **This repository:**
+  - `docs/dev/ARCHITECTURE.md` has a new section, "Pen output on Windows". The VMulti section now calls
+    VMulti the fallback.
+  - `317-remediation-model.md` lists the new codes, and its prerequisites now depend on the method.
+  - `health-library.md` has a new "Pen output method" section.
+  - `health-collection.md` covers the two new probes and the preference policy.
+  - `THIRD_PARTY_NOTICES.md` covers both bundled plugins.
+  - `BUILDING.md` is updated, and `DEVICE-MATRIX.md` covers both methods and the move from VMulti.
+- **User docs** (TheSevenPens/OpenTabletArtistDocs, branch `claude/peaceful-bohr-z8d0ns`, not merged):
+  - the install steps, and the About page's prerequisites;
+  - the Plugins tab (the method, the picker, the plugin cards, moving from VMulti);
+  - the Drivers tab, "Not needed on this PC";
+  - pen basics (relative mode), and pen buttons (mouse-click and scroll warnings);
+  - uninstall.
+
+  Merge it when the release that carries this work ships: GitBook publishes from the default branch.
+- **Release notes:** none written yet. `docs/release-notes/` takes one file per tag, written at release
+  time.
 
 **Unit tests:**
 

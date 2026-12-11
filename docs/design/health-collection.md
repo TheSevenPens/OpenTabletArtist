@@ -13,7 +13,8 @@ It connects once, does not reconnect automatically, and disposing it closes only
 `tools/OtdHealthCheck` references the collector, with no OTA, Avalonia, MVVM, or rendering dependency.
 
 OTA captures detached profiles and display bounds on its UI thread, supplies its ownership, expected
-release, Ink opt-out and dynamics policy, and awaits the same collector. Collection superseded by a
+release, Ink opt-out, pen output preference (`HealthPolicy.PenOutputPreference`) and dynamics policy,
+and awaits the same collector. Collection superseded by a
 refresh or disposal cannot update the UI. `HealthService.Analysis` retains the real report; developer
 overrides and app notices are layered afterward. App-native display enumeration remains a presentation
 adapter (Avalonia on Linux/macOS); mapping interpretation is shared. The existing configuration browser
@@ -42,7 +43,8 @@ computed `IsComplete`. Each probe records its ID, requested/applicable flags, ou
 failure code/message/type. Outcomes are `Completed`, `NotApplicable`, `Unavailable`, `Unsupported`,
 `Failed`, and `Cancelled`. Completion requires every requested applicable observation to complete;
 absence of findings is never used as evidence of completion. Missing daemon access leaves independent
-host checks available. Unknown Ink/VMulti installation remains null. Other snapshot fields retain the
+host checks available. Unknown Ink/Pen Pointer/VMulti installation and unknown Pen Pointer support
+remain null. Other snapshot fields retain the
 pure evaluator's non-nullable defaults: for example, a failed elevation read leaves `RunningElevated`
 false. That value is not an observation. Inspect the corresponding `ProbeResult` and `IsComplete`;
 evaluating the detached snapshot alone cannot establish that these checks succeeded.
@@ -65,7 +67,9 @@ latest-result gate prevents superseded collections from publishing, but is not a
 | Displays | Mapping against captured bounds; CLI enumerates physical pixels on Windows with temporary thread DPI awareness. Live headless Linux/macOS enumeration is `Unsupported` when needed. Consumers can supply their own bounds. No detected tablets makes this probe inapplicable. |
 | ConfigurationOverrides | Recursive JSON read in the daemon's reported directory, compared with the embedded pinned OTD configuration catalog. Unknown path or malformed/unreadable data cannot certify no overrides. |
 | WindowsInk | Installed metadata, checked against the caller's expected OTD release. Does not download a repository or load plugin code. |
-| VMulti | Windows SetupAPI present device nodes, including disabled and driverless-node classification; does not install, enable, or open a control channel. Also records the HID view of the virtual pen (visible, control channel present) on the probe result as supporting evidence; the VMulti page and Windows Ink auto-setup read that, so the install verdict has one source. |
+| PenPointerCapability | Whether user32 exports `CreateSyntheticPointerDevice2` (`GetModuleHandle` + `GetProcAddress`), plus `DisplayVersion`, build and UBR from `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` for display only. A feature test, not a version comparison; a failed read leaves support unknown, which resolves to VMulti under Automatic. Does not call the function or create a device. OTA supplies its own once-per-session reading through `HealthSources.PenPointerCapability`. |
+| PenPointer | The Windows Pen Pointer plugin's installed metadata, as WindowsInk does for its plugin. Needs the daemon (for the plugin directory). Whether the plugin actually started is not a probe: OTA reads device-creation failures from the daemon log (`PenPointerFailureParser`) and supplies `PenPointerFailed`. |
+| VMulti | Windows SetupAPI present device nodes, including disabled and driverless-node classification; does not install, enable, or open a control channel. Also records the HID view of the virtual pen (visible, control channel present) on the probe result as supporting evidence; the VMulti page and pen-output auto-setup read that, so the install verdict has one source. |
 | DriverConflicts | Existing daemon detection log, including OTA self-match exclusion. Reflects that log's latest available observations, not a fresh manufacturer-driver scan. |
 | ProcessElevation | The collecting Windows process (OTA or CLI), not the daemon. |
 | LinuxUdev | Known OTD rule paths under `/etc` and `/usr/lib`; presence proxy, not a udev-rule validator. |

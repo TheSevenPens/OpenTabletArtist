@@ -15,7 +15,8 @@ session observations and policy. Its `Domain.Health.HealthEvaluator` presents sh
 tray availability, and developer-induced warnings. OTA owns text, card grouping, navigation,
 buttons, event subscriptions, observable collections, and every fix.
 
-The health library owns diagnostic decisions and severity for Windows Ink/VMulti, manufacturer-driver
+The health library owns diagnostic decisions and severity for the Windows pen output methods (Windows Pen
+Pointer, or VMulti + Windows Ink), manufacturer-driver
 conflicts, elevation, daemon provenance/version/permission observations, tablet pen/mapping/dynamics/config
 facts, and Linux prerequisites. Its version comparison is also used by OTA's existing binary-version reader.
 
@@ -45,7 +46,8 @@ Console.WriteLine(JsonSerializer.Serialize(findings, options));
 ```
 
 This yields `vmulti.notInstalled` (Broken) and `tablet.pressureDisabled` (Recommendation, subject
-`Tablet A`). A caller can inspect `Code`, `Severity`, `TabletId`, `TabletName`, and typed `Evidence`
+`Tablet A`). The snapshot names no pen output preference or capability, so it resolves to
+VMulti + Windows Ink, as every snapshot did before Windows Pen Pointer. A caller can inspect `Code`, `Severity`, `TabletId`, `TabletName`, and typed `Evidence`
 without parsing prose. `TabletHealthSnapshot.Id` is an optional consumer-assigned identity; the display
 name is used when it is omitted. Effective identities must be nonblank and ordinally unique, including
 undetected tablets. Evaluation rejects an ambiguous snapshot rather than silently merging subjects.
@@ -70,11 +72,41 @@ opt-out and disabled tip/pressure/tilt into `tablet.penBehavior:<name>`, preserv
 The library's `process.elevated` becomes OTA's existing `app.elevated`; the two distinct HID permission
 codes share OTA's existing `linux.hidAccess` card ID. These presentation IDs are not the library codes.
 
+## Pen output method (Windows)
+
+On Windows the evaluator first resolves `HealthSnapshot.PenOutput` from two inputs, with the same
+`PenOutputChoice.Resolve` the app uses for its actions
+(design: [windows-pen-pointer.md](windows-pen-pointer.md)):
+
+- `PenOutputPreference`: Automatic (default), PenPointer, or VMultiWindowsInk.
+- `PenPointerSupported`: whether this Windows can create synthetic pointer devices, or null when unknown.
+
+A forced preference wins. Automatic gives Windows Pen Pointer only when support is known to be true.
+
+**Under VMulti + Windows Ink:**
+
+- `winink.notInstalled`, `winink.versionMismatch`, `vmulti.notInstalled` and `tablet.notWinInk` run as before.
+- `windows.penPointerUnsupported` (Information) explains, under Automatic, that this Windows needs VMulti.
+  Its evidence carries `WindowsVersion`.
+
+**Under Windows Pen Pointer:**
+
+- `penpointer.notInstalled` (Broken) and `penpointer.versionMismatch` (Misconfigured) come from
+  `PenPointerInstalled` and `PenPointerVersionMismatch`.
+- `penpointer.failed` (Broken) comes from `PenPointerFailed`, with `WindowsVersion` evidence.
+- `vmulti.notNeeded` (Recommendation) fires when VMulti is installed and no detected tablet is on Windows Ink.
+- Once the plugin is installed, each detected tablet gets one of:
+  - `tablet.legacyInk` (Recommendation): it is still on Windows Ink;
+  - `tablet.notPenPointer` (Misconfigured): it is on no pen mode and not opted out.
+
+`tablet.winInkOff` applies under both methods: it reports a deliberate opt-out of pen output.
+
 ## Evidence and policy limits
 
 - Evaluation analyzes supplied observations. **No findings does not certify that a machine is healthy
-  or that collection completed.** Defaults mean no problem was reported. `WinInkInstalled` and
-  `VMultiInstalled` are nullable so an unknown installation is not reported as absent. Other flags
+  or that collection completed.** Defaults mean no problem was reported. `WinInkInstalled`,
+  `PenPointerInstalled` and `VMultiInstalled` are nullable so an unknown installation is not reported
+  as absent. Other flags
   retain the current catalog's observation semantics; complete probe-status modeling is #966.
 - `Platform` refers to the machine being analyzed, independent of the evaluator's host. Windows stack
   checks require Windows; Linux prerequisite proxies require Linux and no detected tablet. macOS
