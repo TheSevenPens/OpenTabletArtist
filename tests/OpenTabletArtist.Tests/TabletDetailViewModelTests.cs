@@ -434,12 +434,13 @@ public class TabletDetailViewModelTests
         Assert.Equal(NativeAbsolute, settings.Profiles.First().OutputMode!.Path); // still native
     }
 
-    // "Fix output mode" is the explicit Windows-Ink remediation and must still force WinInk Absolute,
+    // "Fix output mode" is the explicit pen-output remediation and must still force the absolute mode of
+    // the pen-output method in use (Windows Pen Pointer where Windows supports it, otherwise Windows Ink),
     // even when the tablet is on a native absolute mode.
     [Fact]
-    public async Task FixOutputMode_ForcesWinInkAbsolute_EvenFromNativeAbsolute()
+    public async Task FixOutputMode_ForcesPenOutputAbsolute_EvenFromNativeAbsolute()
     {
-        // "Fix to Windows Ink" is a Windows-only remediation (CanFixOutputMode is IsWindows()-gated), so
+        // "Fix output mode" is a Windows-only remediation (CanFixOutputMode is IsWindows()-gated), so
         // this scenario only applies on Windows — matching the SingleInstanceTests convention.
         if (!OperatingSystem.IsWindows()) return;
 
@@ -452,6 +453,11 @@ public class TabletDetailViewModelTests
 
         await vm.FixOutputModeCommand.ExecuteAsync(null);
 
-        Assert.Equal(WinInkAbsolute, settings.Profiles.First().OutputMode!.Path);
+        // Which method that is depends on the PC running the tests (CI's Windows runners support Pen
+        // Pointer), so expect whatever the app resolves; the method choice itself is covered by PenOutputTests.
+        var expected = OtdHealth.PenOutput.AbsoluteModePath(OpenTabletArtist.Services.PenOutputMethod.Current);
+        Assert.Equal(expected, settings.Profiles.First().OutputMode!.Path);
+        Assert.True(OtdHealth.PenOutput.IsPenOutput(expected));
+        Assert.True(OtdHealth.PenOutput.IsAbsoluteMode(expected));
     }
 }
