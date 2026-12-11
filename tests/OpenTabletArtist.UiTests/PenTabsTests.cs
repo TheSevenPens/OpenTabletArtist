@@ -629,8 +629,9 @@ public class PenTabsTests
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
+        // The text names the pen mode the Fix uses, which depends on the PC (Windows Ink here, on Linux).
         var notice = view.GetVisualDescendants().OfType<TextBlock>()
-            .Single(t => t.Text == "Output mode needs to use Windows Ink for pressure and tilt to work");
+            .Single(t => t.Text?.StartsWith("Pressure and tilt need the ", StringComparison.Ordinal) == true);
         var pressing = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "pressing");
 
         // Same panel as the Pressing heading, which is inside the column that holds the Pressing dropdown.

@@ -45,7 +45,13 @@ public sealed class PenOutputAutoSetup : IDisposable
         _setup = new SetupActions(session, session);
         _session.DataLoaded += OnDataLoaded;
         _session.PropertyChanged += OnSessionPropertyChanged;
+        PenOutputSettings.Changed += OnPreferenceChanged;
     }
+
+    /// <summary>A new pen input method takes effect now, not at the next data load: install its plugin and
+    /// set up tablets that have no pen mode.</summary>
+    private void OnPreferenceChanged() =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(OnDataLoaded);
 
     private void OnSessionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -147,5 +153,6 @@ public sealed class PenOutputAutoSetup : IDisposable
     {
         _session.DataLoaded -= OnDataLoaded;
         _session.PropertyChanged -= OnSessionPropertyChanged;
+        PenOutputSettings.Changed -= OnPreferenceChanged;
     }
 }

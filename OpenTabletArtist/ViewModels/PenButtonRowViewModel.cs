@@ -19,7 +19,11 @@ public partial class PenButtonRowViewModel : ObservableObject
 {
     private readonly int _index;
     private readonly int _buttonCount;
+    /// <summary>The tablet is on a pen mode (Windows Ink or Windows Pen Pointer): the Default action is the
+    /// Barrel Switch, and a mouse click or scroll is a hazard rather than a choice.</summary>
     private readonly bool _outputIsWindowsInk;
+    /// <summary>The pen-output method, for the wording of the hazard; null for a mouse-like mode.</summary>
+    private readonly OtdHealth.PenOutputBackend? _output;
     private readonly Func<int, PluginSettingStore?, Task> _applyAsync;
     private readonly Func<AuxBinding, string, BindingEditorOptions, Task<AuxBinding?>>? _editShortcut;
     private PluginSettingStore? _store;
@@ -33,11 +37,17 @@ public partial class PenButtonRowViewModel : ObservableObject
         bool canEdit,
         Func<int, PluginSettingStore?, Task> applyAsync,
         Func<AuxBinding, string, BindingEditorOptions, Task<AuxBinding?>>? editShortcut,
-        int buttonCount = 3)
+        int buttonCount = 3,
+        bool outputIsPenPointer = false)
     {
         _index = index;
         _buttonCount = Math.Max(buttonCount, index);
-        _outputIsWindowsInk = outputIsWindowsInk;
+        // Both pen modes take the Barrel Switch and refuse mouse clicks, so the card treats them alike; only
+        // the hazard's wording names the method.
+        _outputIsWindowsInk = outputIsWindowsInk || outputIsPenPointer;
+        _output = outputIsWindowsInk ? OtdHealth.PenOutputBackend.VMultiWindowsInk
+            : outputIsPenPointer ? OtdHealth.PenOutputBackend.PenPointer
+            : null;
         _applyAsync = applyAsync;
         _editShortcut = editShortcut;
         _canEdit = canEdit;
@@ -160,12 +170,12 @@ public partial class PenButtonRowViewModel : ObservableObject
         Action = PenButtonBinding.Classify(store, _index, _outputIsWindowsInk);
         Summary = PenButtonBinding.Describe(store, _index, _outputIsWindowsInk,
             otherLabel: store?.Path is { } p ? FriendlyName(p) : "Disabled");
-        var hazard = BindingSafety.Assess(store, _outputIsWindowsInk);
+        var hazard = BindingSafety.Assess(store, _output);
         StateText = Action == PenButtonAction.Other ? $"Currently: {Summary}" : Summary;
         DefaultDetail = Action == PenButtonAction.Default && _outputIsWindowsInk ? DefaultActionHelp : null;
         ShortcutParts = Action == PenButtonAction.Shortcut ? AuxKeyBinding.DescribeParts(PenButtonBinding.ReadShortcut(store)) : [];
         Warning = BindingSafety.Message(hazard);
-        _switchPossible = hazard == BindingHazard.MouseClickUnderWindowsInk
+        _switchPossible = BindingSafety.IsMouseClickUnderPenMode(hazard)
             && BindingSafety.IsRightClick(store) && CanUseDefaultAction;
         NotifySwitchChanged();
     }
@@ -187,7 +197,7 @@ public partial class PenButtonRowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task Disable() => ApplyAsync(PenButtonBinding.MakeDisabled());
 
-    /// <summary>The one-click fix for a right click under Windows Ink: same intent, the native Barrel Switch.</summary>
+    /// <summary>The one-click fix for a right click under a pen mode: same intent, the native Barrel Switch.</summary>
     [RelayCommand(CanExecute = nameof(CanSwitchToBarrel))]
     private Task SwitchToBarrel() => ApplyAsync(PenButtonBinding.MakeDefault(_index));
 

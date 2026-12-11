@@ -1,6 +1,6 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
-**Status:** Decided; phases 1 (foundation), 2 (health) and 3 (install and auto-setup) implemented
+**Status:** Decided; phases 1 to 4 (foundation, health, install and auto-setup, UI) implemented
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -395,6 +395,53 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
     the Windows Ink plugin. Places: `DialogService`, `WindowsInkView`, `PenDetailView`,
     `PenButtonCard`, `BindingEditorDialog`, developer labels.
   - Optional: a one-time info note about the fuzzy-diamond hover cursor, linking to the user docs.
+
+**As implemented in phase 4:**
+
+- **Plugins page:**
+  - `WindowsInkViewModel` / `WindowsInkView` became `PenPluginViewModel(backend)` / `PenPluginView`, one
+    card per plugin.
+  - The new `PenOutputMethodViewModel` holds:
+    - the "pen input method" row: the method, the reason from `Domain/PenOutputMethodDescription`, and a
+      warning when Pen Pointer is forced on a PC that can't run it;
+    - the override picker;
+    - the in-use plugin's card, and the other one in an `Expander`.
+  - "In use" now means any profile is on one of the plugin's modes, not only the first profile.
+  - Changing the method runs auto-setup straight away (`PenOutputAutoSetup` listens to
+    `PenOutputSettings.Changed`), so the new method's plugin is installed without waiting for a reload.
+- **VMulti page:** on Pen Pointer PCs it says "Not needed on this PC…", and the "Pairs with the Windows
+  Ink plugin" line is hidden.
+- **Tablet page:**
+  - `ModePath(absolute, disable, backend)`. The backend is the tablet's own current pen method if it has
+    one, otherwise the PC's. So a tablet on Windows Ink stays on Windows Ink when its direction changes.
+  - In relative mode on a Pen Pointer PC:
+    - the Pressing choice is disabled and the page says "Pressure and tilt are not available in relative
+      mode on this PC";
+    - going back to absolute restores Pen Pointer, even though the relative mode read as "presses like a
+      mouse".
+  - The Fix line names the mode it uses: "Pressure and tilt need the … output mode".
+- **Pen buttons:**
+  - New hazards `MouseClickUnderPenPointer` and `ScrollUnderPenPointer`. OTD drops these bindings under
+    an output without `IMouseButtonHandler` / `IMouseScrollHandler`, so the button does nothing.
+  - The Windows Ink plugin's own binding is flagged under Pen Pointer too.
+  - Under both pen modes, the Default action reads as "Barrel Switch" and the editor hides Mouse and
+    Scroll.
+  - Both methods get the right-click → Barrel Switch fix.
+  - The "same thing" hint names the mode. The source shows Pen Pointer maps all three barrel actions to
+    one barrel flag, as Windows Ink does. It is still to be confirmed on hardware.
+- **Copy:** method-neutral wording where the text is not about the Windows Ink plugin:
+  - the calibration dialog;
+  - the health pen-behaviour link, now "Pen mode is off";
+  - the shared-barrel tooltip;
+  - the binding editor;
+  - the developer page's "break the pen" action.
+
+  Text about the Windows Ink plugin itself is unchanged: its health cards, the "Windows Ink (legacy)"
+  binding labels, and the VMulti cards.
+- **Known limitation:** a tablet in relative mode on a Pen Pointer PC is opted out of pen output, as a
+  "presses like a mouse" tablet is. Health therefore shows its "pen isn't set up for drawing"
+  recommendation, and that card's Fix switches it back to absolute.
+- **Not done:** the optional hover-cursor note.
 
 ### 7. Docs and tests
 

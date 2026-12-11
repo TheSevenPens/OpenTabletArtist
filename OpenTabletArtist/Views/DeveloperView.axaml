@@ -130,7 +130,7 @@
 
                     <StackPanel Spacing="6">
                         <TextBlock Text="Break the pen for drawing (artist health check)" FontWeight="SemiBold" />
-                        <Button Content="Turn off Windows Ink + tip + pressure + tilt"
+                        <Button Content="Turn off pen mode + tip + pressure + tilt"
                                 Command="{Binding BreakPenForDrawingCommand}"
                                 Theme="{StaticResource GhostButton}" Padding="12,6"
                                 HorizontalAlignment="Left" Margin="0,4,0,0" />

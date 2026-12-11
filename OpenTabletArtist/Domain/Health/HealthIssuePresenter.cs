@@ -220,7 +220,7 @@ internal static class HealthIssuePresenter
     {
         var links = new List<HealthLink>();
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletWinInkOff))
-            links.Add(new HealthLink("Windows Ink is off", "Pen › basics", RemediationArea.TabletPenBehavior, tablet));
+            links.Add(new HealthLink("Pen mode is off", "Pen › basics", RemediationArea.TabletPenBehavior, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPenTipDisabled))
             links.Add(new HealthLink("Pen tip is disabled", "Pen › basics", RemediationArea.TabletPenInputs, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPressureDisabled))

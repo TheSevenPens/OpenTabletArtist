@@ -9,6 +9,8 @@ using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 using OtdInterop;
 
+using OtdHealth;
+
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
@@ -99,7 +101,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public LogViewModel Log { get; }
     public PluginsViewModel Plugins { get; }
     public DaemonViewModel Daemon { get; }
-    public WindowsInkViewModel WindowsInk { get; }
+    public PenOutputMethodViewModel PenOutput { get; }
     public VMultiViewModel VMulti { get; }
     /// <summary>The ADVANCED page: OpenTabletDriver's own surfaces as tabs — Daemon / Console / Configs /
     /// Diagnostics / Plugins. Windows Ink moved onto Plugins (it is a plugin, #winink-to-plugins); VMulti
@@ -242,7 +244,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Presets = new PresetsViewModel(_presetStore, _session, _session, dialogs, _profileHotkeys, _profileSwitch);
         Hotkeys = new HotkeysViewModel(_profileHotkeys, _monitorHotkeys, dialogs, _session);
         Diagnostics = new DiagnosticsViewModel(_session.Daemon, _session, _session);
-        WindowsInk = new WindowsInkViewModel(_session, dialogs, _health);
+        PenOutput = new PenOutputMethodViewModel(
+            new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.PenPointer),
+            new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.VMultiWindowsInk));
         VMulti = new VMultiViewModel(dialogs, _health);
         // Shared daemon status/control surface for the Home problem card + the Daemon tab.
         _daemonStatus = new DaemonStatusViewModel(_session, () => OpenAdvancedTab(AdvancedTab.Daemon));
@@ -264,11 +268,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),
             openPen: (name, tab) => NavigateToPenByName(name, tab));   // the link to the pressure settings (#1044)
         Log = new LogViewModel(_session.Daemon, _session);
-        // Windows Ink moved to PLUGINS from the pivot now called VMULTI, so it is handed to that page —
-        // and only
-        // on Windows, since PLUGINS (unlike DRIVERS) is not filtered off other platforms.
+        // The pen-output section (method + plugins) lives on PLUGINS, so it is handed to that page — and
+        // only on Windows, since PLUGINS (unlike DRIVERS) is not filtered off other platforms.
         Plugins = new PluginsViewModel(_session, _session,
-            OperatingSystem.IsWindows() ? WindowsInk : null);
+            OperatingSystem.IsWindows() ? PenOutput : null);
         Daemon = new DaemonViewModel(_daemonStatus, _health, dialogs.ShowMessageAsync);
         // Developer page: its "introduce a real config error" commands act on the live tablet settings.
         Developer = new DeveloperViewModel(_session, _session);
@@ -711,7 +714,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Test.Dispose();           // stops the daemon debug stream if running
         Log.Dispose();        // unsubscribes the daemon log stream + connection sync
         Plugins.Dispose();        // unsubscribes DataLoaded
-        WindowsInk.Dispose();     // unsubscribes DataLoaded + connection sync
+        PenOutput.Dispose();      // unsubscribes the preference and both plugin cards' DataLoaded
         VMulti.Dispose();         // cancels the VMulti install/uninstall token
         DriverCleanup.Dispose();
         _conflicts.Dispose();

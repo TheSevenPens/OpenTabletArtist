@@ -94,7 +94,7 @@ public class HealthIssuePresenterTests
         ]);
         Assert.Equal(2, cards.Count);
         var a = Assert.Single(cards, c => c.Id == "tablet.penBehavior:A");
-        Assert.Equal(["Windows Ink is off", "Pen tip is disabled", "Tilt is disabled"], a.Links!.Select(l => l.Setting).ToArray());
+        Assert.Equal(["Pen mode is off", "Pen tip is disabled", "Tilt is disabled"], a.Links!.Select(l => l.Setting).ToArray());
         Assert.All(a.Links!, l => Assert.Equal("A", l.TabletName));
         Assert.Equal(RemediationArea.RestorePenBehavior, a.Remediation!.Area);
         Assert.Equal("A", a.Remediation.TabletName);

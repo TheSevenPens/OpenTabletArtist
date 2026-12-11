@@ -132,15 +132,23 @@
                              movement choice, 20, so the same here. -->
                         <TextBlock Text="pressing" Classes="Display section" Margin="0,20,0,6" />
                         <ComboBox Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                                  IsEnabled="{Binding CanChoosePressMode}"
                                   ItemsSource="{Binding PressModeOptions}"
                                   SelectedItem="{Binding SelectedPressMode, Mode=TwoWay}"
                                   ItemTemplate="{StaticResource ChoiceOptionTemplate}"
                                   SelectionBoxItemTemplate="{StaticResource ChoiceOptionNameTemplate}" />
 
-                        <!-- Only when the current mode isn't Windows Ink: pressure/tilt won't work; offer a fix. It
+                        <!-- Relative mode on a Windows Pen Pointer PC: that method has no relative mode, so there is
+                             no pen to choose (docs/design/windows-pen-pointer.md). -->
+                        <TextBlock Text="Pressure and tilt are not available in relative mode on this PC."
+                                   Foreground="{DynamicResource TextMutedBrush}" FontStyle="Italic" Margin="0,12,0,0"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding RelativeWithoutPen}" />
+
+                        <!-- Only when the current mode isn't a pen mode: pressure/tilt won't work; offer a fix. It
                              sits with the Pressing choice because pressure and tilt are what it is about (it used to
                              sit under Movement, which it has nothing to do with). -->
-                        <TextBlock Text="Output mode needs to use Windows Ink for pressure and tilt to work"
+                        <TextBlock Text="{Binding OutputModeFixText}"
                                    Foreground="{DynamicResource TextPrimaryBrush}" FontStyle="Italic" Margin="0,12,0,0"
                                    TextWrapping="Wrap"
                                    IsVisible="{Binding CanFixOutputMode}" />

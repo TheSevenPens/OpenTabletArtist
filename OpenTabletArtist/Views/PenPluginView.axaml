@@ -1,44 +1,45 @@
-<UserControl x:Class="OpenTabletArtist.Views.WindowsInkView"
+<UserControl x:Class="OpenTabletArtist.Views.PenPluginView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:OpenTabletArtist.Controls">
 
-    <!-- DataContext is the WindowsInkViewModel, supplied by the typed-nav DataTemplate (#15). Moved off
-         the Home page (#317): Home flags a missing/misconfigured plugin and directs you here. -->
+    <!-- DataContext is a PenPluginViewModel (Windows Pen Pointer or Windows Ink), supplied by the typed-nav
+         DataTemplate (#15). Moved off the Home page (#317): Home flags a missing/misconfigured plugin and
+         directs you here. -->
     <StackPanel MaxWidth="900" HorizontalAlignment="Left">
 
         <c:Section>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" MinWidth="0" VerticalAlignment="Center">
                     <!-- Title -->
-                    <TextBlock Classes="Display section" Text="windows ink plugin"
+                    <TextBlock Classes="Display section" Text="{Binding Title}"
                                TextWrapping="Wrap" />
 
                     <!-- Install status (version folded into the text, e.g. "v0.5.2 installed") -->
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="{Binding WinInkInstallStatusText}" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding PluginInstallStatusText}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
 
                     <!-- Active status: whether the active profile actually uses Windows Ink output mode -->
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0"
-                                IsVisible="{Binding WinInkInstalled}">
-                        <TextBlock Text="{Binding WindowsInkStatusText}"
+                                IsVisible="{Binding PluginInstalled}">
+                        <TextBlock Text="{Binding ActiveStatusText}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
 
                     <!-- Supported driver version vs running OTD version -->
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0"
-                                IsVisible="{Binding WinInkInstalled}">
+                                IsVisible="{Binding PluginInstalled}">
                         <TextBlock Foreground="{DynamicResource TextMutedBrush}"
-                                   Text="{Binding WinInkSupportedDriverVersion, StringFormat='Supported driver: v{0}'}" />
+                                   Text="{Binding PluginSupportedDriverVersion, StringFormat='Supported driver: v{0}'}" />
                         <TextBlock Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,0"
                                    Text="{Binding CurrentOtdVersion, StringFormat='· OTD: v{0}'}" />
                     </StackPanel>
 
                     <!-- Compatibility mismatch warning -->
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
-                                IsVisible="{Binding WinInkVersionMismatch}">
+                                IsVisible="{Binding PluginVersionMismatch}">
                         <TextBlock Classes="warning" />
                         <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextPrimaryBrush}"
@@ -49,25 +50,26 @@
                     <TextBlock Text="Install to enable pressure &amp; tilt in drawing apps"
                                Foreground="{DynamicResource TextMutedBrush}" FontStyle="Italic"
                                TextWrapping="Wrap" Margin="0,4,0,0"
-                               IsVisible="{Binding !WinInkInstalled}" />
-                    <!-- The reverse of the pointer on the VMulti card (#695): this plugin injects through
-                         the VMulti virtual pen, so one without the other still gets you no pressure. -->
-                    <TextBlock Text="Needs the VMulti driver, on Settings → Drivers."
+                               IsVisible="{Binding !PluginInstalled}" />
+                    <!-- What else the plugin needs. For Windows Ink, the reverse of the pointer on the VMulti
+                         card (#695): it injects through the VMulti virtual pen, so one without the other still
+                         gets you no pressure. Windows Pen Pointer needs only Windows itself. -->
+                    <TextBlock Text="{Binding RequirementText}"
                                Foreground="{DynamicResource TextMutedBrush}"
                                TextWrapping="Wrap" Margin="0,6,0,0" />
 
                     <!-- Update-check result -->
-                    <TextBlock Text="{Binding WinInkUpdateCheckStatus}" FontStyle="Italic"
+                    <TextBlock Text="{Binding PluginUpdateCheckStatus}" FontStyle="Italic"
                                Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0"
-                               IsVisible="{Binding HasWinInkUpdateCheckStatus}" />
+                               IsVisible="{Binding HasPluginUpdateCheckStatus}" />
 
                     <!-- The actions moved into the "…" menu beside the heading (#winink-overflow). What is
                          left here is STATUS, not an action: "Installing v0.5.2…" has to stay on the card,
                          since the menu it would otherwise live in is closed while the work runs. -->
-                    <TextBlock Text="{Binding WinInkBusyStatus}"
+                    <TextBlock Text="{Binding PluginBusyStatus}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,12,0,0" TextWrapping="Wrap"
-                               IsVisible="{Binding WinInkBusy}" />
+                               IsVisible="{Binding PluginBusy}" />
                 </StackPanel>
 
                 <!-- Every action behind one "…", as on the daemon cards and the preset rows. This card
@@ -77,26 +79,26 @@
                      Check-for-update XOR Install-update), so the menu is never longer than three. -->
                 <c:IconButton Grid.Column="1" VerticalAlignment="Top"
                               Icon="{StaticResource IconDotsHorizontal}"
-                              ToolTip.Tip="Windows Ink plugin actions"
-                              AutomationProperties.Name="Windows Ink plugin actions">
+                              ToolTip.Tip="{Binding PluginName, StringFormat='{}{0} plugin actions'}"
+                              AutomationProperties.Name="{Binding PluginName, StringFormat='{}{0} plugin actions'}">
                     <c:IconButton.Flyout>
                         <MenuFlyout>
                             <MenuItem Header="Refresh plugin info"
-                                      Command="{Binding RefreshWindowsInkCommand}"
-                                      IsVisible="{Binding ShowWinInkRefresh}" />
+                                      Command="{Binding RefreshPluginCommand}"
+                                      IsVisible="{Binding ShowPluginRefresh}" />
                             <Separator />
                             <MenuItem Header="Install"
-                                      Command="{Binding InstallWindowsInkCommand}"
-                                      IsVisible="{Binding ShowWinInkInstall}" />
+                                      Command="{Binding InstallCommand}"
+                                      IsVisible="{Binding ShowPluginInstall}" />
                             <MenuItem Header="Check for update"
-                                      Command="{Binding CheckForWindowsInkUpdateCommand}"
-                                      IsVisible="{Binding ShowWinInkCheckUpdate}" />
-                            <MenuItem Header="{Binding WinInkLatestVersion, StringFormat='Install update (v{0})'}"
-                                      Command="{Binding InstallWindowsInkUpdateCommand}"
-                                      IsVisible="{Binding ShowWinInkInstallUpdate}" />
+                                      Command="{Binding CheckForUpdateCommand}"
+                                      IsVisible="{Binding ShowPluginCheckUpdate}" />
+                            <MenuItem Header="{Binding PluginLatestVersion, StringFormat='Install update (v{0})'}"
+                                      Command="{Binding InstallUpdateCommand}"
+                                      IsVisible="{Binding ShowPluginInstallUpdate}" />
                             <MenuItem Header="Uninstall"
-                                      Command="{Binding UninstallWindowsInkCommand}"
-                                      IsVisible="{Binding ShowWinInkUninstall}"
+                                      Command="{Binding UninstallCommand}"
+                                      IsVisible="{Binding ShowPluginUninstall}"
                                       Foreground="{DynamicResource ErrorBrush}" />
                         </MenuFlyout>
                     </c:IconButton.Flyout>

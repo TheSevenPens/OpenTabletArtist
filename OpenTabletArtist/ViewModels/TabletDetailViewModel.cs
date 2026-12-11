@@ -59,14 +59,40 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private const string NativeAbsoluteModePath = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
     private const string NativeRelativeModePath = "OpenTabletDriver.Desktop.Output.RelativeMode";
 
-    // The OTD mode path for a movement direction + Windows-Ink choice. Windows Ink (pressure/tilt via
-    // VMulti) is the default on Windows; the "Don't use Windows Ink" toggle (#549) — and any non-Windows
-    // host, where Windows Ink doesn't exist — selects OTD's native output instead. So all four
-    // combinations are reachable: {Absolute, Relative} × {WinInk, native}.
-    private static string ModePath(bool absolute, bool disableWinInk) =>
-        !OperatingSystem.IsWindows() || disableWinInk
+    // The OTD mode path for a movement direction + pen-output choice. A pen mode (pressure/tilt) is the
+    // default on Windows; the "Presses like a mouse" choice (#549) — and any non-Windows host, where
+    // neither pen plugin exists — selects OTD's native output instead.
+    //
+    // Which pen mode depends on the method (docs/design/windows-pen-pointer.md): VMulti + Windows Ink has
+    // an absolute and a relative mode, but Windows Pen Pointer is absolute only, so Relative under it is
+    // OTD's native relative mode, with no pressure or tilt.
+    internal static string ModePath(bool absolute, bool disablePenOutput, PenOutputBackend backend) =>
+        ModePath(absolute, disablePenOutput, backend, OperatingSystem.IsWindows());
+
+    internal static string ModePath(bool absolute, bool disablePenOutput, PenOutputBackend backend, bool isWindows) =>
+        !isWindows || disablePenOutput
             ? (absolute ? NativeAbsoluteModePath : NativeRelativeModePath)
-            : (absolute ? WinInkAbsoluteModePath : WinInkRelativeModePath);
+            : absolute
+                ? PenOutput.AbsoluteModePath(backend)
+                : PenOutput.RelativeModePath(backend) ?? NativeRelativeModePath;
+
+    /// <summary>The pen-output method for this tablet's next mode change: the method its current mode
+    /// belongs to, so a tablet on Windows Ink stays on Windows Ink when its direction changes, and
+    /// otherwise the method this PC uses.</summary>
+    private PenOutputBackend TabletBackend =>
+        PenOutput.BackendOf(OutputModePath) ?? PenOutputMethod.Current;
+
+    private string ModePath(bool absolute, bool disablePenOutput) =>
+        ModePath(absolute, disablePenOutput, TabletBackend);
+
+    /// <summary>The tablet is in relative mode on a PC that uses Windows Pen Pointer, which has no relative
+    /// mode, so pressure and tilt can't reach apps. The Pressing choice has nothing to choose then.</summary>
+    public bool RelativeWithoutPen =>
+        OperatingSystem.IsWindows() && IsRelativeOutputMode && PenOutput.BackendOf(OutputModePath) == null
+        && PenOutputMethod.Current == PenOutputBackend.PenPointer;
+
+    /// <summary>The Pressing choice can change something: on Windows, except in <see cref="RelativeWithoutPen"/>.</summary>
+    public bool CanChoosePressMode => CanDisableWindowsInk && !RelativeWithoutPen;
 
     private Profile _profile;
     private Settings? _settings;
@@ -700,8 +726,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Windows behaviour change from the output-mode generalisation (#140 / the #510 review). Only a
         // genuine direction change applies the platform-preferred mode.
         if (wantAbsolute ? IsAbsoluteOutputMode : IsRelativeOutputMode) return;
-        // Preserve the current Windows-Ink choice when switching direction (#549).
-        _ = SetOutputMode(ModePath(wantAbsolute, DisableWindowsInk));
+        // Preserve the current pen-output choice when switching direction (#549). Except: relative mode
+        // under Windows Pen Pointer reads as "presses like a mouse" because it has no pen mode, which was
+        // not the user's choice, so going back to absolute restores the pen mode.
+        var disable = DisableWindowsInk && !(wantAbsolute && RelativeWithoutPen);
+        _ = SetOutputMode(ModePath(wantAbsolute, disable));
     }
 
     private async Task SetOutputMode(string path)
@@ -1187,11 +1216,14 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // direction (#549).
         DisableWindowsInk = OperatingSystem.IsWindows() && !isWinInk;
         _skipOutputModeChange = false;
+        OnPropertyChanged(nameof(RelativeWithoutPen));
+        OnPropertyChanged(nameof(CanChoosePressMode));
+        OnPropertyChanged(nameof(OutputModeFixText));
 
-        // "Fix output mode → Windows Ink" is a Windows-only remediation (VMulti + WinInk). Off-Windows the
-        // native mode is the correct output, so there's nothing to fix. On Windows it's fixable when the
-        // mode isn't already a WinInk one — UNLESS the user deliberately opted out via the "Don't use
-        // Windows Ink" sub-option, in which case nagging them to undo it would be wrong (#549).
+        // "Fix output mode → pen mode" is a Windows-only remediation. Off-Windows the native mode is the
+        // correct output, so there's nothing to fix. On Windows it's fixable when the mode isn't already a
+        // pen mode — UNLESS the user deliberately opted out via "Presses like a mouse", in which case
+        // nagging them to undo it would be wrong (#549).
         CanFixOutputMode = OperatingSystem.IsWindows() && !isWinInk && _applyAction != null
             && !WinInkAutoOptOut.IsOptedOut(_profile.Tablet);
 
@@ -1227,7 +1259,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
                 applyBinding: ApplyAuxBindingAsync,
                 editBinding: AuxEditBinding,
                 outputIsWindowsInk: IsWindowsInkOutput,
-                otherHazard: binding == null ? BindingSafety.Assess(store, IsWindowsInkOutput) : BindingHazard.None));
+                otherHazard: binding == null ? BindingSafety.Assess(store, TabletPenOutput) : BindingHazard.None,
+                outputIsPenPointer: IsPenPointerOutput));
         }
         AuxButtons = newAuxButtons;
         NoAuxButtons = newAuxButtons.Count == 0;
@@ -1275,6 +1308,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// their own tab, on the Advanced page, and read the saved profiles themselves, #1049.)</summary>
     private void UpdateRawJson() =>
         RawJson = JsonConvert.SerializeObject(_profile, Formatting.Indented);
+
+    /// <summary>The line above the Fix button, naming the pen mode the fix uses.</summary>
+    public string OutputModeFixText =>
+        $"Pressure and tilt need the {PenOutput.PluginName(PenOutputMethod.Current)} output mode";
 
     /// <summary>Puts the tablet on the absolute mode of the pen-output method in use: Windows Pen Pointer
     /// where Windows supports it, otherwise Windows Ink.</summary>
@@ -1335,6 +1372,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         var bindings = _profile.BindingSettings;
         var canEdit = _applyAction != null;
         var outputIsWindowsInk = IsWindowsInkOutput;
+        var outputIsPenPointer = IsPenPointerOutput;
         var tip = new PenSwitchRowViewModel(PenSwitchKind.Tip, 1, bindings.TipButton, canEdit, ApplyPenSwitchBindingAsync,
             DisablePenTipAsync);
         var eraser = new PenSwitchRowViewModel(PenSwitchKind.Eraser, 1, bindings.EraserButton, canEdit, ApplyPenSwitchBindingAsync,
@@ -1345,8 +1383,9 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         var buttons = new List<PenButtonRowViewModel>();
         for (int i = 0; i < bindings.PenButtons.Count; i++)
             buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], outputIsWindowsInk, canEdit,
-                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count));
-        NoteSharedBarrel(buttons, outputIsWindowsInk);
+                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, outputIsPenPointer));
+        NoteSharedBarrel(buttons, outputIsWindowsInk || outputIsPenPointer,
+            outputIsPenPointer ? "Windows Pen Pointer" : "Windows Ink");
         PenButtonRows = buttons;
         PenSharedButtons = buttons.Where(b => b.IsSharedBarrel).Select(b => b.Number).ToList();
 
@@ -1358,9 +1397,13 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         PenButton3Row = buttons.ElementAtOrDefault(2);
     }
 
-    /// <summary>Under Windows Ink every barrel button is the same Barrel bit, so two buttons both set to the
-    /// Default action do the same thing. Say so on those cards (informational; nothing is changed).</summary>
-    internal static void NoteSharedBarrel(IReadOnlyList<PenButtonRowViewModel> buttons, bool outputIsWindowsInk)
+    /// <summary>Under a pen mode every barrel button is the same Barrel bit, so two buttons both set to the
+    /// Default action do the same thing. Say so on those cards (informational; nothing is changed). True of
+    /// Windows Pen Pointer too: its handler maps all three barrel actions to the one barrel flag.</summary>
+    /// <param name="outputIsWindowsInk">The tablet is on a pen mode, Windows Ink or Windows Pen Pointer.</param>
+    /// <param name="modeName">The pen mode's name, for the hint.</param>
+    internal static void NoteSharedBarrel(IReadOnlyList<PenButtonRowViewModel> buttons, bool outputIsWindowsInk,
+        string modeName = "Windows Ink")
     {
         var barrel = outputIsWindowsInk ? buttons.Where(b => b.IsDefaultAction).ToList() : [];
         foreach (var b in buttons)
@@ -1375,7 +1418,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             var others = barrel.Where(o => o != b).Select(o => o.SectionLabel["BUTTON ".Length..]).ToList();
             var names = others.Count == 1 ? $"button {others[0]}" : $"buttons {string.Join(", ", others)}";
             b.SameAsLabel = "same as " + string.Join(" and ", others);
-            b.SharedBarrelHint = $"Does the same thing as {names} in Windows Ink mode. " +
+            b.SharedBarrelHint = $"Does the same thing as {names} in {modeName} mode. " +
                                  "Give one a keyboard shortcut if you want a different action.";
         }
     }
@@ -1384,9 +1427,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// Read when the editor opens, so a mode change since the row was built is not missed (#1015).</summary>
     private Func<AuxBinding, string, Task<AuxBinding?>>? AuxEditBinding => _editBinding == null
         ? null
-        : (binding, title) => _editBinding(binding, title, new BindingEditorOptions(AllowMouseAndScroll: !IsWindowsInkOutput));
+        : (binding, title) => _editBinding(binding, title, new BindingEditorOptions(AllowMouseAndScroll: TabletPenOutput == null));
 
     private bool IsWindowsInkOutput => BindingSafety.IsWindowsInkOutput(_profile.OutputMode?.Path);
+    private bool IsPenPointerOutput => PenOutput.IsPenPointer(_profile.OutputMode?.Path);
+    /// <summary>The tablet's pen-output method from its saved mode, or null for a mouse-like mode.</summary>
+    private PenOutputBackend? TabletPenOutput => PenOutput.BackendOf(_profile.OutputMode?.Path);
 
     private async Task ApplyPenSwitchBindingAsync(PenSwitchKind kind, int penButtonIndex, PluginSettingStore store)
     {
@@ -1572,7 +1618,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             label: label,
             editBinding: AuxEditBinding,
             outputIsWindowsInk: IsWindowsInkOutput,
-            otherHazard: binding == null ? BindingSafety.Assess(store, IsWindowsInkOutput) : BindingHazard.None);
+            otherHazard: binding == null ? BindingSafety.Assess(store, TabletPenOutput) : BindingHazard.None,
+            outputIsPenPointer: IsPenPointerOutput);
     }
 
     private Task ApplyWheelRotationAsync(int wheelIndex, bool clockwise, AuxBinding binding)

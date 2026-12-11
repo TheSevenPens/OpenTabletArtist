@@ -266,7 +266,7 @@ public sealed partial class DeveloperViewModel : ObservableObject
         profile.BindingSettings.DisableTilt = true;     // no tilt
 
         await _settings!.ApplySettingsAsync(settings);
-        ConfigErrorStatus = $"Turned off Windows Ink + pen tip + pressure + tilt on {tabletName}. Home should now " +
+        ConfigErrorStatus = $"Turned off pen mode + pen tip + pressure + tilt on {tabletName}. Home should now " +
                             "flag \"pen isn't set up for drawing\" — its Fix restores them all in one click.";
     }
 
