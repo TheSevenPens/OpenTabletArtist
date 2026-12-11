@@ -26,14 +26,38 @@ public static class HealthEvaluator
             findings.Add(new HealthFinding(code, severity, tablet?.Name, evidence, tablet?.Id ?? tablet?.Name));
 
         bool windows = snapshot.Platform == HealthPlatform.Windows;
+        // Which pen-output method applies decides which prerequisites are checked: VMulti is required only
+        // for the VMulti + Windows Ink method (docs/design/windows-pen-pointer.md).
+        bool penPointer = snapshot.PenOutput == PenOutputBackend.PenPointer;
+        bool winInk = snapshot.PenOutput == PenOutputBackend.VMultiWindowsInk;
+        HealthEvidence? WindowsEvidence() => snapshot.WindowsVersion.Length > 0
+            ? new HealthEvidence { WindowsVersion = snapshot.WindowsVersion } : null;
         if (windows)
         {
-            if (snapshot.WinInkInstalled == false)
-                Add(HealthCheckCodes.WinInkNotInstalled, HealthSeverity.Broken);
-            else if (snapshot.WinInkInstalled == true && snapshot.WinInkVersionMismatch)
-                Add(HealthCheckCodes.WinInkVersionMismatch, HealthSeverity.Misconfigured);
-            if (snapshot.VMultiInstalled == false)
-                Add(HealthCheckCodes.VMultiNotInstalled, HealthSeverity.Broken);
+            if (winInk)
+            {
+                if (snapshot.WinInkInstalled == false)
+                    Add(HealthCheckCodes.WinInkNotInstalled, HealthSeverity.Broken);
+                else if (snapshot.WinInkInstalled == true && snapshot.WinInkVersionMismatch)
+                    Add(HealthCheckCodes.WinInkVersionMismatch, HealthSeverity.Misconfigured);
+                if (snapshot.VMultiInstalled == false)
+                    Add(HealthCheckCodes.VMultiNotInstalled, HealthSeverity.Broken);
+                // Only an Automatic choice explains itself: a user who forced VMulti chose it.
+                if (snapshot.PenOutputPreference == PenOutputPreference.Automatic && snapshot.PenPointerSupported == false)
+                    Add(HealthCheckCodes.WindowsPenPointerUnsupported, HealthSeverity.Information, evidence: WindowsEvidence());
+            }
+            if (penPointer)
+            {
+                if (snapshot.PenPointerInstalled == false)
+                    Add(HealthCheckCodes.PenPointerNotInstalled, HealthSeverity.Broken);
+                else if (snapshot.PenPointerInstalled == true && snapshot.PenPointerVersionMismatch)
+                    Add(HealthCheckCodes.PenPointerVersionMismatch, HealthSeverity.Misconfigured);
+                if (snapshot.PenPointerFailed)
+                    Add(HealthCheckCodes.PenPointerFailed, HealthSeverity.Broken, evidence: WindowsEvidence());
+                // VMulti is harmless but no longer needed, unless a tablet still relies on it.
+                if (snapshot.VMultiInstalled == true && !snapshot.Tablets.Any(t => t.Detected && t.OutputModeIsWinInk))
+                    Add(HealthCheckCodes.VMultiNotNeeded, HealthSeverity.Recommendation);
+            }
             if (snapshot.HasDriverConflict)
                 Add(HealthCheckCodes.DriverConflict,
                     snapshot.BlockingDriverConflict ? HealthSeverity.Broken : HealthSeverity.Misconfigured);
@@ -80,8 +104,17 @@ public static class HealthEvaluator
         foreach (var tablet in snapshot.Tablets)
         {
             if (!tablet.Detected) continue;
-            if (windows && snapshot.WinInkInstalled == true && !tablet.OutputModeIsWinInk && !tablet.WinInkOptedOut)
+            if (winInk && snapshot.WinInkInstalled == true && !tablet.OutputModeIsWinInk && !tablet.WinInkOptedOut)
                 Add(HealthCheckCodes.TabletNotWinInk, HealthSeverity.Misconfigured, tablet);
+            if (penPointer && snapshot.PenPointerInstalled == true)
+            {
+                // A tablet still on Windows Ink works (VMulti permitting), so moving it is a suggestion; one on
+                // no pen mode gets no pressure or tilt at all.
+                if (tablet.OutputModeIsWinInk)
+                    Add(HealthCheckCodes.TabletLegacyInk, HealthSeverity.Recommendation, tablet);
+                else if (!tablet.OutputModeIsPenPointer && !tablet.WinInkOptedOut)
+                    Add(HealthCheckCodes.TabletNotPenPointer, HealthSeverity.Misconfigured, tablet);
+            }
             if (windows && tablet.WinInkOptedOut)
                 Add(HealthCheckCodes.TabletWinInkOff, HealthSeverity.Recommendation, tablet);
             if (tablet.PenTipDisabled)

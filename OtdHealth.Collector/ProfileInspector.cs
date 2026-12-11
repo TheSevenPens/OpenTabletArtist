@@ -49,7 +49,8 @@ public static class ProfileInspector
             policy.RequiredDynamicsFilter is { } path && p.Filters?.Any(f => f?.Path == path && !f.Enable) == true,
             overrides.Contains(item.Name), policy.WinInkOptedOutProfileIds.Contains(item.Id),
             p.BindingSettings.TipButton?.Path == null, p.BindingSettings.DisablePressure,
-            p.BindingSettings.DisableTilt, item.Id);
+            p.BindingSettings.DisableTilt, item.Id,
+            OutputModeIsPenPointer: PenOutput.IsPenPointer(p.OutputMode?.Path));
     }
 
     public static DisplayMappingStatus ClassifyMapping(Profile profile, IReadOnlyList<DisplayBounds> displays)

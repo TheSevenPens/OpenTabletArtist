@@ -104,6 +104,9 @@ public static class HealthCollector
         var ink = await Run(ProbeId.WindowsInk, async ct =>
             FileProbes.WindowsInk(await source.PluginDirectory(ct).ConfigureAwait(false), policy.ExpectedOtdVersion), source.Platform == HealthPlatform.Windows);
         var vmulti = await Run(ProbeId.VMulti, async ct => await source.VMulti(ct).ConfigureAwait(false), source.Platform == HealthPlatform.Windows);
+        var pointer = await Run(ProbeId.PenPointerCapability, source.PenPointerCapability, source.Platform == HealthPlatform.Windows);
+        var penPointer = await Run(ProbeId.PenPointer, async ct =>
+            FileProbes.PenPointer(await source.PluginDirectory(ct).ConfigureAwait(false), policy.ExpectedOtdVersion), source.Platform == HealthPlatform.Windows);
         var conflicts = await Run(ProbeId.DriverConflicts, source.Conflicts);
         var elevated = await Run(ProbeId.ProcessElevation, source.ProcessElevation, source.Platform == HealthPlatform.Windows);
         bool linuxApplicable = source.Platform == HealthPlatform.Linux && !hasDetected;
@@ -128,6 +131,11 @@ public static class HealthCollector
             WinInkInstalled = ink?.Installed,
             WinInkVersionMismatch = ink?.VersionMismatch == true,
             VMultiInstalled = vmulti?.Installed,
+            PenOutputPreference = policy.PenOutputPreference,
+            PenPointerSupported = pointer?.PenPointerSupported,
+            WindowsVersion = pointer?.VersionText ?? "",
+            PenPointerInstalled = penPointer?.Installed,
+            PenPointerVersionMismatch = penPointer?.VersionMismatch == true,
             HasDriverConflict = conflicts?.HasConflict == true,
             BlockingDriverConflict = conflicts?.Blocking == true,
             RunningElevated = elevated,
@@ -142,5 +150,6 @@ public static class HealthCollector
     }
 
     internal static bool IsDaemonDependent(ProbeId id) => id is ProbeId.DaemonVersion or ProbeId.Profiles
-        or ProbeId.ConfigurationOverrides or ProbeId.WindowsInk or ProbeId.DriverConflicts or ProbeId.MacOSAccess;
+        or ProbeId.ConfigurationOverrides or ProbeId.WindowsInk or ProbeId.PenPointer
+        or ProbeId.DriverConflicts or ProbeId.MacOSAccess;
 }

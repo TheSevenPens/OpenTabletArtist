@@ -1,6 +1,6 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
-**Status:** Decided; phase 1 (foundation) implemented
+**Status:** Decided; phases 1 (foundation) and 2 (health) implemented
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -246,6 +246,42 @@ Rules:
 - `DeveloperSettings` and `DeveloperView` get Force flags for the new codes, and a "Force Pen Pointer
   unsupported" flag, so every branch can be shown without special hardware.
 
+**As implemented in phase 2:**
+
+- The snapshot carries the inputs, not the result: `PenOutputPreference` and `PenPointerSupported`. The
+  evaluator resolves `HealthSnapshot.PenOutput` itself, with the same `PenOutputChoice`. An older saved
+  report, which has neither field, resolves to VMulti + Windows Ink and evaluates exactly as before.
+- Per tablet, `OutputModeIsWinInk` is kept as it was, and `OutputModeIsPenPointer` is added after `Id`.
+  Positional callers are unaffected.
+- **Collector:**
+  - New probes `PenPointerCapability` (Windows only) and `PenPointer` (Windows only, needs the daemon).
+  - `FileProbes.ReadPlugin` and `FileProbes.Plugin` are generalised by folder.
+  - `HealthPolicy.PenOutputPreference` carries the user's choice.
+- **App:**
+  - `Services/PenOutputMethod` reads the capability once per session and resolves the method for actions.
+    The health adapter feeds the collector from the same cached reading, so a Fix and the check cannot
+    disagree.
+- **`penpointer.failed`:** `Services/PenPointerFailureMonitor` uses `OtdHealth.Collector/PenPointerFailureParser`.
+  - It counts only device-creation failures: a missing `CreateSyntheticPointerDevice*` export, or
+    "Failed to create handle." thrown from `VoiDPlugins.Library.PenPointer`.
+  - It does not count "Input injection failed". Windows refuses injection into some windows (elevated
+    ones, for example) while the device is fine, so counting it would raise false alarms.
+- **Fix actions:**
+  - `RestorePenBehavior` passes `PenOutputMethod.Current` to `PenBehaviorRestore.ToRecommended`.
+    - A tablet on no pen mode goes to the method's absolute mode.
+    - A tablet on Windows Ink is left alone, so there is no silent switch.
+    - A tablet on Pen Pointer under VMulti is switched to Windows Ink.
+  - `SwitchTabletToPenPointer` changes only the output mode (`AppSession.SwitchTabletToPenOutputAsync`).
+  - `UseVMultiInstead` stores the VMulti + Windows Ink preference and opens the VMulti page.
+  - The `PenPointer` area opens the Plugins page. Its Pen Pointer card arrives in phase 3.
+- **Developer flags:**
+  - "Pretend this PC supports / can't run Windows Pen Pointer".
+  - Plugin not installed, plugin may be incompatible, couldn't start.
+  - VMulti no longer needed.
+  - Tablet: can switch to Windows Pen Pointer.
+
+  All are display-only: they never change which method a Fix uses.
+
 ### 4. Plugin install and bundling
 
 - `WindowsInkPluginService` becomes `PenOutputPluginService(PenOutputBackend)`. The name and folder come
@@ -363,7 +399,11 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
 | 4 | UI and copy | Plugins page method row and override picker, VMulti page wording, tablet page mode, Fix and relative note, binding hazards, copy pass. | Users can see and change the method. |
 | 5 | Docs | Architecture, remediation model, health docs, user docs. | None. |
 
-Phase 3 is the switch-over. Phases 1 and 2 are safe to ship on their own.
+Phase 3 is the switch-over. Phase 1 is safe to ship on its own.
+
+**Phase 2 must not be released without phase 3.** On a PC that supports Pen Pointer, phase 2 expects the
+Pen Pointer plugin and reports "Windows Pen Pointer plugin not installed" (Broken). The app can only
+install that plugin from phase 3.
 
 ## Risks
 

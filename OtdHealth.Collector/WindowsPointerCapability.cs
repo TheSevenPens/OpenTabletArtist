@@ -20,6 +20,11 @@ public sealed record WindowsPointerCapability(bool? SyntheticPointerDevice2, str
 
     /// <summary>The build as Windows shows it, such as "26300.10075", or null when unknown.</summary>
     public string? BuildText => Build is { } b ? (Ubr is { } u ? $"{b}.{u}" : b.ToString()) : null;
+
+    /// <summary>"26H2 (build 26300.10075)", or whichever parts are known; empty when none are.</summary>
+    public string VersionText => !string.IsNullOrWhiteSpace(DisplayVersion)
+        ? (BuildText is { } b ? $"{DisplayVersion} (build {b})" : DisplayVersion!)
+        : (BuildText is { } build ? $"build {build}" : "");
 }
 
 /// <summary>Reads <see cref="WindowsPointerCapability"/>. Read-only: it looks up an export and reads two

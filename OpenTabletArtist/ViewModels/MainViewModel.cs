@@ -29,6 +29,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly WindowsInkAutoSetup _winInkAutoSetup;
     private readonly IDialogService _dialogs;
     private readonly DriverConflictMonitor _conflicts;
+    private readonly PenPointerFailureMonitor _penPointerFailures;
     private readonly HealthService _health;
     private readonly ProfileSwitchService _profileSwitch;
     // One shared hotkey window holds every global hotkey; the managers each register their own ids on it.
@@ -209,7 +210,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Health-check catalog (#317): shared source of the "Needs attention" issues for Home + pages.
         // Takes the conflict monitor too so a conflicting driver surfaces as a health issue.
-        _health = new HealthService(_session, _session, _conflicts);
+        _penPointerFailures = new PenPointerFailureMonitor(_session.Daemon, _session);
+        _health = new HealthService(_session, _session, _conflicts, _penPointerFailures);
 
         // First-detection auto-mapping (#362): map a brand-new tablet to the primary display so it
         // doesn't span every monitor out of the box. Only ever acts once per tablet (persisted).
@@ -712,6 +714,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         VMulti.Dispose();         // cancels the VMulti install/uninstall token
         DriverCleanup.Dispose();
         _conflicts.Dispose();
+        _penPointerFailures.Dispose();
         _health.Dispose();        // unsubscribes from DataLoaded + connection changes
         _profileHotkeys.Dispose(); // drops its registrations + event hook (shared service, not disposed here)
         _monitorHotkeys.Dispose(); // drops its registration + event hook

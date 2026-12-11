@@ -31,6 +31,8 @@ public sealed record HealthEvidence
     public bool? ModulesNotBlacklisted { get; init; }
     /// <summary>Names of the loaded conflicting kernel modules, copied from the input.</summary>
     public IReadOnlyList<string>? Modules { get; init; }
+    /// <summary>The Windows version as observed, for Windows Pen Pointer findings. Empty when unknown.</summary>
+    public string? WindowsVersion { get; init; }
 }
 
 /// <summary>A diagnostic fact, without text, navigation, grouping, or executable remediation.</summary>

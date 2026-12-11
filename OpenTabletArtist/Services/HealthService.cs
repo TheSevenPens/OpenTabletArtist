@@ -81,13 +81,15 @@ public sealed partial class HealthService : ObservableObject, IDisposable
     /// said "checking" for good (#1060).</summary>
     [ObservableProperty] private bool _collectionFailed;
 
-    public HealthService(IConnectionState connection, IDeviceData device, DriverConflictMonitor conflicts)
-        : this(connection, device, conflicts, null) { }
+    public HealthService(IConnectionState connection, IDeviceData device, DriverConflictMonitor conflicts,
+        PenPointerFailureMonitor? penPointerFailures = null)
+        : this(connection, device, conflicts, null, penPointerFailures: penPointerFailures) { }
 
     internal HealthService(IConnectionState connection, IDeviceData device, DriverConflictMonitor conflicts,
         Func<CancellationToken, Task<HealthAnalysisReport>>? collectForTest,
-        TimeSpan? noTabletSettle = null)
+        TimeSpan? noTabletSettle = null, PenPointerFailureMonitor? penPointerFailures = null)
     {
+        _penPointerFailures = penPointerFailures;
         _noTabletSettle = noTabletSettle ?? NoTabletSettleDefault;
         _collectForTest = collectForTest;
         _connection = connection;
@@ -99,7 +101,19 @@ public sealed partial class HealthService : ObservableObject, IDisposable
         _conflicts.PropertyChanged += OnConflictsChanged;
         _conflicts.Drivers.CollectionChanged += OnConflictDriversChanged;
         DeveloperSettings.Instance.PropertyChanged += OnDeveloperSettingsChanged;
+        PenOutputSettings.Changed += OnPenOutputPreferenceChanged;
+        if (_penPointerFailures != null) _penPointerFailures.PropertyChanged += OnPenPointerFailuresChanged;
         Reevaluate();
+    }
+
+    private readonly PenPointerFailureMonitor? _penPointerFailures;
+
+    // The method the checks expect changes with the preference, so re-collect (the policy carries it).
+    private void OnPenOutputPreferenceChanged() => Dispatcher.UIThread.Post(Reevaluate);
+
+    private void OnPenPointerFailuresChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PenPointerFailureMonitor.HasFailed)) Reevaluate();
     }
 
     // Inducing/clearing a synthetic warning or forcing a real one from the Developer tab re-runs the
@@ -317,6 +331,9 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             TrayHostUnavailable = DesktopTrayEnvironment.TrayHostUnavailable,
             SettingsLoad = AppSettings.LoadOutcome.Status,
             SettingsBackupName = AppSettings.LoadOutcome.BackupName,
+            // Read live: a saved report does not know about a preference changed since.
+            PenOutputPreference = PenOutputSettings.Preference,
+            PenPointerFailed = _penPointerFailures?.HasFailed == true,
         };
         if (!applyDeveloper) return inputs;
 
@@ -330,6 +347,8 @@ public sealed partial class HealthService : ObservableObject, IDisposable
         // with their true copy (their Fix deep-links to "Sample Tablet", a harmless no-op when absent).
         if (dev.ForceTabletNotWinInk)
             tablets.Add(new TabletHealthInput("Sample Tablet", Detected: true, OutputModeIsWinInk: false));
+        if (dev.ForceTabletLegacyInk)
+            tablets.Add(new TabletHealthInput("Sample Tablet", Detected: true, OutputModeIsWinInk: true));
         if (dev.ForceTabletMappingOffScreen)
             tablets.Add(new TabletHealthInput("Sample Tablet", Detected: true, OutputModeIsWinInk: true,
                 DisplayMappingValidity.OffScreen));
@@ -351,7 +370,14 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             ForeignDaemon = inputs.ForeignDaemon || dev.ForceForeignDaemon,
             WinInkInstalled = dev.ForceWinInkNotInstalled ? false : inputs.WinInkInstalled,
             WinInkVersionMismatch = inputs.WinInkVersionMismatch || dev.ForceWinInkVersionMismatch,
-            VMultiInstalled = dev.ForceVMultiNotInstalled ? false : inputs.VMultiInstalled,
+            VMultiInstalled = dev.ForceVMultiNotInstalled ? false : dev.ForceVMultiNotNeeded ? true : inputs.VMultiInstalled,
+            // Display-only: these change what the checks expect, never what a Fix does.
+            PenPointerSupported = dev.ForcePenPointerSupported ? true
+                : dev.ForcePenPointerUnsupported ? false : inputs.PenPointerSupported,
+            PenPointerInstalled = dev.ForcePenPointerNotInstalled ? false
+                : (dev.ForcePenPointerSupported && inputs.PenPointerInstalled == null) ? true : inputs.PenPointerInstalled,
+            PenPointerVersionMismatch = inputs.PenPointerVersionMismatch || dev.ForcePenPointerVersionMismatch,
+            PenPointerFailed = inputs.PenPointerFailed || dev.ForcePenPointerFailed,
             HasDriverConflict = inputs.HasDriverConflict || dev.ForceDriverConflict,
             RunningElevated = inputs.RunningElevated || dev.ForceRunningElevated,
             TrayHostUnavailable = inputs.TrayHostUnavailable || dev.ForceTrayHostUnavailable,
@@ -370,5 +396,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
         _conflicts.PropertyChanged -= OnConflictsChanged;
         _conflicts.Drivers.CollectionChanged -= OnConflictDriversChanged;
         DeveloperSettings.Instance.PropertyChanged -= OnDeveloperSettingsChanged;
+        PenOutputSettings.Changed -= OnPenOutputPreferenceChanged;
+        if (_penPointerFailures != null) _penPointerFailures.PropertyChanged -= OnPenPointerFailuresChanged;
     }
 }

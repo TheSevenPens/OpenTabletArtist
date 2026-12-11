@@ -58,20 +58,33 @@ public class PenBehaviorRestoreTests
         Assert.False(PenBehaviorRestore.ToRecommended(profile, isWindows: true));
     }
 
-    [Fact]
-    public void ToRecommended_LeavesWindowsPenPointerAlone_OnWindows()
+    private static Profile ProfileOn(string path)
     {
-        // Windows Pen Pointer already delivers pressure and tilt; switching it to Windows Ink would need VMulti.
         var profile = new Profile
         {
             Tablet = "T",
-            OutputMode = new PluginSettingStore(typeof(object), true) { Path = OtdHealth.PenOutput.PenPointerModePath },
+            OutputMode = new PluginSettingStore(typeof(object), true) { Path = path },
         };
         profile.BindingSettings.TipButton = PenSwitchBinding.MakeAdaptiveBinding(PenSwitchKind.Tip);
-        profile.BindingSettings.DisablePressure = true;
+        return profile;
+    }
 
-        Assert.True(PenBehaviorRestore.ToRecommended(profile, isWindows: true));
-        Assert.Equal(OtdHealth.PenOutput.PenPointerModePath, profile.OutputMode!.Path);
-        Assert.False(profile.BindingSettings.DisablePressure);
+    [Theory]
+    // On no pen mode: set to the method in use.
+    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", OtdHealth.PenOutputBackend.PenPointer, OtdHealth.PenOutput.PenPointerModePath)]
+    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
+    // Already on the method in use: untouched.
+    [InlineData(OtdHealth.PenOutput.PenPointerModePath, OtdHealth.PenOutputBackend.PenPointer, OtdHealth.PenOutput.PenPointerModePath)]
+    [InlineData(OtdHealth.PenOutput.WinInkRelativeModePath, OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutput.WinInkRelativeModePath)]
+    // On Windows Ink under Pen Pointer: left alone (no silent switch; the legacyInk suggestion offers it).
+    [InlineData(OtdHealth.PenOutput.WinInkAbsoluteModePath, OtdHealth.PenOutputBackend.PenPointer, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
+    // On Pen Pointer under VMulti + Windows Ink: switched, Pen Pointer can't be relied on here.
+    [InlineData(OtdHealth.PenOutput.PenPointerModePath, OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
+    public void ToRecommended_TargetsTheMethodInUse(string from, OtdHealth.PenOutputBackend target, string expected)
+    {
+        var profile = ProfileOn(from);
+        var changed = PenBehaviorRestore.ToRecommended(profile, isWindows: true, target);
+        Assert.Equal(expected, profile.OutputMode!.Path);
+        Assert.Equal(from != expected, changed);
     }
 }

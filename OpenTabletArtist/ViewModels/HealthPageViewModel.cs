@@ -125,8 +125,22 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
             case RemediationArea.WindowsInk:
                 _openWindowsInk?.Invoke();
                 break;
+            case RemediationArea.PenPointer:
+                // The plugins page holds both pen-output plugins.
+                _openWindowsInk?.Invoke();
+                break;
             case RemediationArea.VMulti:
                 _openVMulti?.Invoke();
+                break;
+            case RemediationArea.UseVMultiInstead:
+                // Windows Pen Pointer can't work here: remember VMulti + Windows Ink, then go where the
+                // driver is installed. Health re-evaluates on the preference change.
+                Services.PenOutputSettings.Preference = OtdHealth.PenOutputPreference.VMultiWindowsInk;
+                _openVMulti?.Invoke();
+                break;
+            case RemediationArea.SwitchTabletToPenPointer:
+                if (!string.IsNullOrEmpty(r.TabletName))
+                    _ = _session.SwitchTabletToPenOutputAsync(r.TabletName, OtdHealth.PenOutputBackend.PenPointer);
                 break;
             case RemediationArea.DriverCleanup:
                 _openDriverCleanup?.Invoke();
@@ -166,7 +180,7 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                 _ = _session.EnsureDynamicsAsync();
                 break;
             case RemediationArea.RestorePenBehavior:
-                // Artist-pen-behavior bundle: re-enable Windows Ink + tip + pressure + tilt in one apply.
+                // Artist-pen-behavior bundle: back onto the pen-output method in use, plus tip + pressure + tilt, in one apply.
                 _ = _session.RestoreRecommendedPenBehaviorAsync(r.TabletName);
                 break;
             case RemediationArea.Configs:

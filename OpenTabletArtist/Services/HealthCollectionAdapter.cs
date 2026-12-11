@@ -40,6 +40,9 @@ internal static class HealthCollectionAdapter
             Displays = _ => displayFailure != null ? throw displayFailure : Task.FromResult(displays!),
             Conflicts = live.Conflicts,
             MacOSAccess = live.MacOSAccess,
+            // The same cached reading the app's actions use (PenOutputMethod), so a fix and the check agree.
+            PenPointerCapability = _ => PenOutputMethod.Capability is { } c ? Task.FromResult(c)
+                : throw new ProbeUnavailableException("Couldn't check whether this PC supports Windows Pen Pointer."),
         }, new HealthPolicy
         {
             ExpectedOtdVersion = HealthService.ExpectedOtdVersion,
@@ -48,6 +51,7 @@ internal static class HealthCollectionAdapter
             DaemonSourceUnknown = connection.ShowDaemonSourceUnknown,
             RequiredDynamicsFilter = connection.IsAppOwnedDaemon ? PressureCurveProfile.FilterTypeName : null,
             WinInkOptedOutProfileIds = optedOut,
+            PenOutputPreference = PenOutputSettings.Preference,
         });
     }
 
@@ -67,6 +71,12 @@ internal static class HealthCollectionAdapter
         WinInkInstalled = s.WinInkInstalled,
         WinInkVersionMismatch = s.WinInkVersionMismatch,
         VMultiInstalled = s.VMultiInstalled,
+        PenOutputPreference = s.PenOutputPreference,
+        PenPointerSupported = s.PenPointerSupported,
+        WindowsVersion = s.WindowsVersion,
+        PenPointerInstalled = s.PenPointerInstalled,
+        PenPointerVersionMismatch = s.PenPointerVersionMismatch,
+        PenPointerFailed = s.PenPointerFailed,
         HasDriverConflict = s.HasDriverConflict,
         BlockingDriverConflict = s.BlockingDriverConflict,
         RunningElevated = s.RunningElevated,
@@ -82,6 +92,7 @@ internal static class HealthCollectionAdapter
         },
         Tablets = s.Tablets.Select(t => new TabletHealthInput(t.Name, t.Detected, t.OutputModeIsWinInk,
             (DisplayMappingValidity)t.Mapping, t.NonCardinalRotation, !t.DynamicsWarningRequired,
-            t.ConfigIsOverride, t.WinInkOptedOut, t.PenTipDisabled, t.PressureDisabled, t.TiltDisabled, t.Id)).ToArray(),
+            t.ConfigIsOverride, t.WinInkOptedOut, t.PenTipDisabled, t.PressureDisabled, t.TiltDisabled, t.Id,
+            t.OutputModeIsPenPointer)).ToArray(),
     };
 }

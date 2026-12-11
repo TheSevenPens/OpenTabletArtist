@@ -73,6 +73,14 @@ public enum RemediationArea
     /// <summary>One-click fix for a non-cardinal active-area rotation (#629): snap it to the nearest standard
     /// angle (0/90/180/270) and re-fit. Paired with a "Review" secondary that opens the Display Mapping tab.</summary>
     TabletResetRotation,
+    /// <summary>The Windows Pen Pointer plugin (install / update), on the Plugins page under Advanced.</summary>
+    PenPointer,
+    /// <summary>One-click fix: switch a tablet that is still on Windows Ink to Windows Pen Pointer. Changes the
+    /// output mode only; pressure, tilt and the pen tip are left as they are.</summary>
+    SwitchTabletToPenPointer,
+    /// <summary>Windows Pen Pointer cannot work on this PC: store the VMulti + Windows Ink choice, then open
+    /// the VMulti page so the driver can be installed.</summary>
+    UseVMultiInstead,
 }
 
 /// <summary>A fix action for an issue: a button label + where it leads. <see cref="TabletName"/> is set
@@ -143,7 +151,9 @@ public sealed record TabletHealthInput(
     // leave the pen useless for drawing. All default false so existing tests/inputs are unchanged.
     bool PenTipDisabled = false,     // the pen tip has no binding, so tapping does nothing (#493)
     bool PressureDisabled = false,   // BindingSettings.DisablePressure — flat, pressure-less strokes (#494)
-    bool TiltDisabled = false, string? Id = null);      // BindingSettings.DisableTilt — apps receive no tilt
+    bool TiltDisabled = false, string? Id = null,      // BindingSettings.DisableTilt — apps receive no tilt
+    // The output mode is Windows Pen Pointer (OutputModeIsWinInk covers only the Windows Ink plugin's modes).
+    bool OutputModeIsPenPointer = false);
 
 /// <summary>
 /// Snapshot of everything the health checks read. The Dashboard already holds all of this state, so it
@@ -225,6 +235,18 @@ public sealed record HealthInputs
     /// <summary>The VMulti virtual-pen driver is installed. Null = not yet detected (no issue raised until
     /// detection reports), so startup doesn't flash a false "not installed".</summary>
     public bool? VMultiInstalled { get; init; }
+    /// <summary>The user's pen-output choice (docs/design/windows-pen-pointer.md).</summary>
+    public OtdHealth.PenOutputPreference PenOutputPreference { get; init; }
+    /// <summary>This Windows can run Windows Pen Pointer. Null = unknown, which keeps VMulti + Windows Ink.</summary>
+    public bool? PenPointerSupported { get; init; }
+    /// <summary>The Windows version, for explanations ("" when unknown).</summary>
+    public string WindowsVersion { get; init; } = "";
+    /// <summary>The Windows Pen Pointer plugin is installed. Null = not yet known.</summary>
+    public bool? PenPointerInstalled { get; init; }
+    /// <summary>The installed Windows Pen Pointer plugin doesn't declare support for the running driver version.</summary>
+    public bool PenPointerVersionMismatch { get; init; }
+    /// <summary>The daemon log says the Windows Pen Pointer device could not be created.</summary>
+    public bool PenPointerFailed { get; init; }
     /// <summary>The daemon flagged a conflicting manufacturer tablet driver.</summary>
     public bool HasDriverConflict { get; init; }
     /// <summary>At least one conflicting driver blocks tablet detection (→ Broken instead of Misconfigured).</summary>
@@ -408,6 +430,12 @@ public static class HealthEvaluator
         WinInkInstalled = i.WinInkInstalled,
         WinInkVersionMismatch = i.WinInkVersionMismatch,
         VMultiInstalled = i.VMultiInstalled,
+        PenOutputPreference = i.PenOutputPreference,
+        PenPointerSupported = i.PenPointerSupported,
+        WindowsVersion = i.WindowsVersion,
+        PenPointerInstalled = i.PenPointerInstalled,
+        PenPointerVersionMismatch = i.PenPointerVersionMismatch,
+        PenPointerFailed = i.PenPointerFailed,
         HasDriverConflict = i.HasDriverConflict,
         BlockingDriverConflict = i.BlockingDriverConflict,
         RunningElevated = i.RunningElevated,
@@ -433,6 +461,7 @@ public static class HealthEvaluator
             },
             t.NonCardinalRotation, !t.DynamicsFilterActive, t.ConfigIsOverride, t.WinInkOptedOut,
             t.PenTipDisabled, t.PressureDisabled, t.TiltDisabled,
-            Id: t.Id ?? index.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray(),
+            Id: t.Id ?? index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            OutputModeIsPenPointer: t.OutputModeIsPenPointer)).ToArray(),
     };
 }
