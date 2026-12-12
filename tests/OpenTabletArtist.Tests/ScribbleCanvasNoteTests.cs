@@ -20,6 +20,8 @@ public class ScribbleCanvasNoteTests
     private const string Absolute = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
     private const string Relative = "OpenTabletDriver.Desktop.Output.RelativeMode";
 
+    private const string PenPointer = OtdHealth.PenOutput.PenPointerModePath;
+
     private sealed class NoopDebugSession : IDaemonDebugSession
     {
 #pragma warning disable CS0067 // not exercised by these tests
@@ -83,6 +85,46 @@ public class ScribbleCanvasNoteTests
         Assert.True(vm.DriverCanvasDisabled);
         Assert.Equal(TestViewModel.CannotMapNote, vm.DriverDisabledNote);
         Assert.DoesNotContain("Mouse-like", vm.DriverDisabledNote);
+    }
+
+    /// <summary>Windows Pen Pointer is absolute, though its type name does not say so. Scribble looked for
+    /// "Absolute" in the name and told the artist to leave a Mouse-like movement they had not chosen.</summary>
+    [Fact]
+    public void WindowsPenPointer_IsNotCalledMouseLike()
+    {
+        using var vm = Scribble(Item(PenPointer, detected: true));
+
+        Assert.Equal(TestViewModel.CannotMapNote, vm.DriverDisabledNote);
+    }
+
+    /// <summary>With the tablet's size known, every absolute mode paints, Windows Pen Pointer included.</summary>
+    [Theory]
+    [InlineData(Absolute, true)]
+    [InlineData(OtdHealth.PenOutput.WinInkAbsoluteModePath, true)]
+    [InlineData(PenPointer, true)]
+    [InlineData(Relative, false)]
+    [InlineData(OtdHealth.PenOutput.WinInkRelativeModePath, false)]
+    public void TheCanvasPaints_InEveryAbsoluteMode(string mode, bool paints)
+    {
+        var item = Item(mode, detected: true);
+        item.Profile.AbsoluteModeSettings = new AbsoluteModeSettings
+        {
+            Tablet = new AreaSettings { Width = 100, Height = 50, X = 50, Y = 25 },
+            Display = new AreaSettings { Width = 1920, Height = 1080, X = 960, Y = 540 },
+        };
+        var data = new FakeDeviceData
+        {
+            Profiles = [item],
+            Tablets = JArray.Parse("""
+                [{"Properties":{"Name":"Wacom PTK-470","Specifications":{"Digitizer":
+                  {"Width":100,"Height":50,"MaxX":10000,"MaxY":5000}}}}]
+                """),
+        };
+        using var vm = new TestViewModel(new NoopDebugSession(), data);
+        data.RaiseDataLoaded();
+
+        Assert.Equal(paints, vm.DriverPositioned);
+        Assert.Equal(paints, vm.MapRawToDesktop(5000, 2500) != null);
     }
 
     /// <summary>The note follows the tablet: plug it in and the "connect" note gives way to the next true one.</summary>

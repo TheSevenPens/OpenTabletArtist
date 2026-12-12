@@ -281,9 +281,9 @@ public sealed class AppTray : IDisposable
         }
     }
 
-    private static bool IsAbsoluteMappable(OpenTabletDriver.Desktop.Profiles.Profile profile) =>
+    internal static bool IsAbsoluteMappable(OpenTabletDriver.Desktop.Profiles.Profile profile) =>
         profile.AbsoluteModeSettings != null &&
-        (profile.OutputMode?.Path?.Contains("Absolute", StringComparison.OrdinalIgnoreCase) ?? false);
+        OtdHealth.PenOutput.IsAbsoluteMode(profile.OutputMode?.Path);
 
     private void RebuildDisplayMenu(OpenTabletDriver.Desktop.Profiles.Profile profile)
     {

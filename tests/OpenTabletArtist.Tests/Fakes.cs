@@ -112,7 +112,7 @@ internal sealed class FakeDialogService : IDialogService
 /// <summary>Minimal <see cref="IDeviceData"/> with settable data and a manual DataLoaded trigger.</summary>
 internal sealed class FakeDeviceData : IDeviceData
 {
-    public JToken? Tablets => null;
+    public JToken? Tablets { get; set; }
     public IReadOnlyList<DetectedTablet> DetectedTablets { get; set; } = new List<DetectedTablet>();
     public string? ActiveTabletName { get; set; }
     public void SetActiveTablet(string? name) => ActiveTabletName = name;
