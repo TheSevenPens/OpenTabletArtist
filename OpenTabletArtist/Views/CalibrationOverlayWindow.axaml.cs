@@ -409,7 +409,7 @@ public partial class CalibrationOverlayWindow : Window
             Canvas.SetTop(el, cy - el.Height / 2);
 
             bool active = i == _vm.CurrentTarget && _vm.IsCapturing;
-            bool captured = i < _vm.CapturedCount;
+            bool captured = _vm.IsCaptured(i);
             var brush = captured ? CapturedBrush
                       : active ? ActiveBrush : PendingBrush;
             el.Stroke = brush;

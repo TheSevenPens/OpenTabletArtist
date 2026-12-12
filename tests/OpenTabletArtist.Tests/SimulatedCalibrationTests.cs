@@ -94,6 +94,24 @@ public class SimulatedCalibrationTests
         Assert.Equal((0.08, 0.08), CalibrationTargets.ForPoints(25)![0]);
     }
 
+    /// <summary>Back and forth along the rows: every target once, and each one a single step from the last, so no
+    /// tap sends the pen back across the screen.</summary>
+    [Theory]
+    [InlineData(3, 3)]
+    [InlineData(5, 5)]
+    [InlineData(4, 2)]
+    public void TheGrid_IsVisitedBackAndForth(int cols, int rows)
+    {
+        var order = CalibrationTargets.GridVisitOrder(cols, rows);
+        Assert.Equal(Enumerable.Range(0, cols * rows), order.Order());
+        for (int k = 1; k < order.Count; k++)
+        {
+            int dc = Math.Abs(order[k] % cols - order[k - 1] % cols), dr = Math.Abs(order[k] / cols - order[k - 1] / cols);
+            Assert.Equal(1, dc + dr);
+        }
+        Assert.Equal([0, 1, 2, 5, 4, 3, 6, 7, 8], CalibrationTargets.GridVisitOrder(3, 3));
+    }
+
     [Fact]
     public void AnyOtherPointCount_IsRefused()
     {

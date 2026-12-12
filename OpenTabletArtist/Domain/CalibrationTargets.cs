@@ -27,6 +27,20 @@ public static class CalibrationTargets
         return list;
     }
 
+    /// <summary>The order the targets are tapped in, as indexes into <see cref="Grid"/>'s reading order:
+    /// boustrophedon, left to right along the first row, right to left along the next, and so on. Each tap is
+    /// then beside the last, rather than a sweep back across the screen at the end of every row. The targets
+    /// keep their numbers and their reading order everywhere else (the solver and the report expect it); only
+    /// the visiting changes.</summary>
+    public static List<int> GridVisitOrder(int cols, int rows)
+    {
+        var order = new List<int>(cols * rows);
+        for (int r = 0; r < rows; r++)
+            for (int i = 0; i < cols; i++)
+                order.Add(r * cols + (r % 2 == 0 ? i : cols - 1 - i));
+        return order;
+    }
+
     /// <summary>The targets for a capture of <paramref name="points"/> taps, as the calibration tab offers them:
     /// 4 is the corners, 9 a 3x3 grid, 25 a 5x5 grid. Null for any other count.</summary>
     public static List<(double X, double Y)>? ForPoints(int points) => points switch
