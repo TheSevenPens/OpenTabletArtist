@@ -28,14 +28,14 @@ public static class TabletAboutFacts
     // The active area's own measurements, split out of the identity card so the ACTIVE AREA section can
     // hold them next to the drawing of the same thing. Labels drop the "Active area" prefix — the section
     // heading carries it, and repeating it on every row was only there when they sat under "BASICS".
-    public static IReadOnlyList<TabletFact> BuildActiveAreaFacts(TabletAboutInfo a)
+    public static IReadOnlyList<TabletFact> BuildActiveAreaFacts(TabletAboutInfo a, MeasurementUnits units)
     {
         var facts = new System.Collections.Generic.List<TabletFact>();
         if (a.WidthMm > 0 && a.HeightMm > 0)
         {
-            facts.Add(new("Size", TabletAboutInfo.FormatSize(a.WidthMm, a.HeightMm)));
+            facts.Add(new("Size", TabletAboutInfo.FormatSize(a.WidthMm, a.HeightMm, units)));
             double diag = System.Math.Sqrt(a.WidthMm * a.WidthMm + a.HeightMm * a.HeightMm);
-            facts.Add(new("Diagonal", TabletAboutInfo.FormatLength(diag)));
+            facts.Add(new("Diagonal", TabletAboutInfo.FormatLength(diag, units)));
             facts.Add(new("Aspect ratio", TabletAboutInfo.FormatAspectRatio(a.WidthMm, a.HeightMm)));
         }
         return facts;

@@ -847,6 +847,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
         // Show/hide the developer-only Filters/JSON tabs live as their Developer-tab toggles change.
         DeveloperSettings.Instance.PropertyChanged += OnDeveloperSettingsChanged;
+        UnitsSettings.Changed += OnUnitsChanged;
 
         TabletName = profile.Tablet ?? "Unknown Tablet";
         HasAreaMapping = profile.AbsoluteModeSettings != null;
@@ -939,7 +940,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     {
         var info = _deviceData != null ? TabletAboutInfo.From(_deviceData.Tablets, TabletName) : null;
         TabletFacts = info != null ? TabletAboutFacts.BuildFacts(info) : System.Array.Empty<TabletFact>();
-        ActiveAreaFacts = info != null ? TabletAboutFacts.BuildActiveAreaFacts(info) : System.Array.Empty<TabletFact>();
+        ActiveAreaFacts = info != null ? TabletAboutFacts.BuildActiveAreaFacts(info, UnitsSettings.Current) : System.Array.Empty<TabletFact>();
         TabletFeatures = info != null ? TabletAboutFacts.BuildFeatures(info) : System.Array.Empty<TabletFact>();
         SetAboutDiagram(info);
     }
@@ -991,9 +992,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         AboutDiagramHeight = System.Math.Round(a.HeightMm * scale);
 
         double diag = System.Math.Sqrt(a.WidthMm * a.WidthMm + a.HeightMm * a.HeightMm);
-        AboutDiagramWidthLabel = $"{a.WidthMm:0.#} mm";
-        AboutDiagramHeightLabel = $"{a.HeightMm:0.#} mm";
-        AboutDiagramDiagonalLabel = $"{diag:0.#} mm";
+        var units = UnitsSettings.Current;
+        AboutDiagramWidthLabel = TabletAboutInfo.FormatLength(a.WidthMm, units);
+        AboutDiagramHeightLabel = TabletAboutInfo.FormatLength(a.HeightMm, units);
+        AboutDiagramDiagonalLabel = TabletAboutInfo.FormatLength(diag, units);
     }
 
     /// <summary>The tablet's core spec read-out for the ABOUT tab's SPECIFICATIONS card (identity + active
@@ -2433,11 +2435,21 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public string FullAspectText => TabletArea is { FullHeight: > 0 } a ? (a.FullWidth / a.FullHeight).ToString("0.000") : "—";
     public string UsedAspectText => TabletArea is { EffHeight: > 0 } a ? (a.EffWidth / a.EffHeight).ToString("0.000") : "—";
 
-    // Both units, every time (#mapping-units). These used to switch on a toggle beside the table; the
-    // format now lives on TabletAboutInfo so this tab and the About tab cannot drift apart.
-    private static string FormatLength(double mm) => Domain.TabletAboutInfo.FormatLength(mm);
+    // In the unit chosen on Settings → Theme → Units. The format lives on TabletAboutInfo so this tab
+    // and the About tab cannot drift apart.
+    private static string FormatLength(double mm) => Domain.TabletAboutInfo.FormatLength(mm, UnitsSettings.Current);
     private static string FormatSize(double wMm, double hMm) =>
-        Domain.TabletAboutInfo.FormatSize(wMm, hMm);
+        Domain.TabletAboutInfo.FormatSize(wMm, hMm, UnitsSettings.Current);
+
+    // The units preference changed on the Theme page: re-print every length this page shows.
+    private void OnUnitsChanged()
+    {
+        RefreshAbout();
+        OnPropertyChanged(nameof(ActiveAreaFullText));
+        OnPropertyChanged(nameof(ActiveAreaUsedText));
+        OnPropertyChanged(nameof(FullDiagonalText));
+        OnPropertyChanged(nameof(UsedDiagonalText));
+    }
 
     /// <summary>Share of the full digitizer area covered by the effective area (width×height) — the
     /// ACTIVE AREA column of the "Area" row (the TABLET column is always 100%).</summary>
@@ -2536,6 +2548,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             _deviceData.DataLoaded -= RefreshConfigOverride;
         }
         DeveloperSettings.Instance.PropertyChanged -= OnDeveloperSettingsChanged;
+        UnitsSettings.Changed -= OnUnitsChanged;
         StopLiveInput();
         _wheelThresholdDebounce.Dispose();
         _persistDebounce.Dispose();

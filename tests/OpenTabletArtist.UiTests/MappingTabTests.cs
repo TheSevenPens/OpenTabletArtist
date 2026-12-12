@@ -76,7 +76,7 @@ public class MappingTabTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Every cell carries both units now, which made the widest of them about 182px of text in a column
+    /// When every cell carried both units, the widest of them was about 182px of text in a column
     /// that is ~127px at <c>MainWindow.MinWidth</c> once the page padding is taken off. They were
     /// clipped, and nothing noticed: a binding that resolves to a string too long for its cell is a
     /// perfectly good binding.
@@ -94,10 +94,10 @@ public class MappingTabTests
         var settings = Mapped("T");
         var (_, view, _) = MappingTab(settings, _ => Task.FromResult(SettingsApplyOutcome.Live), width);
 
-        // The dual-unit cells, found by the unit they end with rather than by position in the grid:
-        // tablet and active-area dimensions, and the two diagonals.
+        // The measurement cells, found by the unit they end with rather than by position in the grid:
+        // tablet and active-area dimensions, and the two diagonals. Metric is the default unit.
         var cells = view.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => (t.Text ?? "").Contains(" in)"))
+            .Where(t => (t.Text ?? "").EndsWith(" mm"))
             .ToList();
 
         // Named so that a table that stops producing them fails here rather than passing vacuously.
@@ -116,16 +116,9 @@ public class MappingTabTests
                 + $"{cell.TextLayout.Height:0.#}px of laid-out text");
         }
 
-        if (width >= 1100)
-        {
-            Assert.All(cells, c => Assert.Single(c.TextLayout.TextLines));
-        }
-        else
-        {
-            // And the narrow case is really the narrow case: at least one of them has to wrap, or this
-            // test would pass just as well against a table that never needed to.
-            Assert.Contains(cells, c => c.TextLayout.TextLines.Count > 1);
-        }
+        // One unit per cell since the Units preference (Settings → Theme → Units) replaced printing both,
+        // so the cells are short enough for one line even at the narrowest window.
+        Assert.All(cells, c => Assert.Single(c.TextLayout.TextLines));
     }
 
     /// <summary>The dropdown lists the four angles, and shows the one the profile stores.</summary>

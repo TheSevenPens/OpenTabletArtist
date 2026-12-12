@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 
 namespace OpenTabletArtist.ViewModels;
@@ -97,6 +98,32 @@ public partial class ThemeViewModel : ObservableObject
     private double DefaultCardOpacityForSkin => IsDarkSakura ? 0.35 : AcrylicSettings.DefaultMaterialOpacity;
     private string DefaultCardHexForSkin => IsCustom ? SkinColorSettings.CustomCardDefault
         : IsDarkSakura ? SkinColorSettings.DarkSakuraCardDefault : SkinColorSettings.SakuraCardDefault;
+
+    // ── Units (the UNITS subtab) ──
+    // Which unit lengths are printed in on the tablet About and Mapping tabs. Two bools for the two radio
+    // buttons; each setter acts only when its button is being checked, so the other unchecking never writes.
+
+    /// <summary>Lengths in millimetres (the default).</summary>
+    public bool UnitsMetric
+    {
+        get => UnitsSettings.Current == MeasurementUnits.Metric;
+        set { if (value) SetUnits(MeasurementUnits.Metric); }
+    }
+
+    /// <summary>Lengths in inches.</summary>
+    public bool UnitsImperial
+    {
+        get => UnitsSettings.Current == MeasurementUnits.Imperial;
+        set { if (value) SetUnits(MeasurementUnits.Imperial); }
+    }
+
+    private void SetUnits(MeasurementUnits units)
+    {
+        if (UnitsSettings.Current == units) return;
+        UnitsSettings.Set(units);
+        OnPropertyChanged(nameof(UnitsMetric));
+        OnPropertyChanged(nameof(UnitsImperial));
+    }
 
     /// <summary>Falling-petal animation (#207), reused by the Custom skin. Persisted; the overlay reacts live.</summary>
     [ObservableProperty] private bool _petalsEnabled = AnimationSettings.PetalsEnabled;

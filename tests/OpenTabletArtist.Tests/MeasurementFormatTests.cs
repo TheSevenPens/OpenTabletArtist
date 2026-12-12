@@ -1,58 +1,85 @@
 using OpenTabletArtist.Domain;
+using OpenTabletArtist.Services;
+using OpenTabletArtist.ViewModels;
 using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
 /// <summary>
-/// Measurements carry both units, everywhere they are printed (#mapping-units).
+/// Measurements print in the one unit chosen on Settings → Theme → Units.
 /// </summary>
 ///
 /// <remarks>
-/// <para>
-/// The mapping tab used to have a metric/imperial toggle: the artist set a switch in order to read a
-/// number, and the answer then depended on how they had left that switch on some other visit. A
-/// tablet's spec sheet is quoted in one unit and the display it maps to in the other, so whichever way
-/// the toggle sat, half the comparisons needed it flipped.
-/// </para>
-/// <para>
-/// The About tab had always printed both. This is here because those were two separate
-/// implementations of the same sentence, and had already diverged — one showed inches to two decimals,
-/// the other to one — which is what a shared formatter and a test are for.
-/// </para>
+/// The About and Mapping tabs share these formatters so the two cannot drift apart. They already had
+/// once, when each wrote its own: one showed inches to two decimals, the other to one.
 /// </remarks>
 public class MeasurementFormatTests
 {
-    /// <summary>A length reads in millimetres, with inches after it.</summary>
     [Theory]
-    [InlineData(25.4, "25.4 mm  (1.0 in)")]
-    [InlineData(269, "269 mm  (10.6 in)")]
-    [InlineData(0, "0 mm  (0.0 in)")]
-    public void ALengthCarriesBothUnits(double mm, string expected) =>
-        Assert.Equal(expected, TabletAboutInfo.FormatLength(mm));
+    [InlineData(25.4, "25.4 mm")]
+    [InlineData(269, "269 mm")]
+    [InlineData(0, "0 mm")]
+    public void Metric_ALengthIsInMillimetres(double mm, string expected) =>
+        Assert.Equal(expected, TabletAboutInfo.FormatLength(mm, MeasurementUnits.Metric));
 
-    /// <summary>And a size does the same for the pair, without repeating the units.</summary>
-    /// <remarks>
-    /// One "mm" and one "in" for two numbers: "269 mm × 168 mm (10.6 in × 6.6 in)" is the same fact
-    /// said four times.
-    /// </remarks>
+    [Theory]
+    [InlineData(25.4, "1.0 in")]
+    [InlineData(269, "10.6 in")]
+    [InlineData(0, "0.0 in")]
+    public void Imperial_ALengthIsInInches(double mm, string expected) =>
+        Assert.Equal(expected, TabletAboutInfo.FormatLength(mm, MeasurementUnits.Imperial));
+
+    /// <summary>A size writes the unit once for the pair: "269 × 168 mm", not "269 mm × 168 mm".</summary>
     [Fact]
-    public void ASizeCarriesBothUnitsOnce()
+    public void ASizeWritesItsUnitOnce()
     {
-        Assert.Equal("269 × 168 mm  (10.6 × 6.6 in)", TabletAboutInfo.FormatSize(269, 168));
+        Assert.Equal("269 × 168 mm", TabletAboutInfo.FormatSize(269, 168, MeasurementUnits.Metric));
+        Assert.Equal("10.6 × 6.6 in", TabletAboutInfo.FormatSize(269, 168, MeasurementUnits.Imperial));
     }
 
-    /// <summary>
-    /// Millimetres keep a tenth; inches keep a tenth too, which is coarser.
-    /// </summary>
-    /// <remarks>
-    /// A tenth of an inch is about two and a half millimetres, so the bracketed figure is the rougher
-    /// of the two. That is the About tab's long-standing choice and the mapping tab now matches it;
-    /// worth knowing before anyone reads the inch value as the precise one.
-    /// </remarks>
+    /// <summary>The About tab's active-area rows follow the unit too.</summary>
     [Fact]
-    public void TheInchFigureIsTheRougherOfTheTwo()
+    public void TheAboutRows_FollowTheUnit()
     {
-        Assert.Equal("100.1 mm  (3.9 in)", TabletAboutInfo.FormatLength(100.14));
-        Assert.Equal("100.2 mm  (3.9 in)", TabletAboutInfo.FormatLength(100.16));
+        var info = new TabletAboutInfo { Name = "T", WidthMm = 224, HeightMm = 148 };
+
+        var metric = TabletAboutFacts.BuildActiveAreaFacts(info, MeasurementUnits.Metric);
+        var imperial = TabletAboutFacts.BuildActiveAreaFacts(info, MeasurementUnits.Imperial);
+
+        Assert.Equal("224 × 148 mm", metric[0].Value);
+        Assert.Equal("268.5 mm", metric[1].Value);
+        Assert.Equal("8.8 × 5.8 in", imperial[0].Value);
+        Assert.Equal("10.6 in", imperial[1].Value);
+    }
+}
+
+[Collection("AppSettingsFile")]
+public class UnitsSettingsTests
+{
+    [Fact]
+    public void ItIsMetricUntilSet_AndRaisesChangedOnlyOnAChange()
+    {
+        UnitsSettings.Set(MeasurementUnits.Metric);
+        int changes = 0;
+        void Count() => changes++;
+        UnitsSettings.Changed += Count;
+        try
+        {
+            Assert.Equal(MeasurementUnits.Metric, UnitsSettings.Current);
+
+            UnitsSettings.Set(MeasurementUnits.Imperial);
+            Assert.Equal(MeasurementUnits.Imperial, UnitsSettings.Current);
+            UnitsSettings.Set(MeasurementUnits.Imperial);   // no change, no event
+            Assert.Equal(1, changes);
+
+            UnitsSettings.Set(MeasurementUnits.Metric);
+            Assert.Equal(MeasurementUnits.Metric, UnitsSettings.Current);
+            Assert.Equal(2, changes);
+        }
+        finally
+        {
+            UnitsSettings.Changed -= Count;
+            UnitsSettings.Set(MeasurementUnits.Metric);
+        }
     }
 }
