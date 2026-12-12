@@ -66,6 +66,6 @@ public static class SimulatedCalibration
                 measuredRaw[i].X, measuredRaw[i].Y, mx, my, rng.Next(300, 620), tiltX, tiltY));
         }
         var name = $"{display.DisplayTitle} ({display.Width}×{display.Height})";
-        return new CalibrationReport(name, DateTime.Now.ToString("yyyy-MM-dd HH:mm"), points);
+        return new CalibrationReport(name, DateTime.Now.ToString("yyyy-MM-dd HH:mm"), points, display.Width, display.Height);
     }
 }

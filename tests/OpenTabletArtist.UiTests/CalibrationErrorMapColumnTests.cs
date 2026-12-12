@@ -119,6 +119,17 @@ public class CalibrationErrorMapColumnTests
         window.Close();
     }
 
+    /// <summary>The map takes the calibrated screen's shape: 1920×1080 here, so it is 16:9.</summary>
+    [AvaloniaFact]
+    public void TheMap_HasTheScreensShape()
+    {
+        var (window, view) = Show(1400);
+        var map = view.GetVisualDescendants().OfType<CalibrationErrorMap>().Single();
+        Assert.Equal(new Size(1920, 1080), map.ScreenSize);
+        Assert.Equal(1920 / 1080.0, map.Bounds.Width / map.Bounds.Height, 2);
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void InANarrowWindow_TheMapGoesUnderTheAction()
     {

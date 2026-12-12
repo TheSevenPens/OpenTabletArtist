@@ -768,8 +768,10 @@
             <StackPanel Width="560" IsVisible="{Binding CanCalibrate}" x:Name="CalibrationErrorColumn">
                 <StackPanel IsVisible="{Binding HasCalibrationErrorMap}" Spacing="12">
                     <TextBlock Classes="SectionLabel" Text="CALIBRATION RESULTS" />
-                    <ctrl:CalibrationErrorMap Height="320"
+                    <!-- In the calibrated screen's own shape: as wide as the column, as tall as that makes it. -->
+                    <ctrl:CalibrationErrorMap MaxHeight="420"
                                               Points="{Binding CalibrationErrorPoints}"
+                                              ScreenSize="{Binding CalibrationScreenSize}"
                                               Exaggeration="{Binding CalibrationOffsetScale}"
                                               ShowTilt="{Binding ShowCalibrationTilt}"
                                               DotBrush="{DynamicResource AccentBrush}"

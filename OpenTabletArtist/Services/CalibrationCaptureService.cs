@@ -159,7 +159,7 @@ public static class CalibrationCaptureService
                 p.TargetDesktopX - ox, p.TargetDesktopY - oy, p.RawX, p.RawY, mx, my, p.Samples, p.TiltX, p.TiltY));
         }
         var name = $"{c.Context.Display.Name} ({c.Context.Display.Width}×{c.Context.Display.Height})";
-        return new CalibrationReport(name, c.CapturedAt, points);
+        return new CalibrationReport(name, c.CapturedAt, points, c.Context.Display.Width, c.Context.Display.Height);
     }
 
     private static bool Near(float a, float b) => Math.Abs(a - b) <= 0.5f;

@@ -155,6 +155,25 @@ public class CalibrationModelsTests
         Assert.Equal(report.Points[1], parsed.Points[1]);
     }
 
+    /// <summary>The screen's size is stored with the report, so its results can be drawn in that screen's shape.
+    /// A report saved before that has three fields and still reads, taking the size from its display name.</summary>
+    [Fact]
+    public void CalibrationReport_KeepsTheScreenSize()
+    {
+        var pts = new[] { new CalibrationReportPoint(384f, 216f, 1f, 2f, 390f, 220f, 6) };
+        var report = new CalibrationReport("Cintiq", "t", pts, 2560, 1440);
+
+        var parsed = CalibrationReport.TryParse(report.Serialize())!;
+        Assert.Equal((2560, 1440), parsed.ScreenSize);
+
+        var older = new CalibrationReport("DELL U4323QE (3840×2160)", "t", pts);
+        Assert.Equal(3, older.Serialize().Split('|').Length);
+        Assert.Equal((3840, 2160), CalibrationReport.TryParse(older.Serialize())!.ScreenSize);
+
+        Assert.Null(new CalibrationReport("Main", "t", pts).ScreenSize);
+        Assert.Null(CalibrationReport.TryParse("Main|t|384,216,1,2,390,220,6|wide"));
+    }
+
     [Fact]
     public void CalibrationReport_RoundTrips_WithTilt()
     {

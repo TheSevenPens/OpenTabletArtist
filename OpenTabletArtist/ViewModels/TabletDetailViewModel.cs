@@ -327,6 +327,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// capture, which has no measured position to draw against its target.</summary>
     [ObservableProperty] private IReadOnlyList<CalibrationReportPoint> _calibrationErrorPoints = [];
 
+    /// <summary>The size of the screen the calibration ran on, so the map is drawn in that screen's shape. Empty for
+    /// a report that recorded none.</summary>
+    [ObservableProperty] private Avalonia.Size _calibrationScreenSize;
+
     /// <summary>There are points to draw — gates the whole map block.</summary>
     [ObservableProperty] private bool _hasCalibrationErrorMap;
 
@@ -464,6 +468,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         CalibrationTiltText = "";
         HasCalibrationTilt = false;
         CalibrationErrorPoints = System.Array.Empty<CalibrationReportPoint>();
+        CalibrationScreenSize = default;
         HasCalibrationErrorMap = false;
         CalibrationFigures.Clear();
         if (report is null || report.Points.Count == 0)
@@ -476,6 +481,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // The map draws target -> measured per point, so it needs the points that recorded a
         // pixel-equivalent; legacy captures stored NaN there and simply have no map.
         var mappable = report.Points.Where(p => !float.IsNaN(p.MeasuredX) && !float.IsNaN(p.MeasuredY)).ToList();
+        CalibrationScreenSize = report.ScreenSize is var (sw, sh) ? new Avalonia.Size(sw, sh) : default;
         CalibrationErrorPoints = mappable;
         HasCalibrationErrorMap = mappable.Count > 0;
         for (int i = 0; i < report.Points.Count; i++)

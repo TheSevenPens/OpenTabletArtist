@@ -79,23 +79,54 @@ public readonly record struct CalibrationFit(int PointCount, float AvgErrorPx, f
 /// numbers; the two label fields have the delimiters stripped, which display names / timestamps never
 /// contain). Older points parse as 7 fields (<c>tx,ty,rx,ry,mx,my,n</c>, no tilt — #481) or 5
 /// (<c>tx,ty,rx,ry,n</c>, also no pixel-equivalent).
+/// A fourth field, <c>WxH</c>, is the size of the screen area the targets were spread over (see
+/// <see cref="ScreenWidth"/>); reports stored before it have three fields.
 /// </summary>
-public sealed record CalibrationReport(string DisplayName, string CapturedAt, IReadOnlyList<CalibrationReportPoint> Points)
+/// <param name="ScreenWidth">Width in pixels of the screen area the targets were placed on, the space the points'
+/// target and measured positions are in: the whole pen display, as calibration is set up. 0 when not recorded.</param>
+/// <param name="ScreenHeight">Its height; 0 when not recorded.</param>
+public sealed record CalibrationReport(string DisplayName, string CapturedAt, IReadOnlyList<CalibrationReportPoint> Points,
+    int ScreenWidth = 0, int ScreenHeight = 0)
 {
+    /// <summary>The size of the screen the calibration ran on, so its results can be drawn in that screen's shape.
+    /// Recorded since the field was added; for an older report, read from the "(W×H)" every report's display name
+    /// has always ended with. Null when neither says.</summary>
+    public (int Width, int Height)? ScreenSize
+    {
+        get
+        {
+            if (ScreenWidth > 0 && ScreenHeight > 0) return (ScreenWidth, ScreenHeight);
+            var m = System.Text.RegularExpressions.Regex.Match(DisplayName, @"\((\d+)\s*[×x]\s*(\d+)\)\s*$");
+            return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var w)
+                             && int.TryParse(m.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var h)
+                             && w > 0 && h > 0
+                ? (w, h) : null;
+        }
+    }
+
     public string Serialize()
     {
         string pts = string.Join(";", Points.Select(p => string.Join(",",
             new[] { p.TargetX, p.TargetY, p.RawX, p.RawY, p.MeasuredX, p.MeasuredY, p.TiltX, p.TiltY }
                 .Select(f => f.ToString(CultureInfo.InvariantCulture))
                 .Append(p.Samples.ToString(CultureInfo.InvariantCulture)))));
-        return string.Join("|", Strip(DisplayName), Strip(CapturedAt), pts);
+        var fields = new List<string> { Strip(DisplayName), Strip(CapturedAt), pts };
+        if (ScreenWidth > 0 && ScreenHeight > 0)
+            fields.Add(string.Create(CultureInfo.InvariantCulture, $"{ScreenWidth}x{ScreenHeight}"));
+        return string.Join("|", fields);
     }
 
     public static CalibrationReport? TryParse(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
         var parts = s.Split('|');
-        if (parts.Length != 3) return null;
+        if (parts.Length is not (3 or 4)) return null;
+        int screenW = 0, screenH = 0;
+        if (parts.Length == 4)
+        {
+            var size = parts[3].Split('x');
+            if (size.Length != 2 || !I(size[0], out screenW) || !I(size[1], out screenH)) return null;
+        }
 
         var points = new List<CalibrationReportPoint>();
         if (parts[2].Length > 0)
@@ -130,7 +161,7 @@ public sealed record CalibrationReport(string DisplayName, string CapturedAt, IR
                 else return null;
             }
         }
-        return new CalibrationReport(parts[0], parts[1], points);
+        return new CalibrationReport(parts[0], parts[1], points, screenW, screenH);
     }
 
     /// <summary>Average pen tilt across the taps that reported it (#481): altitude (° above the surface,
