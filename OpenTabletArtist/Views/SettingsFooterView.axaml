@@ -4,16 +4,20 @@
              xmlns:c="using:OpenTabletArtist.Controls">
 
     <UserControl.Styles>
-        <!-- Save says so when there is something to save: an alert icon after the text, and the tooltip and
-             accessible name say it in words, so the signal is not only a picture. The class is toggled from
-             HasUnsavedChanges on the button below. The tooltip lives here, not on the button, because a
-             value set directly on the button would beat these style setters. -->
-        <Style Selector="Button.save">
+        <!-- Save says so when there is something to save: it fills with the accent and its icon turns white,
+             and the tooltip and accessible name say it in words, so the signal is not only a picture. With
+             nothing to save it is as quiet as its neighbours. The fill is solid because the icon buttons'
+             hover is already a light accent tint, which an unsaved Save must not look like. The class is
+             toggled from HasUnsavedChanges on the button below. The tooltip and name live here, not on the
+             button, because a value set directly on the button would beat these style setters. -->
+        <Style Selector="c|IconButton.save">
             <Setter Property="ToolTip.Tip"
                     Value="Save settings so they survive an OTD daemon restart (Ctrl+S)." />
+            <Setter Property="AutomationProperties.Name" Value="Save" />
         </Style>
-        <Style Selector="Button.save.unsaved">
-            <Setter Property="c:ButtonIcon.Data" Value="{StaticResource IconAlertCircle}" />
+        <Style Selector="c|IconButton.save.unsaved">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
             <Setter Property="ToolTip.Tip"
                     Value="You have unsaved changes. Save settings so they survive an OTD daemon restart (Ctrl+S)." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
@@ -55,8 +59,10 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Three buttons, ranked rather than equal. Save is wanted almost every time and reads
-                 first (affirmative first/left, #502); Revert and Reload are occasional and recede.
+            <!-- Three icon buttons, so they sit quietly at the edge of every page rather than as three
+                 words competing for attention; each says what it does in its tooltip and accessible name.
+                 Save reads first (affirmative first/left, #502) and is the only one that ever asks to be
+                 noticed, when there is something to save. Revert and Reload are occasional.
 
                  Reload reads the OTD daemon's current live settings again, for every tablet, asking first
                  when there are edits it would discard. It used to be a refresh icon beside the tablet
@@ -72,22 +78,23 @@
                  chevron with it, and so does letting its command report it cannot execute; disabling
                  only the primary template part leaves the keyboard and automation paths still firing
                  Save, which Codex reproduced and I confirmed. Independent buttons have none of that. -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
                         IsVisible="{Binding !SettingsSession.SettingsPaused}"
                         IsEnabled="{Binding !SettingsSession.SettingsBusy}">
-                <Button Content="Save" Command="{Binding SaveSettingsCommand}"
-                        Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
-                        Theme="{StaticResource AccentButton}" Padding="22,5"
-                        IsEnabled="{Binding SettingsSession.CanEditSettings}" />
-                <Button Content="Revert to saved" Command="{Binding RevertSettingsCommand}"
-                        Theme="{StaticResource GhostButton}" Padding="16,5"
-                        IsEnabled="{Binding SettingsSession.CanEditSettings}"
-                        ToolTip.Tip="Replace live settings with the OTD daemon’s saved file, discarding unsaved changes." />
-                <Button Content="Reload" Command="{Binding ReloadSettingsCommand}"
-                        Theme="{StaticResource GhostButton}" Padding="16,5"
-                        IsEnabled="{Binding SettingsSession.CanEditSettings}"
-                        ToolTip.Tip="Read the OTD daemon’s current live settings again. Nothing is saved or restored."
-                        AutomationProperties.Name="Reload settings from the OTD daemon" />
+                <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}" IconSize="18"
+                              Command="{Binding SaveSettingsCommand}"
+                              Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
+                              IsEnabled="{Binding SettingsSession.CanEditSettings}" />
+                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}" IconSize="18"
+                              Command="{Binding RevertSettingsCommand}"
+                              IsEnabled="{Binding SettingsSession.CanEditSettings}"
+                              ToolTip.Tip="Revert to saved: replace live settings with the OTD daemon’s saved file, discarding unsaved changes."
+                              AutomationProperties.Name="Revert to saved" />
+                <c:IconButton x:Name="ReloadButton" Icon="{StaticResource IconRefresh}" IconSize="18"
+                              Command="{Binding ReloadSettingsCommand}"
+                              IsEnabled="{Binding SettingsSession.CanEditSettings}"
+                              ToolTip.Tip="Reload: read the OTD daemon’s current live settings again. Nothing is saved or restored."
+                              AutomationProperties.Name="Reload" />
             </StackPanel>
         </Grid>
     </Border>

@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OpenTabletArtist.Views;
@@ -122,66 +123,91 @@ public class SettingsFooterTests
     private static Button DismissOf(Window window) =>
         window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DismissNotices");
 
-    private static Button Named(Button[] buttons, string content) =>
-        buttons.Single(b => (b.Content as string) == content);
+    /// <summary>What a footer button is called: its accessible name, without the ", unsaved changes" Save adds.
+    /// The buttons are icons, so the name is the only label they carry.</summary>
+    private static string Label(Button b) =>
+        (Avalonia.Automation.AutomationProperties.GetName(b) ?? "").Split(',')[0];
 
-    // ── the unsaved-changes signal on Save ───────────────────────────────────────────────────────
+    private static Button Named(Button[] buttons, string label) => buttons.Single(b => Label(b) == label);
 
-    private static PathIcon? IconOf(Button b) => b.GetVisualDescendants().OfType<PathIcon>().SingleOrDefault();
-    private static TextBlock TextOf(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single();
+    // ── icons, and the unsaved-changes signal on Save ────────────────────────────────────────────
 
     private static void Settle() => Dispatcher.UIThread.RunJobs();
 
+    private static object? Resource(string key) => Application.Current!.FindResource(key);
+
+    private static Color BrushColor(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+
+    private static Color ResourceColor(Control c, string key)
+    {
+        Assert.True(c.TryFindResource(key, c.ActualThemeVariant, out var found));
+        return Assert.IsAssignableFrom<ISolidColorBrush>(found).Color;
+    }
+
     /// <summary>
-    /// With something to save, Save carries an alert icon after its text.
+    /// The three are icons, not words: a floppy disk, the undo arrow and the refresh arrow. Each still
+    /// says what it does in its tooltip and accessible name.
     /// </summary>
-    /// <remarks>
-    /// The text is still "Save" (the theme upper-cases it): the content stays a string so tests and
-    /// automation keep finding the button by it, and the icon is a style, not new content.
-    /// </remarks>
     [AvaloniaFact]
-    public void WithUnsavedChanges_SaveShowsAnAlertIconAfterItsText()
+    public void TheActionsAreIcons_EachNamedInItsTooltipAndAccessibleName()
+    {
+        var (window, _, buttons) = Footer(canEdit: true);
+
+        Assert.All(buttons, b => Assert.IsType<OpenTabletArtist.Controls.IconButton>(b));
+        Assert.All(buttons, b => Assert.Empty(b.GetVisualDescendants().OfType<TextBlock>()));
+        Assert.Equal(new[] { "IconContentSave", "IconUndo", "IconRefresh" }.Select(Resource),
+            buttons.Select(b => (object?)((OpenTabletArtist.Controls.IconButton)b).Icon));
+        Assert.All(buttons, b => Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(b) as string)));
+        Assert.Contains("Revert to saved", (string)ToolTip.GetTip(Named(buttons, "Revert to saved"))!);
+        Assert.Contains("Reload", (string)ToolTip.GetTip(Named(buttons, "Reload"))!);
+        window.Close();
+    }
+
+    /// <summary>
+    /// With something to save, Save fills with the accent and its icon turns white. Solid, because the
+    /// icon buttons' hover is a light tint, and an unsaved Save must not look merely hovered.
+    /// </summary>
+    [AvaloniaFact]
+    public void WithUnsavedChanges_SaveFillsWithTheAccent()
     {
         var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
         var save = Named(buttons, "Save");
 
-        var icon = Assert.IsType<PathIcon>(IconOf(save));
-        Assert.True(icon.IsVisible);
-        Assert.Same(Application.Current!.FindResource("IconAlertCircle"), icon.Data);
-        Assert.Equal("SAVE", TextOf(save).Text);                     // "SAVE (!)": the text, then the icon
-        Assert.True(icon.Bounds.X > TextOf(save).Bounds.X);
+        Assert.Equal(ResourceColor(save, "AccentBrush"), BrushColor(save.Background));
+        Assert.Equal(ResourceColor(save, "TextInverseBrush"), BrushColor(save.Foreground));
         window.Close();
     }
 
+    /// <summary>With nothing to save, Save is as quiet as Revert and Reload.</summary>
     [AvaloniaFact]
-    public void WithNothingToSave_SaveHasNoIcon_AndTakesNoRoomForOne()
+    public void WithNothingToSave_SaveLooksLikeItsNeighbours()
     {
-        var (w1, _, saved) = Footer(canEdit: true, unsaved: false);
-        var (w2, _, unsaved) = Footer(canEdit: true, unsaved: true);
-        var plain = Named(saved, "Save");
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: false);
+        var save = Named(buttons, "Save");
+        var revert = Named(buttons, "Revert to saved");
 
-        Assert.False(IconOf(plain)!.IsVisible);
-        Assert.Equal("SAVE", TextOf(plain).Text);
-        Assert.True(Named(unsaved, "Save").Bounds.Width > plain.Bounds.Width);   // the icon takes room only when shown
-        w1.Close(); w2.Close();
+        Assert.Equal(BrushColor(revert.Foreground), BrushColor(save.Foreground));
+        Assert.Equal(BrushColor(revert.Background), BrushColor(save.Background));
+        window.Close();
     }
 
     /// <summary>
-    /// The icon follows the state while the footer is on screen, not only when it is built.
+    /// The fill follows the state while the footer is on screen, not only when it is built.
     /// </summary>
     [AvaloniaFact]
-    public void TheIconAppearsAndGoesAsChangesAreMadeAndSaved()
+    public void TheFillAppearsAndGoesAsChangesAreMadeAndSaved()
     {
         var (window, state, buttons) = Footer(canEdit: true, unsaved: false);
         var save = Named(buttons, "Save");
+        var accent = ResourceColor(save, "AccentBrush");
 
-        Assert.False(IconOf(save)!.IsVisible);
+        Assert.NotEqual(accent, BrushColor(save.Background));
         state.SettingsSession.HasUnsavedChanges = true;
         Settle();
-        Assert.True(IconOf(save)!.IsVisible);
+        Assert.Equal(accent, BrushColor(save.Background));
         state.SettingsSession.HasUnsavedChanges = false;
         Settle();
-        Assert.False(IconOf(save)!.IsVisible);
+        Assert.NotEqual(accent, BrushColor(save.Background));
         window.Close();
     }
 
@@ -195,7 +221,7 @@ public class SettingsFooterTests
         var save = Named(buttons, "Save");
 
         Assert.Equal("Save settings so they survive an OTD daemon restart (Ctrl+S).", ToolTip.GetTip(save));
-        Assert.True(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(save)));
+        Assert.Equal("Save", Avalonia.Automation.AutomationProperties.GetName(save));
 
         state.SettingsSession.HasUnsavedChanges = true;
         Settle();
@@ -206,6 +232,7 @@ public class SettingsFooterTests
         state.SettingsSession.HasUnsavedChanges = false;      // and it goes back
         Settle();
         Assert.Equal("Save settings so they survive an OTD daemon restart (Ctrl+S).", ToolTip.GetTip(save));
+        Assert.Equal("Save", Avalonia.Automation.AutomationProperties.GetName(save));
         w1.Close();
     }
 
@@ -213,7 +240,9 @@ public class SettingsFooterTests
     public void OnlySaveCarriesTheSignal()
     {
         var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
-        Assert.Empty(Named(buttons, "Revert to saved").GetVisualDescendants().OfType<PathIcon>());
+        var accent = ResourceColor(buttons[0], "AccentBrush");
+        Assert.NotEqual(accent, BrushColor(Named(buttons, "Revert to saved").Background));
+        Assert.NotEqual(accent, BrushColor(Named(buttons, "Reload").Background));
         window.Close();
     }
 
@@ -228,7 +257,7 @@ public class SettingsFooterTests
     {
         var (_, _, buttons) = Footer(canEdit: true);
 
-        Assert.Equal(["Save", "Revert to saved", "Reload"], buttons.Select(b => b.Content as string));
+        Assert.Equal(["Save", "Revert to saved", "Reload"], buttons.Select(Label));
     }
 
     /// <summary>Reload runs the app's reload, the one that reads every tablet's settings from the daemon.</summary>
@@ -360,10 +389,10 @@ public class SettingsFooterTests
 
         foreach (var button in buttons)
         {
-            Assert.True(button.Bounds.Width > 0, $"'{button.Content}' was squeezed to nothing");
+            Assert.True(button.Bounds.Width > 0, $"'{Label(button)}' was squeezed to nothing");
             var right = button.TranslatePoint(new Point(button.Bounds.Width, 0), window);
             Assert.True(right is { } p && p.X <= window.Width,
-                $"'{button.Content}' runs past the window edge at 800px");
+                $"'{Label(button)}' runs past the window edge at 800px");
         }
     }
 
