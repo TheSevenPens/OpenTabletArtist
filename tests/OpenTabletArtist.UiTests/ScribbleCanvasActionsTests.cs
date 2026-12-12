@@ -109,4 +109,53 @@ public class ScribbleCanvasActionsTests
             $"the line ({row.DesiredSize.Width}) fits in the canvas's width ({canvas.Bounds.Width})");
         window.Close();
     }
+
+    /// <summary>The debug "Reports" counters, when switched on, are the line under the readouts; off, they take
+    /// no room.</summary>
+    [AvaloniaFact]
+    public void TheCounters_AreTheLineUnderTheReadouts_WhenSwitchedOn()
+    {
+        var (window, view, vm) = Show();
+        var readouts = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("Readouts"));
+        var counters = view.FindControl<StackPanel>("Counters")!;
+
+        vm.CountersEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(counters.IsVisible);
+
+        vm.CountersEnabled = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(counters.IsEffectivelyVisible);
+        var readoutsBottom = readouts.TranslatePoint(new Point(0, readouts.Bounds.Height), view)!.Value.Y;
+        var countersAt = counters.TranslatePoint(default, view)!.Value;
+        Assert.InRange(countersAt.Y - readoutsBottom, 0, 8);
+        Assert.Equal(readouts.TranslatePoint(default, view)!.Value.X, countersAt.X, 0.5);
+        window.Close();
+    }
+
+    /// <summary>Record, then Mark positions, share the icons' row above the canvas, starting at its left edge.
+    /// </summary>
+    [AvaloniaFact]
+    public void RecordThenMarkPositions_StartTheIconRow_AtTheCanvasLeftEdge()
+    {
+        var (window, view, _) = Show();
+        var canvas = view.GetVisualDescendants().OfType<OpenTabletArtist.Controls.Canvas>().Single();
+        var canvasAt = canvas.TranslatePoint(default, view)!.Value;
+        var record = view.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Record");
+        var marks = view.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Content as string == "Mark positions");
+        var copy = view.GetVisualDescendants().OfType<IconButton>()
+            .Single(b => AutomationProperties.GetName(b) == "Copy drawing");
+
+        var recordAt = record.TranslatePoint(default, view)!.Value;
+        var marksAt = marks.TranslatePoint(default, view)!.Value;
+        Assert.Equal(canvasAt.X, recordAt.X, 0.5);
+        Assert.True(marksAt.X > recordAt.X + record.Bounds.Width, "Mark positions comes after Record");
+
+        // One row: every control's vertical middle lines up, and the row ends above the canvas.
+        double Middle(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), view)!.Value.Y;
+        Assert.Equal(Middle(copy), Middle(record), 1.5);
+        Assert.Equal(Middle(copy), Middle(marks), 1.5);
+        Assert.True(recordAt.Y + record.Bounds.Height <= canvasAt.Y, "the row is above the canvas");
+        window.Close();
+    }
 }
