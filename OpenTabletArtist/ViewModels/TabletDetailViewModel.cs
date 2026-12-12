@@ -404,6 +404,26 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // Average pen tilt across the taps (#481) — surfaced so the natural drawing angle is visible.
     [ObservableProperty] private bool _hasCalibrationTilt;
     [ObservableProperty] private string _calibrationTiltText = "";
+
+    /// <summary>How much the calibration drawing magnifies each offset so it can be seen at all.</summary>
+    public const double CalibrationOffsetExaggeration = 8;
+
+    /// <summary>Draw the offsets at their real size instead of magnified, to see how small they really are.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
+    [NotifyPropertyChangedFor(nameof(CalibrationOffsetCaption))]
+    private bool _showCalibrationActualSize;
+
+    /// <summary>Draw each tap's pen tilt as an arrow on the calibration drawing.</summary>
+    [ObservableProperty] private bool _showCalibrationTilt;
+
+    public double CalibrationOffsetScale => ShowCalibrationActualSize ? 1 : CalibrationOffsetExaggeration;
+
+    /// <summary>Says whether the offsets are magnified. Unsaid, a magnified offset reads as a far worse tablet
+    /// than you actually have.</summary>
+    public string CalibrationOffsetCaption => ShowCalibrationActualSize
+        ? "Offsets drawn at their real size, to scale with the screen."
+        : $"Offsets drawn {CalibrationOffsetExaggeration:0} times larger than they are, so you can see them. Tick Actual size to see how small they really are.";
     public ObservableCollection<CalibrationReportRow> CalibrationReportRows { get; } = new();
 
     private void RefreshCalibrationStatus()
