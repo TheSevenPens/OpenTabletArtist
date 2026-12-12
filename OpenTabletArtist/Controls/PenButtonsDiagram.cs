@@ -20,6 +20,8 @@ public sealed class PenButtonsDiagram : Control
         AvaloniaProperty.Register<PenButtonsDiagram, bool>(nameof(ShowConnectors));
     public static readonly StyledProperty<double> CardGapProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, double>(nameof(CardGap), PenDiagramGeometry.CardGap);
+    public static readonly StyledProperty<bool> PointAtEndsProperty =
+        AvaloniaProperty.Register<PenButtonsDiagram, bool>(nameof(PointAtEnds));
     public static readonly StyledProperty<IBrush?> FillBrushProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(FillBrush));
     public static readonly StyledProperty<IBrush?> StrokeBrushProperty =
@@ -33,13 +35,16 @@ public sealed class PenButtonsDiagram : Control
     public bool ShowConnectors { get => GetValue(ShowConnectorsProperty); set => SetValue(ShowConnectorsProperty, value); }
     /// <summary>The gap between the cards, so each line ends above its card's number.</summary>
     public double CardGap { get => GetValue(CardGapProperty); set => SetValue(CardGapProperty, value); }
+    /// <summary>Draw the lines from the tip and the eraser to two columns (the basics tab), not from the barrel
+    /// buttons. Set <see cref="ButtonCount"/> to 0 with it, so the picture is the pen alone.</summary>
+    public bool PointAtEnds { get => GetValue(PointAtEndsProperty); set => SetValue(PointAtEndsProperty, value); }
     public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
     public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
 
     static PenButtonsDiagram()
     {
-        AffectsRender<PenButtonsDiagram>(ButtonCountProperty, ShowConnectorsProperty, CardGapProperty,
+        AffectsRender<PenButtonsDiagram>(ButtonCountProperty, ShowConnectorsProperty, CardGapProperty, PointAtEndsProperty,
             FillBrushProperty, StrokeBrushProperty, AccentBrushProperty);
         AffectsMeasure<PenButtonsDiagram>(ShowConnectorsProperty);
     }
@@ -98,7 +103,10 @@ public sealed class PenButtonsDiagram : Control
     {
         if (StrokeBrush is null) return;
         var line = new Pen(StrokeBrush, 1.5, lineJoin: PenLineJoin.Round);
-        foreach (var connector in PenDiagramGeometry.Connectors(width, Math.Clamp(ButtonCount, 0, 3), CardGap))
+        var connectors = PointAtEnds
+            ? PenDiagramGeometry.EndConnectors(width, CardGap)
+            : PenDiagramGeometry.Connectors(width, Math.Clamp(ButtonCount, 0, 3), CardGap);
+        foreach (var connector in connectors)
         {
             var geometry = new StreamGeometry();
             using (var c = geometry.Open())

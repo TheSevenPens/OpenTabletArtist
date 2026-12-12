@@ -175,7 +175,7 @@ public class PenTabsTests
     }
 
     [AvaloniaFact]
-    public void Basics_LaysOutTipThenEraserThenMovement_AsThreeColumns()
+    public void Basics_PutsTipAndEraserSideBySide_ThenMovementAndPressingUnderneath()
     {
         var view = new PenDetailView { DataContext = Vm(WinInkAbsolute) };
         var window = new Window { Content = view, Width = 1000, Height = 700 };
@@ -191,8 +191,42 @@ public class PenTabsTests
         double eraser = Left(Heading(view, "eraser"));
 
         Assert.True(tip < eraser, "the eraser is the second column, right of the tip");
-        Assert.True(eraser < movement, "movement is the third column, right of the eraser");
         Assert.Equal(Top(view, Heading(view, "tip")), Top(view, Heading(view, "eraser")), 1);
+        Assert.Equal(tip, movement, 1);
+        Assert.True(Top(view, Heading(view, "movement")) > Top(view, Card(view, "PEN TIP")),
+            "movement is under the tip and eraser, not beside them");
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.True(Left(Heading(view, "pressing")) > movement, "pressing is beside movement");
+            Assert.Equal(Top(view, Heading(view, "movement")), Top(view, Heading(view, "pressing")), 1);
+        }
+        window.Close();
+    }
+
+    /// <summary>The pen picture of the buttons tab, with a line from each end of the pen to the column that sets
+    /// it: the nib's to the tip, the eraser's to the eraser. Each line ends above its column's heading.</summary>
+    [AvaloniaFact]
+    public void Basics_DrawsThePen_WithALineFromEachEndToItsColumn()
+    {
+        var view = new PenDetailView { DataContext = Vm(WinInkAbsolute) };
+        var window = new Window { Content = view, Width = 1000, Height = 700 };
+        window.Show();
+        window.Measure(new Size(1000, 700));
+        window.Arrange(new Rect(0, 0, 1000, 700));
+        Dispatcher.UIThread.RunJobs();
+
+        var diagram = Visible<PenButtonsDiagram>(view).Single();
+        Assert.True(diagram.PointAtEnds);
+        Assert.Equal(0, diagram.ButtonCount);
+        Assert.True(diagram.ShowConnectors, "at this width the columns sit side by side, so the lines are drawn");
+
+        var lines = PenDiagramGeometry.EndConnectors(diagram.Bounds.Width, diagram.CardGap);
+        double origin = diagram.TranslatePoint(new Avalonia.Point(0, 0), view)!.Value.X;
+        foreach (var (line, heading) in new[] { (lines[0], "tip"), (lines[1], "eraser") })
+        {
+            double headingLeft = Left(view, Heading(view, heading));
+            Assert.Equal(headingLeft + PenDiagramGeometry.EndHeadingInset, origin + line.Points[^1].X, 1);
+        }
         window.Close();
     }
 

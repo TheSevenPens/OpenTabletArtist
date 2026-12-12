@@ -1,0 +1,32 @@
+<UserControl x:Class="OpenTabletArtist.Views.PenEndsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:OpenTabletArtist.Controls"
+             xmlns:views="using:OpenTabletArtist.Views">
+
+    <!-- The basics tab's tip and eraser, drawn the way the buttons tab draws the barrel buttons: the same pen lying
+         flat across the top, and a line from each end of it to the column that sets that end. The nib's line goes
+         to the tip, on the left; the eraser's to the eraser, on the right. DataContext is a TabletDetailViewModel.
+
+         The two columns are equal halves of the row (PenButtonCardsPanel, the buttons tab's own panel). When the
+         window is too narrow for them to sit side by side they stack and the lines go, by the same rule as the
+         buttons tab (PenDiagramGeometry.Columns). -->
+    <StackPanel>
+        <ctrl:PenButtonsDiagram x:Name="Diagram" HorizontalAlignment="Stretch"
+                                ButtonCount="0" PointAtEnds="True"
+                                FillBrush="{DynamicResource PenDiagramFillBrush}"
+                                StrokeBrush="{DynamicResource PenDiagramStrokeBrush}"
+                                AccentBrush="{DynamicResource AccentBrush}" />
+
+        <ctrl:PenButtonCardsPanel x:Name="Columns">
+            <StackPanel>
+                <TextBlock Text="tip" Classes="Display section" />
+                <views:PenSwitchCard DataContext="{Binding PenTipRow}" Margin="0,12,0,0" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="eraser" Classes="Display section" />
+                <views:PenSwitchCard DataContext="{Binding PenEraserRow}" Margin="0,12,0,0" />
+            </StackPanel>
+        </ctrl:PenButtonCardsPanel>
+    </StackPanel>
+</UserControl>

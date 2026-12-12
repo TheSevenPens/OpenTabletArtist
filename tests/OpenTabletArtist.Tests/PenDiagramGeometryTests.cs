@@ -148,6 +148,49 @@ public class PenDiagramGeometryTests
         return false;
     }
 
+    // ── The basics tab: lines from the tip and the eraser ───────────
+
+    [Theory]
+    [InlineData(696)]       // the narrowest the two columns sit side by side
+    [InlineData(1000)]
+    [InlineData(1600)]
+    public void TheEndLines_StartAtThePensEnds_AndFinishAboveEachColumnsHeading(double width)
+    {
+        var lines = EndConnectors(width);
+        double column = (width - CardGap) / 2;
+
+        Assert.Equal(TipPoint, lines[0].Points[0]);
+        Assert.Equal(EraserPoint, lines[1].Points[0]);
+        Assert.Equal(new Point2(EndHeadingInset, ConnectorEndY), lines[0].Points[^1]);
+        Assert.Equal(new Point2(column + CardGap + EndHeadingInset, ConnectorEndY), lines[1].Points[^1]);
+    }
+
+    [Theory]
+    [InlineData(696)]
+    [InlineData(1000)]
+    [InlineData(1600)]
+    public void TheEndLines_NeverMeet(double width)
+    {
+        var lines = EndConnectors(width);
+        for (int i = 1; i < lines[0].Points.Count; i++)
+            for (int j = 1; j < lines[1].Points.Count; j++)
+                Assert.False(SegmentsMeet(lines[0].Points[i - 1], lines[0].Points[i], lines[1].Points[j - 1], lines[1].Points[j]));
+    }
+
+    /// <summary>Every run is level or upright, and the first leaves the pen going down, so no line doubles back
+    /// through the pen.</summary>
+    [Fact]
+    public void TheEndLines_DropFromThePen_AndOnlyTurnAtRightAngles()
+    {
+        foreach (var line in EndConnectors(1000))
+        {
+            Assert.Equal(line.Points[0].X, line.Points[1].X);
+            Assert.True(line.Points[1].Y > line.Points[0].Y);
+            for (int i = 1; i < line.Points.Count; i++)
+                Assert.True(line.Points[i].X == line.Points[i - 1].X || line.Points[i].Y == line.Points[i - 1].Y);
+        }
+    }
+
     // Only axis-aligned segments occur here, so overlap of the two boxes is exact.
     private static bool SegmentsMeet(Point2 p1, Point2 p2, Point2 q1, Point2 q2) =>
         Math.Min(p1.X, p2.X) <= Math.Max(q1.X, q2.X) && Math.Max(p1.X, p2.X) >= Math.Min(q1.X, q2.X) &&

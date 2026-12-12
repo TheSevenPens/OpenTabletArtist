@@ -49,73 +49,62 @@
             </Grid>
         </Border>
 
-        <!-- BASICS — how the pen moves and presses, and the tip and eraser. Three columns:
-               1  the tip, Default action or Disabled
-               2  the eraser, Default action or Disabled
-               3  how the pen moves, then how it presses
+        <!-- BASICS — the tip and the eraser, then how the pen moves and presses.
 
-             Column 3 is the star one: the smoothing slider needs a definite width to render its track,
-             since a size-to-content Slider collapses it to nothing. -->
+             The top half is the pen picture of the buttons tab, with a line from the nib to the tip's column and
+             from the eraser to the eraser's (PenEndsView). Movement and pressing sit underneath in two columns of
+             their own; they are about the whole pen, not one end of it, so no line points at them.
+
+             The movement column has a fixed width: the smoothing slider needs a definite width to render its
+             track, since a size-to-content Slider collapses it to nothing. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #MovementTab.IsChecked}">
-            <WrapPanel ItemSpacing="32" LineSpacing="20" Margin="0,12,0,0">
+            <StackPanel Margin="0,12,0,0" Spacing="32">
 
-                <!-- 1 — the tip: Default action or Disabled. -->
-                <StackPanel Width="240" Spacing="20" VerticalAlignment="Top">
-                    <StackPanel>
-                        <TextBlock Text="tip" Classes="Display section" />
-                        <views:PenSwitchCard DataContext="{Binding PenTipRow}" Margin="0,12,0,0" />
+                <views:PenEndsView />
+
+                <!-- Drag bindings hidden for now (#492); the binding + apply wiring stays. -->
+                <ctrl:ToggleSetting Label="Drag bindings" IsVisible="False"
+                                    Description="Pen button bindings only work while the pen is touching the tablet (drag-only), not while hovering."
+                                    IsChecked="{Binding DragBindingsEnabled}" />
+
+                <WrapPanel ItemSpacing="32" LineSpacing="20">
+
+                    <!-- Movement: the choice, then position smoothing. -->
+                    <StackPanel Width="320" VerticalAlignment="Top">
+                        <TextBlock Text="movement" Classes="Display section" />
+
+                        <!-- A dropdown, not radios: each option carries a MUTED explanation under its title in the
+                             open list; the closed box shows just the name.
+                             SelectedMovement derives from the profile and its setter forwards a real pick to
+                             SelectMovementCommand (a no-op when the mode is already there). The item template
+                             is shared with the pressing dropdown below. -->
+                        <ComboBox Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding MovementOptions}"
+                                  SelectedItem="{Binding SelectedMovement, Mode=TwoWay}"
+                                  ItemTemplate="{StaticResource ChoiceOptionTemplate}"
+                                  SelectionBoxItemTemplate="{StaticResource ChoiceOptionNameTemplate}" />
+
+                        <!-- Position smoothing (EMA), moved here from the Pressure tab: it steadies the pen's
+                             on-screen position, so it belongs with movement. Capped at 0.25 (#487): heavier is
+                             too laggy to be useful. Sits directly under the movement choice.
+                             One top margin, not two: this used to be a single-child StackPanel carrying
+                             Margin="0,28,0,0" around a slider carrying another "0,8,0,0", which opened a 36px
+                             gap under the radios that nothing else in the column came close to. The wrapper
+                             did nothing else — a LabeledSlider stretches to the column width on its own. -->
+                        <ctrl:LabeledSlider Label="Position smoothing" LabelWidth="130" Margin="0,20,0,0"
+                                            Minimum="0" Maximum="{Binding PositionSmoothingMax}"
+                                            Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
+                                            Value="{Binding PositionSmoothing}"
+                                            DefaultValue="{Binding PositionSmoothingDefault}"
+                                            ValueTextOverride="{Binding PositionSmoothingText}"
+                                            Monospace="True" ValueWidth="44"
+                                            ToolTip.Tip="EMA smoothing of the pen position — steadies wobbly lines, at a little lag." />
                     </StackPanel>
-                </StackPanel>
 
-                <!-- 2 — the eraser. -->
-                <StackPanel Width="240" Spacing="20" VerticalAlignment="Top">
-                    <StackPanel>
-                        <TextBlock Text="eraser" Classes="Display section" />
-                        <views:PenSwitchCard DataContext="{Binding PenEraserRow}" Margin="0,12,0,0" />
-                    </StackPanel>
-
-                    <!-- Drag bindings hidden for now (#492); the binding + apply wiring stays. -->
-                    <ctrl:ToggleSetting Label="Drag bindings" IsVisible="False"
-                                        Description="Pen button bindings only work while the pen is touching the tablet (drag-only), not while hovering."
-                                        IsChecked="{Binding DragBindingsEnabled}" />
-                </StackPanel>
-
-                <!-- 3 — movement (the choice, then position smoothing), then pressing. -->
-                <StackPanel Width="320" VerticalAlignment="Top">
-                    <TextBlock Text="movement" Classes="Display section" />
-
-                    <!-- A dropdown, not radios: each option carries a MUTED explanation under its title in the
-                         open list; the closed box shows just the name.
-                         SelectedMovement derives from the profile and its setter forwards a real pick to
-                         SelectMovementCommand (a no-op when the mode is already there). The item template
-                         is shared with the pressing dropdown below. -->
-                    <ComboBox Margin="0,12,0,0" HorizontalAlignment="Stretch"
-                              ItemsSource="{Binding MovementOptions}"
-                              SelectedItem="{Binding SelectedMovement, Mode=TwoWay}"
-                              ItemTemplate="{StaticResource ChoiceOptionTemplate}"
-                              SelectionBoxItemTemplate="{StaticResource ChoiceOptionNameTemplate}" />
-
-                    <!-- Position smoothing (EMA), moved here from the Pressure tab: it steadies the pen's
-                         on-screen position, so it belongs with movement. Capped at 0.25 (#487): heavier is
-                         too laggy to be useful. Sits directly under the movement choice.
-                         One top margin, not two: this used to be a single-child StackPanel carrying
-                         Margin="0,28,0,0" around a slider carrying another "0,8,0,0", which opened a 36px
-                         gap under the radios that nothing else in the column came close to. The wrapper
-                         did nothing else — a LabeledSlider stretches to the column width on its own. -->
-                    <ctrl:LabeledSlider Label="Position smoothing" LabelWidth="130" Margin="0,20,0,0"
-                                        Minimum="0" Maximum="{Binding PositionSmoothingMax}"
-                                        Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
-                                        Value="{Binding PositionSmoothing}"
-                                        DefaultValue="{Binding PositionSmoothingDefault}"
-                                        ValueTextOverride="{Binding PositionSmoothingText}"
-                                        Monospace="True" ValueWidth="44"
-                                        ToolTip.Tip="EMA smoothing of the pen position — steadies wobbly lines, at a little lag." />
-
-                    <StackPanel IsVisible="{Binding CanDisableWindowsInk}">
-                        <!-- The heading style carries only a bottom margin; the gap above is the slider's to the
-                             movement choice, 20, so the same here. -->
-                        <TextBlock Text="pressing" Classes="Display section" Margin="0,20,0,6" />
+                    <!-- Pressing, on Windows only. -->
+                    <StackPanel Width="320" VerticalAlignment="Top" IsVisible="{Binding CanDisableWindowsInk}">
+                        <TextBlock Text="pressing" Classes="Display section" />
                         <ComboBox Margin="0,12,0,0" HorizontalAlignment="Stretch"
                                   IsEnabled="{Binding CanChoosePressMode}"
                                   ItemsSource="{Binding PressModeOptions}"
@@ -136,9 +125,9 @@
                                 HorizontalAlignment="Left"
                                 IsVisible="{Binding CanFixOutputMode}" />
                     </StackPanel>
-                </StackPanel>
 
-            </WrapPanel>
+                </WrapPanel>
+            </StackPanel>
         </ScrollViewer>
 
         <!-- TILT — whether apps receive the pen's tilt: Enabled or Disabled, as one bar (the same segments as the

@@ -81,6 +81,35 @@ public static class PenDiagramGeometry
         return (number - 1) * (column + gap) + CardBadgeInset;
     }
 
+    /// <summary>How far in from its column's left edge the line to the tip or the eraser ends: above the start of the
+    /// column's heading ("tip", "eraser"), which sits at the column's edge.</summary>
+    public const double EndHeadingInset = 12;
+
+    /// <summary>The ends of the pen, where the lines on the basics tab start: the nib's point and the far end of the
+    /// eraser cap, both on the centre line.</summary>
+    public static Point2 TipPoint => new(PenLeft, PenCenterY);
+    public static Point2 EraserPoint => new(PenLeft + PenLength, PenCenterY);
+
+    /// <summary>
+    /// The basics tab's two lines: from the nib down to the tip's column (the first) and from the end of the eraser
+    /// down to the eraser's column (the second), in a row of two equal columns. Each drops straight down from its
+    /// end, runs along at one level below the pen and drops again to just above its column's heading. The tip's run
+    /// stays at the far left and the eraser's at the right, so the two never meet.
+    /// </summary>
+    public static IReadOnlyList<Connector> EndConnectors(double width, double gap = CardGap)
+    {
+        double column = (width - gap) / 2;
+        Connector Line(int number, Point2 from, double toX) => new(number, Math.Abs(toX - from.X) <= SameColumn
+            ? new[] { from, new Point2(from.X, ConnectorEndY) }
+            : new[] { from, new Point2(from.X, LevelTop), new Point2(toX, LevelTop), new Point2(toX, ConnectorEndY) });
+
+        return new[]
+        {
+            Line(1, TipPoint, EndHeadingInset),
+            Line(2, EraserPoint, column + gap + EndHeadingInset),
+        };
+    }
+
     /// <summary>
     /// The lines from each button to its card. A line that heads right turns at a level that gets higher the further
     /// along the pen its button is; one that heads left turns at a level that gets lower. That ordering is what keeps
