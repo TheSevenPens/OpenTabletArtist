@@ -3,21 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:OpenTabletArtist.Controls">
 
-    <!-- PEN TEST (temporary): a thick bright-blue border while the pointer hovers over the filter box,
-         COPY or CLEAR, to see where Avalonia thinks the pen is. Padding shrinks by the same 2 px the
-         border grows, so hovering doesn't nudge the layout. -->
-    <UserControl.Styles>
-        <Style Selector="Button.hoverProbe:pointerover">
-            <Setter Property="BorderBrush" Value="#0A84FF" />
-            <Setter Property="BorderThickness" Value="3" />
-            <Setter Property="Padding" Value="10,4" />
-        </Style>
-        <Style Selector="TextBox.hoverProbe:pointerover /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="#0A84FF" />
-            <Setter Property="BorderThickness" Value="3" />
-        </Style>
-    </UserControl.Styles>
-
     <!-- DataContext is the LogViewModel, supplied by the typed-nav DataTemplate (#15). The page fills the
          viewport (the shell disables the outer scroll for the Console tab): the toolbar is pinned at the
          top and only the log list scrolls, so there's never a second, outer scrollbar. -->
@@ -34,7 +19,7 @@
                 </StackPanel>
                 <CheckBox Grid.Column="1" Content="Auto-scroll" IsChecked="{Binding AutoScroll}"
                           VerticalAlignment="Center" />
-                <TextBox Grid.Column="2" Classes="hoverProbe" Text="{Binding SearchText}" MinWidth="160"
+                <TextBox Grid.Column="2" Text="{Binding SearchText}" MinWidth="160"
                          PlaceholderText="Filter messages…"
                          ToolTip.Tip="Show only log lines whose message contains this text (case-insensitive)" />
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
@@ -45,7 +30,7 @@
                                Foreground="{DynamicResource TextMutedBrush}"
                                IsVisible="{Binding !IsConnected}" />
                 </StackPanel>
-                <Button Grid.Column="4" Classes="hoverProbe"
+                <Button Grid.Column="4"
                         Theme="{StaticResource GhostButton}" Padding="12,6"
                         IsEnabled="{Binding HasEntries}"
                         ToolTip.Tip="Copy the visible log to the clipboard">
@@ -62,7 +47,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button Grid.Column="5" Content="CLEAR" Classes="hoverProbe" Command="{Binding ClearCommand}"
+                <Button Grid.Column="5" Content="CLEAR" Command="{Binding ClearCommand}"
                         Theme="{StaticResource GhostButton}" Padding="12,6"
                         IsEnabled="{Binding HasEntries}" />
             </Grid>
