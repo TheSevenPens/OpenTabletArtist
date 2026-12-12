@@ -168,32 +168,32 @@ This component is not part of our codebase. It is the standard OTD daemon, runni
 
 **Why OTD needs a plugin on Windows:** OTD's core input on Windows uses `SendInput()` for basic cursor
 positioning, which cannot transmit pressure or tilt. Artists need both, so OTA sets every tablet up with one
-of two **pen output methods** (`OtdHealth/PenOutput.cs`, design: `docs/design/windows-pen-pointer.md`):
+of two **pen output methods** (`OtdHealth/PenOutput.cs`, design: `docs/design/per-tablet-pen-output.md`,
+which supersedes the PC-wide method in `docs/design/windows-pen-pointer.md`):
 
-| Method | Used when | Needs | Modes |
+| Method | Works on | Needs | Modes |
 | --- | --- | --- | --- |
-| **Windows Pen Pointer** | Windows exports `CreateSyntheticPointerDevice2` (recent Windows 11) | The Windows Pen Pointer plugin only. No driver, no admin, no reboot. | Absolute only. Relative falls back to OTD's native relative mode, with no pressure or tilt. |
-| **VMulti + Windows Ink** | Older Windows, or chosen by the user | The VMulti driver and the Windows Ink plugin | Absolute and relative |
+| **Windows Ink (VMulti)** — the default | Every Windows version | The VMulti driver and the Windows Ink plugin | Absolute and relative |
+| **Windows Pen Pointer** | Windows that exports `CreateSyntheticPointerDevice2` (recent Windows 11) | The Windows Pen Pointer plugin only. No driver, no admin, no reboot. | Absolute only |
 
-- **Choosing the method:**
-  - The user's choice is Automatic (the default), Windows Pen Pointer, or VMulti + Windows Ink, from
-    Advanced → Plugins. It is stored by `Services/PenOutputSettings` under the `PenOutputPreference` key.
-  - `PenOutputChoice.Resolve` turns that choice and the capability check into a method.
-  - Under Automatic, an unknown capability resolves to VMulti, so a failed check never strands a user
-    without pressure.
+- **The method is per tablet.** It is read from the tablet's output mode; there is no stored setting. The
+  tablet page's About tab has an output section to pick it. A tablet with no pen mode yet gets Windows Ink
+  (`PenOutput.DefaultBackend`), the proven method.
 - **Detecting support:**
   - `WindowsPointerCapabilityProbe` checks whether user32 exports the function. That is a feature test:
     the Windows build is read only for display.
   - `Services/PenOutputMethod` caches the result once per session, and health, auto-setup and the UI all
     read it, so they agree.
-- **Who acts on the method:**
-  - **Health** checks only the method in use (see `docs/design/317-remediation-model.md`).
-  - **`PenOutputAutoSetup`** installs that method's plugin and switches tablets that have no pen mode.
-    It never moves a tablet off Windows Ink by itself: health offers that as a recommendation.
-  - **Advanced → Plugins** shows the method and both plugin cards.
-  - **The tablet page** picks that method's modes.
-  - **Pen buttons** warn about bindings the method can't perform. Neither method can scroll. A mouse
-    click can interrupt a stroke under Windows Ink and does nothing under Windows Pen Pointer.
+- **Who acts on it:**
+  - **`PenOutputAutoSetup`** installs both plugins (Windows Pen Pointer only where this Windows can run it)
+    and puts tablets with no pen mode on Windows Ink once VMulti works. It never moves a tablet that is
+    already on a pen method.
+  - **Health** judges each tablet by its own method, checks both stacks, and always asks for VMulti
+    (see `docs/design/317-remediation-model.md`).
+  - **Advanced → Output** is read-only: whether each method is ready, why, the tablets on it, and both
+    plugin cards.
+  - **Pen buttons** warn about bindings the tablet's method can't perform. Neither method can scroll. A
+    mouse click can interrupt a stroke under Windows Ink and does nothing under Windows Pen Pointer.
 - **Release bundle:** both plugins are bundled for offline install (`BundledPlugins/WindowsPenPointer`,
   `BundledPlugins/WindowsInk`), from the Plugin-Repository revision pinned in `release.yml`.
 
@@ -201,7 +201,7 @@ of two **pen output methods** (`OtdHealth/PenOutput.cs`, design: `docs/design/wi
 
 **What it is:** A virtual HID miniport driver (originally by Djpnewton) that creates virtual input devices at the Windows kernel level. It injects HID reports directly into the input stack as if they came from real hardware.
 
-**When OTA needs it:** only for the VMulti + Windows Ink method, which is the fallback on Windows versions without Windows Pen Pointer support (see above). There it works alongside the Windows Ink plugin to create a virtual digitizer device that reports pressure and tilt through the Windows Ink API. On PCs that use Windows Pen Pointer, health recommends uninstalling it once no tablet still uses Windows Ink (`vmulti.notNeeded`).
+**When OTA needs it:** for the Windows Ink method, the default for every tablet (see above). It works alongside the Windows Ink plugin to create a virtual digitizer device that reports pressure and tilt through the Windows Ink API. Health asks for it on every Windows PC, even when every tablet uses Windows Pen Pointer, because it is the proven fallback (`vmulti.notInstalled`).
 
 **The VMulti + Windows Ink setup requires:**
 1. vmulti driver installed (enables the virtual HID device)

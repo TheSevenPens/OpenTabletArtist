@@ -13,7 +13,7 @@ It connects once, does not reconnect automatically, and disposing it closes only
 `tools/OtdHealthCheck` references the collector, with no OTA, Avalonia, MVVM, or rendering dependency.
 
 OTA captures detached profiles and display bounds on its UI thread, supplies its ownership, expected
-release, Ink opt-out, pen output preference (`HealthPolicy.PenOutputPreference`) and dynamics policy,
+release, Ink opt-out and dynamics policy,
 and awaits the same collector. Collection superseded by a
 refresh or disposal cannot update the UI. `HealthService.Analysis` retains the real report; developer
 overrides and app notices are layered afterward. App-native display enumeration remains a presentation

@@ -1,6 +1,12 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
 **Status:** Decided; all five phases implemented. Hardware verification outstanding (section 7).
+**Superseded in part (2026-12-11):** [per-tablet-pen-output.md](per-tablet-pen-output.md) replaces the
+PC-wide method. Both plugins are always installed, each tablet picks its own method on its About tab
+(default Windows Ink), Advanced › Output is read-only status, and VMulti is always recommended. The
+preference, `PenOutputChoice`, the picker and the health codes `vmulti.notNeeded`, `tablet.notPenPointer`
+and `tablet.legacyInk` described below no longer exist. The rest (the plugin, the capability probe,
+bundling, the evidence) still holds.
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal

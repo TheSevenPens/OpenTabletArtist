@@ -59,17 +59,15 @@ pen-behavior bundle, its per-setting review links. Ids ending `:<name>` are per-
 
 | Id | Severity | When it fires | Primary button → action | Secondary |
 | --- | --- | --- | --- | --- |
-| `winink.notInstalled` | Broken | Windows Ink plugin missing from the daemon plugin dir *(Windows, VMulti method)* | **Fix** → Advanced › Plugins (install) | — |
-| `winink.versionMismatch` | Misconfigured | Installed plugin doesn't declare support for the running driver *(Windows, VMulti method)* | **Fix** → Advanced › Plugins (update) | — |
-| `vmulti.notInstalled` | Broken | VMulti virtual-pen driver not installed *(Windows, VMulti method)* | **Fix** → Settings › Drivers (install) | — |
-| `windows.penPointerUnsupported` | Information | Automatic chose VMulti because this Windows can't run Windows Pen Pointer *(Windows)*; names the Windows version | *(no button)* | — |
-| `penpointer.notInstalled` | Broken | Windows Pen Pointer plugin missing *(Windows, Pen Pointer method)* | **Fix** → Advanced › Plugins (install) | — |
-| `penpointer.versionMismatch` | Misconfigured | Installed Pen Pointer plugin doesn't declare support for the running driver *(Windows, Pen Pointer method)* | **Fix** → Advanced › Plugins (update) | — |
-| `penpointer.failed` | Broken | The daemon log shows the plugin couldn't create its pen device *(Windows, Pen Pointer method)*; injection failures are ignored | **Use VMulti** → set the method to VMulti + Windows Ink and open Settings › Drivers | — |
-| `vmulti.notNeeded` | Recommendation | VMulti is installed but the method is Windows Pen Pointer and no detected tablet still uses Windows Ink *(Windows)* | **Review** → Settings › Drivers | — |
-| `tablet.notWinInk:<name>` | Misconfigured | *(VMulti method)* Detected tablet not on a Windows Ink output mode (and not deliberately opted out) | **Fix** → switch the tablet to Windows Ink | **Review** → Pen Behavior |
-| `tablet.notPenPointer:<name>` | Misconfigured | *(Pen Pointer method, plugin installed)* Detected tablet on no pen output mode (and not deliberately opted out) | **Fix** → switch the tablet to Windows Pen Pointer | **Review** → Pen Behavior |
-| `tablet.legacyInk:<name>` | Recommendation | *(Pen Pointer method, plugin installed)* Detected tablet still on Windows Ink; never switched silently | **Switch** → Windows Pen Pointer (warns that mouse-click and scroll bindings stop working) | **Review** → Pen Behavior |
+| `winink.notInstalled` | Broken if a detected tablet is on Windows Ink, else Recommendation | Windows Ink plugin missing from the daemon plugin dir *(Windows)* | **Fix** → Advanced › Plugins (install) | — |
+| `winink.versionMismatch` | Misconfigured if a tablet is on Windows Ink, else Recommendation | Installed plugin doesn't declare support for the running driver *(Windows)* | **Fix** → Advanced › Plugins (update) | — |
+| `vmulti.notInstalled` | Broken if a tablet is on Windows Ink, else Misconfigured | VMulti virtual-pen driver not installed *(Windows)*. Never optional: it is the proven fallback ([per-tablet-pen-output.md](per-tablet-pen-output.md)) | **Install** → Advanced › Drivers | — |
+| `windows.penPointerUnsupported` | Information | This Windows can't run Windows Pen Pointer *(Windows)*; names the Windows version | *(no button)* | — |
+| `penpointer.notInstalled` | Broken if a tablet is on Pen Pointer, else Recommendation | Windows Pen Pointer plugin missing *(Windows, Pen Pointer supported)* | **Fix** → Advanced › Output (install) | — |
+| `penpointer.versionMismatch` | Misconfigured if a tablet is on Pen Pointer, else Recommendation | Installed Pen Pointer plugin doesn't declare support for the running driver | **Fix** → Advanced › Output (update) | — |
+| `penpointer.failed` | Broken | The daemon log shows the plugin couldn't create its pen device, and a tablet is on Pen Pointer; injection failures are ignored | **Review** → Advanced › Output | — |
+| `tablet.noPenMode:<name>` | Misconfigured | Detected tablet on neither pen-output method (and not deliberately opted out) *(Windows)* | **Fix** → restore pen settings on Windows Ink | **Review** → tablet About › output |
+| `tablet.penPointerUnavailable:<name>` | Broken | Detected tablet on Windows Pen Pointer, which this Windows can't run | **Use Windows Ink** → move the tablet to Windows Ink | **Review** → tablet About › output |
 | `tablet.winInkOff:<name>` | Information | Detected tablet with "Don't use Windows Ink" on (deliberate, #549); suppressed when the pen-behavior bundle fires | **Review** → Pen Behavior | — |
 | `tablet.mappingOffScreen:<name>` | Misconfigured | Mapped area extends past every monitor (dead zones) | **Fix** → map active area to the primary display | **Review** → Display Mapping |
 | `tablet.mappingCustom:<name>` | Recommendation | Mapped on-screen but not to one whole monitor (sub-region / spanning) | **Fix** → map to the primary display | **Review** → Display Mapping |

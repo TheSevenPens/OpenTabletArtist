@@ -1,6 +1,6 @@
 # Per-tablet pen output
 
-Status: proposal, 2026-12-11. Supersedes decisions 1, 3 and 4 of
+Status: implemented, 2026-12-11 (steps 1–6 below). Supersedes decisions 1, 3 and 4 of
 [windows-pen-pointer.md](windows-pen-pointer.md). Windows only.
 
 ## The change in one paragraph
