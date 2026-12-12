@@ -23,7 +23,7 @@ public class ConfigErrorsLayoutTests
 {
     private static Grid[] Rows()
     {
-        var view = new DeveloperView();
+        var view = new DeveloperView { DataContext = new OpenTabletArtist.ViewModels.DeveloperViewModel() };
         var window = new Window { Content = view, Width = 1100, Height = 800 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -45,7 +45,7 @@ public class ConfigErrorsLayoutTests
         var buttons = rows.SelectMany(r => r.GetVisualDescendants().OfType<Button>())
             .Where(b => b is not ToggleButton).ToArray();
 
-        Assert.Equal(4, buttons.Length);
+        Assert.Equal(5, buttons.Length);
         Assert.All(buttons, b => Assert.Equal("Apply", b.Content));
         Assert.Single(buttons.Select(b => b.Bounds.Width).Distinct());
 
@@ -65,18 +65,38 @@ public class ConfigErrorsLayoutTests
         Assert.Equal(1, Grid.GetColumn(pause));
     }
 
-    /// <summary>Every row is text on the left and exactly one control on the right.</summary>
+    /// <summary>Every row is text on the left and exactly one action on the right, in its last column.</summary>
     [AvaloniaFact]
     public void EachRowHasOneControl_OnTheRight()
     {
         var rows = Rows();
 
-        Assert.Equal(5, rows.Length);
+        Assert.Equal(6, rows.Length);
         foreach (var row in rows)
         {
             var controls = row.Children.Where(c => c is Button or ToggleSwitch).ToArray();
             var control = Assert.Single(controls);
-            Assert.Equal(1, Grid.GetColumn(control));
+            Assert.Equal(row.ColumnDefinitions.Count - 1, Grid.GetColumn(control));
         }
+    }
+
+    /// <summary>The two made-up calibrations each choose 4, 9 or 25 points, as the Calibration tab does, just
+    /// before their Apply.</summary>
+    [AvaloniaFact]
+    public void TheCalibrationRows_ChooseHowManyPoints()
+    {
+        var rows = Rows();
+
+        var pickers = rows.SelectMany(r => r.Children.OfType<ComboBox>()).ToArray();
+        Assert.Equal(2, pickers.Length);
+        foreach (var picker in pickers)
+        {
+            Assert.Equal([4, 9, 25], picker.ItemsSource!.Cast<int>().ToArray());
+            Assert.Equal(4, picker.SelectedItem);
+            var row = (Grid)picker.Parent!;
+            var apply = row.Children.OfType<Button>().Single();
+            Assert.Equal(Grid.GetColumn(apply) - 1, Grid.GetColumn(picker));
+        }
+        Assert.Contains(pickers, p => Avalonia.Automation.AutomationProperties.GetName(p) == "Points for the perfect calibration");
     }
 }

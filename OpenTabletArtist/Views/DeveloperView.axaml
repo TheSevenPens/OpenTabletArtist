@@ -144,16 +144,48 @@
                                 HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="16,0,0,0" />
                     </Grid>
 
-                    <Grid ColumnDefinitions="*,Auto" Classes="configError">
+                    <!-- Not errors: calibrations made without a pen, to see the Calibration tab as it is after a
+                         real capture. Each saves over any calibration the tablet has; Clear calibration undoes it. -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" Classes="configError">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="Create a slightly-wrong calibration" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Text="Saves a calibration that is a little off." TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Apply" Command="{Binding CreateBadCalibrationCommand}"
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding CalibrationPointChoices}"
+                                  SelectedItem="{Binding BadCalibrationPoints}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                  AutomationProperties.Name="Points for the slightly-wrong calibration">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <TextBlock Text="{Binding StringFormat='{}{0} point'}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Apply" Command="{Binding CreateBadCalibrationCommand}"
                                 AutomationProperties.Name="Apply: create a slightly-wrong calibration"
                                 Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
-                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Create a perfect calibration" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Saves a calibration that changes nothing, as for a tablet that did not need one." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding CalibrationPointChoices}"
+                                  SelectedItem="{Binding PerfectCalibrationPoints}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                  AutomationProperties.Name="Points for the perfect calibration">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <TextBlock Text="{Binding StringFormat='{}{0} point'}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Apply" Command="{Binding CreatePerfectCalibrationCommand}"
+                                AutomationProperties.Name="Apply: create a perfect calibration"
+                                Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" />
                     </Grid>
 
                     <Grid ColumnDefinitions="*,Auto" Classes="configError">
