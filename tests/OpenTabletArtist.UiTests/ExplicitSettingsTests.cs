@@ -529,7 +529,9 @@ public class ExplicitSettingsTests
     /// </para>
     /// <para>
     /// What was cut is not gone: <c>SettingsPausedView</c> is on screen for both paused states and says
-    /// what caused the pause and what leaving it costs, with room to do it.
+    /// what caused the pause and what leaving it costs, with room to do it. While it is, this line says
+    /// nothing at all (<see cref="WhilePaused_TheFooterLineIsSilent"/>); the reload wording here is for a
+    /// state that outlives its pause.
     /// </para>
     /// </remarks>
     [AvaloniaTheory]
@@ -570,6 +572,32 @@ public class ExplicitSettingsTests
         app.SaveState = state;
 
         Assert.StartsWith(expectedStart, app.SettingsPauseCauseText);
+    }
+
+    /// <summary>
+    /// While paused, the footer line says nothing: the pause panel already fills the page with what happened
+    /// and the button to press, and "Reload settings to continue" under it was the same thing again.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(SettingsSaveState.ChangedElsewhere)]
+    [InlineData(SettingsSaveState.CouldNotCheck)]
+    [InlineData(SettingsSaveState.ApplyFailed)]
+    public async Task WhilePaused_TheFooterLineIsSilent(SettingsSaveState state)
+    {
+        var (app, _, _) = await Open();
+        using var lifetime = app;
+        DeveloperSettings.Instance.ForcePaused = true;
+        try
+        {
+            app.SaveState = state;
+
+            Assert.True(app.SettingsPaused);
+            Assert.Equal("", app.SaveStatusText);
+        }
+        finally
+        {
+            DeveloperSettings.Instance.ForcePaused = false;
+        }
     }
 
     /// <summary>
