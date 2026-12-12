@@ -39,6 +39,11 @@ public static class PenDiagramGeometry
     // goes through the pen.
     private const double LevelTop = 74, LevelStep = 14, SameColumn = 0.5;
 
+    /// <summary>How far the centre of a card's number circle is from the card's left edge: the card's padding (16,
+    /// PenButtonCard.axaml) plus half the 26-wide circle. The lines end above the circle, not the card's middle, so
+    /// each one points at the number it matches.</summary>
+    public const double CardBadgeInset = 16 + 26 / 2.0;
+
     /// <summary>The narrowest a card can be before its three choices no longer fit on one line.</summary>
     public const double MinCardWidth = 340;
     public const double CardGap = 16;
@@ -68,6 +73,14 @@ public static class PenDiagramGeometry
         return (number - 1) * (column + gap) + column / 2;
     }
 
+    /// <summary>The horizontal centre of the number circle on the card for button <paramref name="number"/>.</summary>
+    public static double CardBadgeX(double width, int buttonCount, int number, double gap = CardGap)
+    {
+        int slots = Slots(buttonCount);
+        double column = (width - (slots - 1) * gap) / slots;
+        return (number - 1) * (column + gap) + CardBadgeInset;
+    }
+
     /// <summary>
     /// The lines from each button to its card. A line that heads right turns at a level that gets higher the further
     /// along the pen its button is; one that heads left turns at a level that gets lower. That ordering is what keeps
@@ -76,7 +89,7 @@ public static class PenDiagramGeometry
     public static IReadOnlyList<Connector> Connectors(double width, int buttonCount, double gap = CardGap)
     {
         var heads = Enumerable.Range(1, buttonCount)
-            .Select(n => (Number: n, From: ButtonCenterX(n), To: CardCenterX(width, buttonCount, n, gap)))
+            .Select(n => (Number: n, From: ButtonCenterX(n), To: CardBadgeX(width, buttonCount, n, gap)))
             .ToList();
 
         var rightward = heads.Where(h => h.To - h.From > SameColumn).OrderByDescending(h => h.From).ToList();

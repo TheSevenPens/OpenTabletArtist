@@ -64,24 +64,28 @@ public class PenDiagramGeometryTests
     // ── The lines ──────────────────────────────────────────────────
 
     [Fact]
-    public void EachLine_StartsAtItsButton_AndEndsAtTheMiddleOfItsCard()
+    /// <summary>A line ends above its card's number circle, so it points at the number it matches. It used to end
+    /// above the card's middle, well to the right of the circle.</summary>
+    public void EachLine_StartsAtItsButton_AndEndsAboveItsCardsNumber()
     {
         double width = 1300;
         foreach (var line in Connectors(width, 3))
         {
             Assert.Equal(new Point2(ButtonCenterX(line.Number), ButtonBottomY), line.Points[0]);
-            Assert.Equal(new Point2(CardCenterX(width, 3, line.Number), ConnectorEndY), line.Points[^1]);
+            Assert.Equal(new Point2(CardBadgeX(width, 3, line.Number), ConnectorEndY), line.Points[^1]);
+            Assert.Equal(CardCenterX(width, 3, line.Number) - (width - 2 * CardGap) / 6 + CardBadgeInset,
+                line.Points[^1].X, 6);
         }
     }
 
     [Fact]
     public void ALineWhoseCardIsDirectlyBelow_GoesStraightDown()
     {
-        // Card 1's middle is column/2 across; make that land exactly under button 1.
-        double column = 2 * ButtonCenterX(1);
+        // Card 2's number is column + gap + inset across; make that land exactly under button 2.
+        double column = ButtonCenterX(2) - CardGap - CardBadgeInset;
         double width = 3 * column + 2 * CardGap;
 
-        var line = Connectors(width, 3).Single(c => c.Number == 1);
+        var line = Connectors(width, 3).Single(c => c.Number == 2);
 
         Assert.Equal(2, line.Points.Count);
         Assert.Equal(line.Points[0].X, line.Points[1].X);
