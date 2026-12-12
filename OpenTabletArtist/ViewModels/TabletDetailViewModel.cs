@@ -226,6 +226,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
         OnPropertyChanged(nameof(ShowMapToCalibrateHint));
+        NotifyCalibrationLayout();
         if (!_skipOutputModeChange && value)
             _ = SetOutputMode(ModePath(true, DisableWindowsInk));
     }
@@ -351,6 +352,91 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>There are points to draw — gates the whole map block.</summary>
     [ObservableProperty] private bool _hasCalibrationErrorMap;
 
+    // ── The tab's layout: a ribbon of state and actions, the drawing below it as large as fits, the figures
+    // beside it (#cal-ribbon). Where there is nothing to draw, the drawing's place keeps a rectangle in the
+    // tablet's own shape, and the words inside it say what is missing — so the page never collapses to a line
+    // of text and then jumps when a calibration arrives.
+
+    /// <summary>The drawing shows: an Absolute mode and a calibration with points to draw. A calibration keeps its
+    /// drawing when the tablet is unplugged or mapped elsewhere; those are said in the notice row instead.</summary>
+    public bool ShowCalibrationDrawing => CanCalibrate && HasCalibrationErrorMap;
+
+    /// <summary>The rectangle with words in it, in the drawing's place.</summary>
+    public bool ShowCalibrationEmpty => !ShowCalibrationDrawing;
+
+    /// <summary>What the empty rectangle says, the first thing missing first: Absolute mode, then a connected
+    /// tablet, then one whole display, then a calibration.</summary>
+    public string CalibrationEmptyTitle =>
+        !CanCalibrate ? "Not in Absolute mode"
+        : !IsTabletDetected ? "Tablet not connected"
+        : CalibrationDisplay == null ? "No display to calibrate on"
+        : !HasCalibration ? "Not calibrated"
+        : "Nothing to draw";
+
+    public string CalibrationEmptyText =>
+        !CanCalibrate ? "Calibration is available in Absolute mode."
+        : !IsTabletDetected ? "Connect this tablet to calibrate."
+        : CalibrationDisplay == null ? MapToCalibrateText
+        : !HasCalibration ? "Nothing is wrong — most tablets never need this. Calibrate if the pointer sits away from the pen nib."
+        // A legacy capture: calibrated, but its taps recorded no screen position to draw.
+        : "This calibration was saved without the tap positions the drawing needs. Repeat it to see them.";
+
+    /// <summary>Not mapped to one whole display: the rectangle offers the mapping tab.</summary>
+    public bool ShowCalibrationEmptyOpenMapping => ShowCalibrationEmpty && ShowMapToCalibrateHint;
+
+    /// <summary>Said where there is no one display to calibrate on. Plain, not a warning: mapping elsewhere is
+    /// often deliberate.</summary>
+    public const string MapToCalibrateText =
+        "This tablet isn't mapped to one whole display, so there's no display to calibrate on. Map it to the display you want to calibrate, usually the pen display's own screen.";
+
+    /// <summary>The row under the ribbon, for a calibration whose drawing stays but which can't be repeated now:
+    /// the tablet is mapped elsewhere, or unplugged.</summary>
+    public bool ShowCalibrationMappingNotice => ShowCalibrationDrawing && ShowMapToCalibrateHint;
+    public bool ShowCalibrationConnectNotice => ShowCalibrationDrawing && ShowConnectToCalibrateHint;
+
+    /// <summary>The empty rectangle's shape: the tablet's own surface, turned as the tablet is. 16:10 until the
+    /// digitizer's size is known.</summary>
+    public Avalonia.Size CalibrationTabletShape =>
+        TabletArea is { FullWidth: > 0, FullHeight: > 0 } a
+            ? (TabletRotation is 90 or 270 ? new(a.FullHeight, a.FullWidth) : new(a.FullWidth, a.FullHeight))
+            : new(16, 10);
+
+    /// <summary>The tilt checkbox: for a capture that recorded tilt, and (disabled) in the empty state, so the
+    /// column keeps its shape.</summary>
+    public bool ShowCalibrationTiltOption => HasCalibrationTilt || !ShowCalibrationDrawing;
+
+    /// <summary>The figures' labels with a dash for each value, shown when there are no results.</summary>
+    public IReadOnlyList<CalibrationFigure> CalibrationFigurePlaceholders { get; } =
+    [
+        new("Typical offset", "—"), new("Worst offset", "—"),
+        new("Typical pen tilt azimuth", "—"), new("Typical pen tilt altitude", "—"),
+    ];
+
+    /// <summary>Turn off / Turn on, and the line saying a new calibration replaces this one only when it finishes:
+    /// for a stored calibration, in an Absolute mode. In Relative mode the ribbon keeps only its state line.</summary>
+    public bool CanToggleCalibration => HasCalibration && CanCalibrate;
+
+    /// <summary>The ribbon's display line, under the state.</summary>
+    public bool ShowCalibrationDisplayText => CanCalibrate && CalibrationDisplay != null;
+
+    private void NotifyCalibrationLayout()
+    {
+        OnPropertyChanged(nameof(CanToggleCalibration));
+        OnPropertyChanged(nameof(ShowCalibrationDisplayText));
+        OnPropertyChanged(nameof(ShowCalibrationDrawing));
+        OnPropertyChanged(nameof(ShowCalibrationEmpty));
+        OnPropertyChanged(nameof(CalibrationEmptyTitle));
+        OnPropertyChanged(nameof(CalibrationEmptyText));
+        OnPropertyChanged(nameof(ShowCalibrationEmptyOpenMapping));
+        OnPropertyChanged(nameof(ShowCalibrationMappingNotice));
+        OnPropertyChanged(nameof(ShowCalibrationConnectNotice));
+        OnPropertyChanged(nameof(ShowCalibrationTiltOption));
+    }
+
+    partial void OnHasCalibrationErrorMapChanged(bool value) => NotifyCalibrationLayout();
+    partial void OnHasCalibrationTiltChanged(bool value) => NotifyCalibrationLayout();
+    partial void OnTabletRotationChanged(int value) => OnPropertyChanged(nameof(CalibrationTabletShape));
+
     /// <summary>Flip the stored correction on or off. Was a two-way-bound ToggleSwitch; it is a button
     /// now so the state line can say what pressing it does ("Turn off" / "Turn on") rather than leaving
     /// you to read a switch position. The setter on <see cref="CalibrationEnabled"/> still does the work
@@ -394,7 +480,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private bool _refreshingCalibration;
 
     public bool CanClearCalibration => HasCalibration && _applyAction != null;
-    partial void OnHasCalibrationChanged(bool value) => OnPropertyChanged(nameof(CanClearCalibration));
+    partial void OnHasCalibrationChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanClearCalibration));
+        NotifyCalibrationLayout();
+    }
 
     partial void OnCalibrationEnabledChanged(bool value)
     {
@@ -964,6 +1054,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
         OnPropertyChanged(nameof(ShowMapToCalibrateHint));
+        NotifyCalibrationLayout();
     }
 
     /// <summary>Re-evaluate the detection banner + tablet-dependent actions from the current session
@@ -2034,6 +2125,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CalibrationDisplayText));
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowMapToCalibrateHint));
+        NotifyCalibrationLayout();
     }
 
     partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
@@ -2562,6 +2654,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // when TabletArea changes (a new mapping applied, displays changed, or profile reloaded).
     partial void OnTabletAreaChanged(TabletAreaInfo? value)
     {
+        OnPropertyChanged(nameof(CalibrationTabletShape));
         OnPropertyChanged(nameof(ActiveAreaFullText));
         OnPropertyChanged(nameof(ActiveAreaUsedText));
         OnPropertyChanged(nameof(ActiveAreaUsagePercentText));
