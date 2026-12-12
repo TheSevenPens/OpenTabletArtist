@@ -27,12 +27,14 @@ public partial class TestView : UserControl
         {
             _vm.DriverSample -= OnDriverSample;
             _vm.ClearRequested -= OnClearRequested;
+            _vm.PropertyChanged -= OnModelPropertyChanged;
         }
         _vm = DataContext as TestViewModel;
         if (_vm != null)
         {
             _vm.DriverSample += OnDriverSample;
             _vm.ClearRequested += OnClearRequested;
+            _vm.PropertyChanged += OnModelPropertyChanged;
         }
     }
 
@@ -53,6 +55,7 @@ public partial class TestView : UserControl
             || nx < 0 || nx > 1 || ny < 0 || ny > 1)
         {
             PaintCanvas.EndStroke(); // pen points outside the canvas region — break the stroke
+            Overlay.HideCrosshair();
             _vm.NoteOutcome(TestViewModel.SampleOutcome.OffCanvas);
             return;
         }
@@ -62,6 +65,18 @@ public partial class TestView : UserControl
         var inked = PaintCanvas.AddSample(s with { X = nx, Y = ny, Pressure = pressure, IsDown = pressure > 0 });
         _vm.NoteOutcome(inked ? TestViewModel.SampleOutcome.Drawn : TestViewModel.SampleOutcome.Hover);
         _vm.UpdateCanvasPosition(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height);
+
+        // The crosshair brush's mark is an annotation on the overlay, not ink. The overlay lies exactly over the
+        // canvas, so the canvas position is its position too.
+        if (_vm.BrushMode == PenBrushMode.PointerOnly)
+            Overlay.ShowCrosshair(new Point(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height));
+    }
+
+    // Leaving the crosshair brush takes its crosshair away at once, not at the pen's next report.
+    private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TestViewModel.BrushMode) && _vm?.BrushMode != PenBrushMode.PointerOnly)
+            Overlay.HideCrosshair();
     }
 
     // Typed nav creates a fresh TestView each visit; detach from the long-lived VM on unload so
@@ -73,6 +88,7 @@ public partial class TestView : UserControl
         {
             _vm.DriverSample -= OnDriverSample;
             _vm.ClearRequested -= OnClearRequested;
+            _vm.PropertyChanged -= OnModelPropertyChanged;
         }
     }
 

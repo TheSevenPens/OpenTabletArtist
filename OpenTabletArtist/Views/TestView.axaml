@@ -199,6 +199,9 @@
                 <c:PenTestCanvas x:Name="PaintCanvas"
                                  BrushMode="{Binding BrushMode}"
                                  ShowReportDots="{Binding ShowReportDots}" />
+                <!-- Annotations that follow the pen without being ink (the crosshair), on their own layer so
+                     moving them repaints only this, once a frame. Sits exactly over the canvas. -->
+                <c:PenOverlay x:Name="Overlay" />
                 <!-- Painting needs an Absolute output mode to map the pen's position; otherwise show why
                      the canvas is disabled (#95). -->
                 <Border IsVisible="{Binding DriverCanvasDisabled}"

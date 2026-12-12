@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Newtonsoft.Json.Linq;
+using OpenTabletArtist.Controls;
+using OpenTabletArtist.Domain;
+using OpenTabletArtist.Services;
+using OpenTabletArtist.Tests;
+using OpenTabletArtist.ViewModels;
+using OpenTabletArtist.Views;
+using OpenTabletDriver.Desktop.Profiles;
+using OtdInterop;
+using Xunit;
+
+namespace OpenTabletArtist.UiTests;
+
+/// <summary>Scribble's crosshair is an annotation on its own layer over the canvas, not part of the ink, and the
+/// driver's reports reach the UI thread in batches rather than one job each.</summary>
+public class PenOverlayTests
+{
+    private sealed class Daemon : IDaemonDebugSession
+    {
+        public event Action<JObject>? DeviceReport;
+        public Task SetTabletDebugAsync(bool enabled) => Task.CompletedTask;
+        public void Emit(JObject report) => DeviceReport?.Invoke(report);
+    }
+
+    private static JObject Report(double x) => new()
+    {
+        ["Tablet"] = new JObject
+        {
+            ["Properties"] = new JObject
+            {
+                ["Name"] = "Wacom PTK-470",
+                ["Specifications"] = new JObject
+                {
+                    ["Digitizer"] = new JObject { ["Width"] = 152.0, ["Height"] = 95.0, ["MaxX"] = 15200.0, ["MaxY"] = 9500.0 },
+                    ["Pen"] = new JObject { ["MaxPressure"] = 1023.0 },
+                },
+            },
+        },
+        ["Data"] = new JObject { ["Position"] = new JObject { ["X"] = x, ["Y"] = 100.0 }, ["Pressure"] = 0.0 },
+    };
+
+    private static (Window Window, TestView View, TestViewModel Model) Show()
+    {
+        var profile = new Profile { OutputMode = TestOtd.Output(), Tablet = "Wacom PTK-670" };
+        var data = new FakeDeviceData { Profiles = [new ProfileItem(profile, IsDetected: true, LastSeen: null)] };
+        var vm = new TestViewModel(new Daemon(), data);
+        data.RaiseDataLoaded();
+        var view = new TestView { DataContext = vm };
+        var window = new Window { Content = view, Width = 1280, Height = 800 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, view, vm);
+    }
+
+    // --- The overlay ---------------------------------------------------------------------------------------
+
+    /// <summary>The overlay lies exactly over the paint canvas, above it, and lets the pointer through.</summary>
+    [AvaloniaFact]
+    public void TheOverlay_CoversTheCanvasExactly_AboveIt_AndIgnoresThePointer()
+    {
+        var (window, view, _) = Show();
+        var canvas = view.FindControl<PenTestCanvas>("PaintCanvas")!;
+        var overlay = view.FindControl<PenOverlay>("Overlay")!;
+
+        Assert.Equal(canvas.TranslatePoint(default, view), overlay.TranslatePoint(default, view));
+        Assert.Equal(canvas.Bounds.Size, overlay.Bounds.Size);
+        var layers = ((Panel)canvas.Parent!).Children;
+        Assert.True(layers.IndexOf(overlay) > layers.IndexOf(canvas), "the overlay is drawn over the canvas");
+        Assert.False(overlay.IsHitTestVisible);
+        window.Close();
+    }
+
+    /// <summary>The crosshair is shown and hidden on the overlay; the canvas has no crosshair of its own.</summary>
+    [AvaloniaFact]
+    public void TheCrosshair_LivesOnTheOverlay()
+    {
+        var overlay = new PenOverlay();
+        Assert.Null(overlay.Crosshair);
+        overlay.ShowCrosshair(new Point(40, 30));
+        Assert.Equal(new Point(40, 30), overlay.Crosshair);
+        overlay.HideCrosshair();
+        Assert.Null(overlay.Crosshair);
+
+        var canvasState = typeof(PenTestCanvas).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .Where(f => f.Name.Contains("cursor", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(canvasState);
+    }
+
+    /// <summary>Switching away from the crosshair brush takes the crosshair away at once.</summary>
+    [AvaloniaFact]
+    public void LeavingTheCrosshairBrush_HidesTheCrosshair()
+    {
+        var (window, view, vm) = Show();
+        var overlay = view.FindControl<PenOverlay>("Overlay")!;
+        vm.BrushMode = PenBrushMode.PointerOnly;
+        overlay.ShowCrosshair(new Point(10, 10));
+
+        vm.BrushMode = PenBrushMode.PressureToSize;
+        Assert.Null(overlay.Crosshair);
+        window.Close();
+    }
+
+    // --- Batched hand-off ----------------------------------------------------------------------------------
+
+    /// <summary>A burst of reports posts one job to the UI thread, which still raises every sample, in order.</summary>
+    [AvaloniaFact]
+    public async Task ABurstOfReports_ReachesTheUiAsOneBatch_EverySampleInOrder()
+    {
+        var daemon = new Daemon();
+        var source = new DaemonPenInputSource(daemon);
+        await source.StartAsync();
+        var got = new List<double>();
+        source.Sample += s => got.Add(s.RawX);
+
+        for (var i = 0; i < 50; i++) daemon.Emit(Report(100 + i));
+        Assert.Equal(1, source.DrainsPosted);
+        Assert.Empty(got);
+
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(Enumerable.Range(100, 50).Select(i => (double)i), got);
+
+        daemon.Emit(Report(500));
+        Assert.Equal(2, source.DrainsPosted);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(500, got[^1]);
+    }
+
+    /// <summary>A report that arrives while a batch is being handled waits for the next batch, so a stream
+    /// faster than the UI can't keep one job running forever.</summary>
+    [AvaloniaFact]
+    public async Task AReportArrivingDuringABatch_WaitsForTheNextOne()
+    {
+        var daemon = new Daemon();
+        var source = new DaemonPenInputSource(daemon);
+        await source.StartAsync();
+        var got = new List<double>();
+        source.Sample += s =>
+        {
+            got.Add(s.RawX);
+            if (s.RawX != 100) return;
+            // A marker job queued before the new report: it runs between the two batches only if the first
+            // batch stops at what it started with.
+            Dispatcher.UIThread.Post(() => got.Add(-1));
+            daemon.Emit(Report(200));
+        };
+
+        daemon.Emit(Report(100));
+        daemon.Emit(Report(101));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal([100, 101, -1, 200], got);
+        Assert.Equal(2, source.DrainsPosted);
+    }
+}
