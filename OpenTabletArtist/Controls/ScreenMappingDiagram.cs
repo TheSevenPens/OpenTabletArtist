@@ -56,7 +56,7 @@ public sealed class ScreenMappingDiagram : Control
             // diagrams sit side by side showing the same rectangle, and this one used to draw it as a
             // lightened hole in the tablet body -- pale grey beside the other's pink, which read as two
             // different things rather than one seen twice. The accent already outlines it here.
-            EffFill: new SolidColorBrush(accent, 0.22));
+            EffFill: new SolidColorBrush(accent, DiagramDrawing.ActiveAreaFillOpacity));
     }
 
     private readonly List<(DisplayInfo Display, Rect Box)> _hitRects = new();
@@ -204,7 +204,7 @@ public sealed class ScreenMappingDiagram : Control
         var tCenter = fitBox.Center;
         var fullRect = new Rect(tCenter.X - fullW * tScale / 2, tCenter.Y - fullH * tScale / 2,
                                 fullW * tScale, fullH * tScale);
-        var (tabFill, tabBorder) = DiagramDrawing.Tablet(ink);
+        var (tabFill, tabBorder) = DiagramDrawing.Tablet();
         DiagramDrawing.DrawRotatedOutline(ctx, fullRect, tCenter, rotRad, tabFill, tabBorder);
 
         // Effective area — upright, positioned within the (possibly turned) tablet (mirrors the Active

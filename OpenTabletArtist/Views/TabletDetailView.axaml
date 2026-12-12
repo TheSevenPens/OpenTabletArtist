@@ -407,7 +407,6 @@
                             <ctrl:ActiveAreaDiagram x:Name="ActiveAreaDiagramControl"
                                                     Area="{Binding TabletArea}"
                                                     AccentBrush="{DynamicResource AccentBrush}"
-                                                    InkBrush="{DynamicResource TextPrimaryBrush}"
                                                     Editable="True" />
 
                             <!-- Size and rotation on one row, under the diagram they both act on (#199).

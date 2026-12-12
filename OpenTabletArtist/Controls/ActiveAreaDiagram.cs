@@ -26,10 +26,6 @@ public sealed class ActiveAreaDiagram : Control
 
     public static readonly StyledProperty<TabletAreaInfo?> AreaProperty =
         AvaloniaProperty.Register<ActiveAreaDiagram, TabletAreaInfo?>(nameof(Area));
-    // The theme's text color: the tablet outline's neutrals are mixed from it (DiagramDrawing.Tablet)
-    // so the diagram tints itself to the skin instead of carrying a fixed grey.
-    public static readonly StyledProperty<IBrush?> InkBrushProperty =
-        AvaloniaProperty.Register<ActiveAreaDiagram, IBrush?>(nameof(InkBrush));
     public static readonly StyledProperty<IBrush?> AccentBrushProperty =
         AvaloniaProperty.Register<ActiveAreaDiagram, IBrush?>(nameof(AccentBrush));
     public static readonly StyledProperty<bool> EditableProperty =
@@ -37,7 +33,6 @@ public sealed class ActiveAreaDiagram : Control
 
     public TabletAreaInfo? Area { get => GetValue(AreaProperty); set => SetValue(AreaProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
-    public IBrush? InkBrush { get => GetValue(InkBrushProperty); set => SetValue(InkBrushProperty, value); }
     /// <summary>Allow dragging to move / corner-dragging to resize the effective area (#199).</summary>
     public bool Editable { get => GetValue(EditableProperty); set => SetValue(EditableProperty, value); }
 
@@ -46,8 +41,7 @@ public sealed class ActiveAreaDiagram : Control
 
     static ActiveAreaDiagram()
     {
-        AffectsRender<ActiveAreaDiagram>(AreaProperty, AccentBrushProperty, EditableProperty,
-            InkBrushProperty);
+        AffectsRender<ActiveAreaDiagram>(AreaProperty, AccentBrushProperty, EditableProperty);
         AffectsMeasure<ActiveAreaDiagram>(AreaProperty);
     }
 
@@ -281,16 +275,14 @@ public sealed class ActiveAreaDiagram : Control
 
         double fullW = area?.FullWidth ?? 16, fullH = area?.FullHeight ?? 10;
 
-        var ink = (InkBrush as ISolidColorBrush)?.Color ?? DiagramDrawing.FallbackInk;
-        var (tabFill, tabBorder) = DiagramDrawing.Tablet(ink);
+        var (tabFill, tabBorder) = DiagramDrawing.Tablet();
 
         if (area is not { FullWidth: > 0, FullHeight: > 0 })
         {
             var fr = DiagramDrawing.FitAspect(fullW, fullH, box);
             ctx.DrawRectangle(tabFill, tabBorder, fr);
-            // Ink, not white: the tablet fill is now a light tint of the ground rather than a mid grey,
-            // so white would vanish into it on every light theme.
-            DiagramDrawing.DrawCentered(ctx, fr, "No active-area data", 12, DiagramDrawing.Neutral(ink, 0xA6));
+            // Light, not ink: the tablet body is charcoal in every theme, and ink would vanish into it.
+            DiagramDrawing.DrawCentered(ctx, fr, "No active-area data", 12, new SolidColorBrush(DiagramDrawing.OnTablet));
             return;
         }
 
@@ -307,7 +299,7 @@ public sealed class ActiveAreaDiagram : Control
         // Effective area (upright) and — when editable — corner handles. (The size read-out lives in the
         // TABLET / ACTIVE AREA table below the diagram now, not on the area itself.)
         var effRect = AreaRect(l, ew, eh, ecx, ecy);
-        ctx.DrawRectangle(new SolidColorBrush(accent, 0.22), new Pen(new SolidColorBrush(accent), 2), effRect);
+        ctx.DrawRectangle(new SolidColorBrush(accent, DiagramDrawing.ActiveAreaFillOpacity), new Pen(new SolidColorBrush(accent), 2), effRect);
 
         if (Editable)
         {
