@@ -13,6 +13,7 @@ public class PenBrushModeNameTests
     [InlineData(PenBrushMode.AzimuthToRotation, "Tilt Azimuth Brush")]
     [InlineData(PenBrushMode.AltitudeToSize, "Full Tilt Brush")]
     [InlineData(PenBrushMode.TwistToRotation, "Barrel Rotation Brush")]
+    [InlineData(PenBrushMode.Reports, "Reports Brush")]
     [InlineData(PenBrushMode.PointerOnly, "Crosshairs (No drawing)")]
     public void EachBrush_HasItsName(PenBrushMode mode, string name) =>
         Assert.Equal(name, PenBrushModeNameConverter.Instance.Convert(mode, typeof(string), null, CultureInfo.InvariantCulture));

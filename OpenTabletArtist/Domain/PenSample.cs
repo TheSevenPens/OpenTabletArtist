@@ -46,5 +46,7 @@ public enum PenBrushMode
     AzimuthToRotation,
     AltitudeToSize,
     TwistToRotation,
+    /// <summary>A small crosshair at every report while the pen touches: black, every tenth one red.</summary>
+    Reports,
     PointerOnly,
 }

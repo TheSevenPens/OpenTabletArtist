@@ -19,6 +19,7 @@ public sealed class PenBrushModeNameConverter : IValueConverter
                 PenBrushMode.AzimuthToRotation => "Tilt Azimuth Brush",
                 PenBrushMode.AltitudeToSize => "Full Tilt Brush",
                 PenBrushMode.TwistToRotation => "Barrel Rotation Brush",
+                PenBrushMode.Reports => "Reports Brush",
                 PenBrushMode.PointerOnly => "Crosshairs (No drawing)",
                 _ => mode.ToString(),
             }
