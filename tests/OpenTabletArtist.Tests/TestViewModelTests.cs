@@ -478,4 +478,20 @@ public class TestViewModelTests
             Assert.Equal(0.0, Assert.Single(got).Draw);
         }
     }
+
+    /// <summary>Twist reads in degrees for a pen that reports barrel rotation, and as a dash for one that doesn't,
+    /// rather than a twist of 0 it never measured.</summary>
+    [Fact]
+    public void TheTwistReadout_IsADash_ForAPenWithoutBarrelRotation()
+    {
+        using var vm = NewVm(new FakeDeviceData());
+
+        vm.UpdateReadout(Sample(1000) with { Twist = 0, HasTwist = false });
+        vm.PublishReadouts();
+        Assert.Equal("—", vm.TwistText);
+
+        vm.UpdateReadout(Sample(1000) with { Twist = 92.4, HasTwist = true });
+        vm.PublishReadouts();
+        Assert.Equal("92.4°", vm.TwistText);
+    }
 }

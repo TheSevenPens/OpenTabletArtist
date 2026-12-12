@@ -1,29 +1,56 @@
 using System.Linq;
 using OpenTabletArtist.Domain;
+using OpenTabletArtist.ViewModels;
 using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
 /// <summary>
-/// The ADVANCED rail used to hide its Windows-only subpages off-Windows (#140), through a pure predicate this
-/// file tested. Both of them have since left: Windows Ink for PLUGINS, and the VMulti driver for
-/// SETTINGS → DRIVERS (#vmulti-to-drivers). Nothing on ADVANCED is OS-specific any more, so the predicate is
-/// gone and this guards the claim it rested on — that the enum holds no Windows-only pivot. The OS filtering
-/// now lives on the SETTINGS rail (<see cref="ViewModels.SettingsViewModel.TabAppliesToOs"/>), covered by
+/// The ADVANCED rail's one Windows-only pivot is DRIVERS (driver cleanup + VMulti, moved in from SETTINGS). The
+/// rail leaves it out when the composition root passes no section for it (off Windows), rather than filtering
+/// by OS itself. The pen-output status had its own OUTPUT pivot for a while; it is now the right column of
+/// PLUGINS (covered by PenOutputPagesTests). The SETTINGS rail's OS filtering is covered by
 /// <see cref="SettingsRailTests"/>.
 /// </summary>
+[Collection("AppSettingsFile")]
 public class AdvancedRailTests
 {
+    // The tabs these tests do not exercise are never touched on these paths, so they are left out.
+    private static AdvancedViewModel Advanced(object? drivers = null) =>
+        new(daemon: null!, configs: null!, diagnostics: null!, log: null!, plugins: null!, filters: null!, drivers);
+
     [Fact]
-    public void EveryAdvancedTab_IsCrossPlatform()
+    public void DriversIsTheOnlyWindowsOnlyPivot()
     {
-        // Named rather than counted, so adding a Windows-only pivot back has to come here and say so.
+        // Named rather than counted, so adding another pivot has to come here and say whether it is
+        // cross-platform.
         Assert.Equal(
             new[]
             {
                 AdvancedTab.Daemon, AdvancedTab.CustomTabletConfigs, AdvancedTab.Diagnostics,
-                AdvancedTab.Plugins, AdvancedTab.Console, AdvancedTab.Filters,
+                AdvancedTab.Plugins, AdvancedTab.Console, AdvancedTab.Filters, AdvancedTab.Drivers,
             }.OrderBy(t => t),
             System.Enum.GetValues<AdvancedTab>().OrderBy(t => t));
+    }
+
+    [Fact]
+    public void TheDriversTab_SitsAfterConsole_AndThereIsNoOutputTab()
+    {
+        var drivers = new object();
+        var advanced = Advanced(drivers);
+
+        Assert.Equal(
+            new[] { "DAEMON", "CONSOLE", "DRIVERS", "CONFIGS", "DIAGNOSTICS", "FILTERS", "PLUGINS" },
+            advanced.Tabs.Select(t => t.Label));
+
+        advanced.SelectedTab = AdvancedTab.Drivers;
+        Assert.Same(drivers, advanced.SelectedContent);
+    }
+
+    [Fact]
+    public void WithoutADriversSection_TheDriversTab_IsLeftOut()
+    {
+        var advanced = Advanced(null);
+        Assert.DoesNotContain(advanced.Tabs, t => t.Tab == AdvancedTab.Drivers);
     }
 }

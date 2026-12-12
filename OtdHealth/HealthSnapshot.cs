@@ -114,10 +114,8 @@ public sealed record HealthSnapshot
     public bool WinInkVersionMismatch { get; init; }
     /// <summary>VMulti installation observation. Null means it has not been established.</summary>
     public bool? VMultiInstalled { get; init; }
-    /// <summary>The consumer's pen-output choice. Automatic unless the user forced a method.</summary>
-    public PenOutputPreference PenOutputPreference { get; init; }
-    /// <summary>Whether this Windows can run Windows Pen Pointer. Null means it has not been established,
-    /// which resolves to VMulti + Windows Ink under Automatic.</summary>
+    /// <summary>Whether this Windows can run Windows Pen Pointer. Null means it has not been established.
+    /// There is no PC-wide pen-output method: each tablet's own mode says which it uses.</summary>
     public bool? PenPointerSupported { get; init; }
     /// <summary>The observed Windows version, such as "26H2 (build 26300.10075)", for explanations only.
     /// Empty when unknown.</summary>
@@ -128,12 +126,6 @@ public sealed record HealthSnapshot
     public bool PenPointerVersionMismatch { get; init; }
     /// <summary>The daemon reported that the Windows Pen Pointer device could not be created.</summary>
     public bool PenPointerFailed { get; init; }
-    /// <summary>The pen-output method the checks expect, from <see cref="PenOutputPreference"/> and
-    /// <see cref="PenPointerSupported"/>. Null off Windows.</summary>
-    [JsonIgnore]
-    public PenOutputBackend? PenOutput => Platform == HealthPlatform.Windows
-        ? PenOutputChoice.Resolve(PenOutputPreference, PenPointerSupported)
-        : null;
     /// <summary>A conflicting manufacturer driver was reported.</summary>
     public bool HasDriverConflict { get; init; }
     /// <summary>The conflict blocks tablet detection rather than only affecting behavior.</summary>

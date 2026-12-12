@@ -1,162 +1,146 @@
 namespace OtdHealth.Tests;
 
-/// <summary>The evaluator under each pen-output method (docs/design/windows-pen-pointer.md).</summary>
+/// <summary>The evaluator with per-tablet pen output (docs/design/per-tablet-pen-output.md): both stacks are
+/// checked on every Windows PC, more severely when a connected tablet relies on one, and each tablet is judged
+/// by its own method.</summary>
 public class PenPointerHealthTests
 {
-    /// <summary>A healthy Windows Pen Pointer PC: supported, plugin installed, tablet on Pen Pointer, no VMulti.</summary>
-    private static HealthSnapshot PenPointerHealthy() => new()
+    /// <summary>A healthy PC that can run Pen Pointer: both plugins and VMulti installed, one tablet on each
+    /// method.</summary>
+    private static HealthSnapshot Healthy() => new()
     {
         Platform = HealthPlatform.Windows,
         DaemonConnected = true,
         PenPointerSupported = true,
         PenPointerInstalled = true,
-        WinInkInstalled = false,   // not needed, so not reported
-        VMultiInstalled = false,   // not needed, so not reported
-        WindowsVersion = "26H2 (build 26300.10075)",
-        Tablets = [new("Tablet A", true, false, OutputModeIsPenPointer: true)],
-    };
-
-    /// <summary>A healthy VMulti + Windows Ink PC, on Windows that can't run Pen Pointer.</summary>
-    private static HealthSnapshot VMultiHealthy() => new()
-    {
-        Platform = HealthPlatform.Windows,
-        DaemonConnected = true,
-        PenPointerSupported = false,
         WinInkInstalled = true,
         VMultiInstalled = true,
-        WindowsVersion = "23H2 (build 22631.4890)",
-        Tablets = [new("Tablet A", true, true)],
+        WindowsVersion = "26H2 (build 26300.10075)",
+        Tablets = [new("Ink", true, true), new("Pointer", true, false, OutputModeIsPenPointer: true)],
     };
+
+    private static TabletHealthSnapshot OnInk(string name = "Ink") => new(name, true, true);
+    private static TabletHealthSnapshot OnPointer(string name = "Pointer") => new(name, true, false, OutputModeIsPenPointer: true);
 
     private static string[] Codes(HealthSnapshot s) => HealthEvaluator.Evaluate(s).Select(f => f.Code).ToArray();
 
+    private static HealthFinding Only(HealthSnapshot s) => Assert.Single(HealthEvaluator.Evaluate(s));
+
     [Fact]
-    public void PenPointerPc_IsQuietWhenHealthy_AndNeverAsksForVMultiOrWindowsInk()
+    public void Healthy_IsQuiet()
     {
-        Assert.Equal(PenOutputBackend.PenPointer, PenPointerHealthy().PenOutput);
-        Assert.Empty(Codes(PenPointerHealthy()));
+        Assert.Empty(Codes(Healthy()));
+        Assert.Empty(Codes(Healthy() with { Tablets = [OnInk()] }));
+        Assert.Empty(Codes(Healthy() with { Tablets = [OnPointer()] }));
     }
 
     [Fact]
-    public void UnknownSupport_KeepsTodaysChecks()
+    public void OffWindows_NoPenOutputChecks() =>
+        Assert.Empty(Codes(Healthy() with { Platform = HealthPlatform.MacOS, PenPointerInstalled = false, VMultiInstalled = false }));
+
+    // --- VMulti is never optional (question B) ---
+
+    [Fact]
+    public void MissingVMulti_IsBroken_WhenATabletIsOnWindowsInk()
     {
-        var s = VMultiHealthy() with { PenPointerSupported = null, VMultiInstalled = false };
-        Assert.Equal(PenOutputBackend.VMultiWindowsInk, s.PenOutput);
-        Assert.Equal(["vmulti.notInstalled"], Codes(s)); // and no "unsupported" note: it isn't known to be
+        var f = Only(Healthy() with { VMultiInstalled = false });
+        Assert.Equal(("vmulti.notInstalled", HealthSeverity.Broken), (f.Code, f.Severity));
     }
 
     [Fact]
-    public void OffWindows_ThereIsNoMethod()
+    public void MissingVMulti_IsStillMisconfigured_WithEveryTabletOnPenPointer()
     {
-        Assert.Null((PenPointerHealthy() with { Platform = HealthPlatform.Linux }).PenOutput);
-        Assert.Empty(Codes(PenPointerHealthy() with { Platform = HealthPlatform.MacOS, PenPointerInstalled = false }));
+        var f = Only(Healthy() with { VMultiInstalled = false, Tablets = [OnPointer()] });
+        Assert.Equal(("vmulti.notInstalled", HealthSeverity.Misconfigured), (f.Code, f.Severity));
     }
 
-    public static IEnumerable<object[]> PenPointerFindings()
+    [Fact]
+    public void AnUndetectedWindowsInkTablet_DoesNotMakeVMultiBroken()
     {
-        yield return [PenPointerHealthy() with { PenPointerInstalled = false }, "penpointer.notInstalled", HealthSeverity.Broken];
-        yield return [PenPointerHealthy() with { PenPointerVersionMismatch = true }, "penpointer.versionMismatch", HealthSeverity.Misconfigured];
-        yield return [PenPointerHealthy() with { PenPointerFailed = true }, "penpointer.failed", HealthSeverity.Broken];
-        yield return [PenPointerHealthy() with { VMultiInstalled = true }, "vmulti.notNeeded", HealthSeverity.Recommendation];
-        yield return [PenPointerHealthy() with { Tablets = [new("Tablet A", true, false)] }, "tablet.notPenPointer", HealthSeverity.Misconfigured];
-        yield return [PenPointerHealthy() with { Tablets = [new("Tablet A", true, true)] }, "tablet.legacyInk", HealthSeverity.Recommendation];
+        var f = Only(Healthy() with { VMultiInstalled = false, Tablets = [OnPointer(), new("Old", false, true)] });
+        Assert.Equal(HealthSeverity.Misconfigured, f.Severity);
+    }
+
+    // --- The plugins: broken when relied on, a suggestion otherwise ---
+
+    public static IEnumerable<object[]> PluginFindings()
+    {
+        yield return [Healthy() with { WinInkInstalled = false }, "winink.notInstalled", HealthSeverity.Broken];
+        yield return [Healthy() with { WinInkInstalled = false, Tablets = [OnPointer()] }, "winink.notInstalled", HealthSeverity.Recommendation];
+        yield return [Healthy() with { WinInkVersionMismatch = true }, "winink.versionMismatch", HealthSeverity.Misconfigured];
+        yield return [Healthy() with { WinInkVersionMismatch = true, Tablets = [OnPointer()] }, "winink.versionMismatch", HealthSeverity.Recommendation];
+        yield return [Healthy() with { PenPointerInstalled = false }, "penpointer.notInstalled", HealthSeverity.Broken];
+        yield return [Healthy() with { PenPointerInstalled = false, Tablets = [OnInk()] }, "penpointer.notInstalled", HealthSeverity.Recommendation];
+        yield return [Healthy() with { PenPointerVersionMismatch = true }, "penpointer.versionMismatch", HealthSeverity.Misconfigured];
+        yield return [Healthy() with { PenPointerVersionMismatch = true, Tablets = [OnInk()] }, "penpointer.versionMismatch", HealthSeverity.Recommendation];
+        yield return [Healthy() with { PenPointerFailed = true }, "penpointer.failed", HealthSeverity.Broken];
     }
 
     [Theory]
-    [MemberData(nameof(PenPointerFindings))]
-    public void PenPointerPc_RaisesEachFindingAlone(HealthSnapshot s, string code, HealthSeverity severity)
+    [MemberData(nameof(PluginFindings))]
+    public void EachPluginFinding_Alone_AtItsSeverity(HealthSnapshot s, string code, HealthSeverity severity)
     {
-        var finding = Assert.Single(HealthEvaluator.Evaluate(s));
-        Assert.Equal(code, finding.Code);
-        Assert.Equal(severity, finding.Severity);
+        var f = Only(s);
+        Assert.Equal((code, severity), (f.Code, f.Severity));
     }
 
     [Fact]
-    public void FailedCarriesTheWindowsVersion()
+    public void AFailedPenPointerDevice_MattersOnlyToATabletOnIt() =>
+        Assert.Empty(Codes(Healthy() with { PenPointerFailed = true, Tablets = [OnInk()] }));
+
+    [Fact]
+    public void FailedCarriesTheWindowsVersion() =>
+        Assert.Equal("26H2 (build 26300.10075)", Only(Healthy() with { PenPointerFailed = true }).Evidence?.WindowsVersion);
+
+    // --- A Windows that can't run Pen Pointer ---
+
+    [Fact]
+    public void UnsupportedWindows_SaysSoOnce_AndSkipsThePenPointerPlugin()
     {
-        var f = Assert.Single(HealthEvaluator.Evaluate(PenPointerHealthy() with { PenPointerFailed = true }));
+        var f = Only(Healthy() with { PenPointerSupported = false, PenPointerInstalled = false, Tablets = [OnInk()] });
+        Assert.Equal(("windows.penPointerUnsupported", HealthSeverity.Information), (f.Code, f.Severity));
         Assert.Equal("26H2 (build 26300.10075)", f.Evidence?.WindowsVersion);
     }
 
     [Fact]
-    public void AMissingPlugin_SuppressesThePerTabletChecks()
+    public void UnsupportedWindows_WithoutAKnownVersion_HasNoEvidence() =>
+        Assert.Null(Only(Healthy() with { PenPointerSupported = false, WindowsVersion = "", Tablets = [OnInk()] }).Evidence);
+
+    [Fact]
+    public void ATabletOnPenPointer_OnAWindowsThatCantRunIt_IsBroken()
     {
-        var s = PenPointerHealthy() with { PenPointerInstalled = false, Tablets = [new("Tablet A", true, false)] };
-        Assert.Equal(["penpointer.notInstalled"], Codes(s));
+        var s = Healthy() with { PenPointerSupported = false, Tablets = [OnPointer()] };
+        var f = Assert.Single(HealthEvaluator.Evaluate(s), f => f.Code == "tablet.penPointerUnavailable");
+        Assert.Equal((HealthSeverity.Broken, "Pointer"), (f.Severity, f.TabletName));
     }
 
     [Fact]
-    public void VMultiIsStillNeeded_WhileATabletIsOnWindowsInk()
+    public void UnknownSupport_RaisesNothingAboutIt() =>
+        Assert.Empty(Codes(Healthy() with { PenPointerSupported = null }));
+
+    // --- Each tablet on its own method ---
+
+    [Fact]
+    public void ATabletOnNoPenMode_IsMisconfigured()
     {
-        var s = PenPointerHealthy() with { VMultiInstalled = true, Tablets = [new("Tablet A", true, true)] };
-        Assert.Equal(["tablet.legacyInk"], Codes(s));
+        var f = Only(Healthy() with { Tablets = [new("Plain", true, false)] });
+        Assert.Equal(("tablet.noPenMode", HealthSeverity.Misconfigured, "Plain"), (f.Code, f.Severity, f.TabletName));
     }
 
     [Fact]
-    public void AnUndetectedWindowsInkTablet_DoesNotKeepVMultiNeeded()
-    {
-        var s = PenPointerHealthy() with
-        {
-            VMultiInstalled = true,
-            Tablets = [new("Tablet A", true, false, OutputModeIsPenPointer: true), new("Old", false, true)],
-        };
-        Assert.Equal(["vmulti.notNeeded"], Codes(s));
-    }
+    public void AnOptedOutTablet_IsANoteNotAMisconfiguration() =>
+        Assert.Equal(["tablet.winInkOff"], Codes(Healthy() with { Tablets = [new("Plain", true, false, WinInkOptedOut: true)] }));
 
     [Fact]
-    public void AnOptedOutTablet_IsANoteNotAMisconfiguration()
-    {
-        var s = PenPointerHealthy() with { Tablets = [new("Tablet A", true, false, WinInkOptedOut: true)] };
-        Assert.Equal(["tablet.winInkOff"], Codes(s));
-    }
+    public void WindowsInk_IsAValidChoice_OnAPcThatCanRunPenPointer() =>
+        Assert.Empty(Codes(Healthy() with { Tablets = [OnInk("A"), OnInk("B")] }));
 
     [Fact]
-    public void VMultiPc_ExplainsWhyVMultiIsNeeded()
+    public void SnapshotRoundTripsThroughJson()
     {
-        var f = Assert.Single(HealthEvaluator.Evaluate(VMultiHealthy()));
-        Assert.Equal("windows.penPointerUnsupported", f.Code);
-        Assert.Equal(HealthSeverity.Information, f.Severity);
-        Assert.Equal("23H2 (build 22631.4890)", f.Evidence?.WindowsVersion);
-    }
-
-    [Fact]
-    public void VMultiPc_WithoutAKnownVersion_HasNoEvidence()
-    {
-        var f = Assert.Single(HealthEvaluator.Evaluate(VMultiHealthy() with { WindowsVersion = "" }));
-        Assert.Null(f.Evidence);
-    }
-
-    [Fact]
-    public void VMultiPc_ATabletOnPenPointer_IsNotWindowsInk()
-    {
-        var s = VMultiHealthy() with { Tablets = [new("Tablet A", true, false, OutputModeIsPenPointer: true)] };
-        Assert.Contains("tablet.notWinInk", Codes(s));
-    }
-
-    [Fact]
-    public void ForcedVMulti_OnAPenPointerPc_UsesTheVMultiChecks_WithoutExplaining()
-    {
-        var s = VMultiHealthy() with { PenPointerSupported = true, PenOutputPreference = PenOutputPreference.VMultiWindowsInk };
-        Assert.Equal(PenOutputBackend.VMultiWindowsInk, s.PenOutput);
-        Assert.Empty(Codes(s));
-        Assert.Equal(["vmulti.notInstalled"], Codes(s with { VMultiInstalled = false }));
-    }
-
-    [Fact]
-    public void ForcedPenPointer_OnAnUnsupportedPc_UsesThePenPointerChecks()
-    {
-        var s = PenPointerHealthy() with { PenPointerSupported = false, PenOutputPreference = PenOutputPreference.PenPointer };
-        Assert.Equal(PenOutputBackend.PenPointer, s.PenOutput);
-        Assert.Empty(Codes(s));
-    }
-
-    [Fact]
-    public void SnapshotRoundTripsThroughJson_AndResolvesTheSame()
-    {
-        var s = PenPointerHealthy() with { PenOutputPreference = PenOutputPreference.PenPointer, PenPointerFailed = true };
+        var s = Healthy() with { PenPointerFailed = true, VMultiInstalled = false };
         var copy = System.Text.Json.JsonSerializer.Deserialize<HealthSnapshot>(System.Text.Json.JsonSerializer.Serialize(s))!;
         Assert.Equal(HealthEvaluator.Evaluate(s).Select(f => f.Id), HealthEvaluator.Evaluate(copy).Select(f => f.Id));
-        Assert.Equal(PenOutputBackend.PenPointer, copy.PenOutput);
-        Assert.True(copy.Tablets[0].OutputModeIsPenPointer);
+        Assert.True(copy.Tablets[1].OutputModeIsPenPointer);
     }
 }

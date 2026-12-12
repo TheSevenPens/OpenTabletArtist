@@ -22,6 +22,10 @@ public enum PenOutputBackend
 /// </summary>
 public static class PenOutput
 {
+    /// <summary>The method a tablet gets when it has none: VMulti + Windows Ink, the proven one
+    /// (docs/design/per-tablet-pen-output.md, decision 3).</summary>
+    public const PenOutputBackend DefaultBackend = PenOutputBackend.VMultiWindowsInk;
+
     /// <summary>The Windows Pen Pointer plugin's only output mode. It is absolute; the plugin has no
     /// relative mode.</summary>
     public const string PenPointerModePath = "VoiDPlugins.OutputMode.WindowsPenPointerOutputMode";
@@ -100,30 +104,4 @@ public static class PenOutput
         PenOutputBackend.VMultiWindowsInk => "WindowsInk",
         _ => throw new ArgumentOutOfRangeException(nameof(backend)),
     };
-}
-
-/// <summary>The user's pen-output choice on Windows. Automatic is the default.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<PenOutputPreference>))]
-public enum PenOutputPreference
-{
-    /// <summary>Windows Pen Pointer where this PC supports it, otherwise VMulti + Windows Ink.</summary>
-    Automatic,
-    /// <summary>Always Windows Pen Pointer.</summary>
-    PenPointer,
-    /// <summary>Always VMulti + Windows Ink, even where Windows Pen Pointer would work.</summary>
-    VMultiWindowsInk,
-}
-
-/// <summary>Turns the user's preference and what this PC supports into the method to use.</summary>
-public static class PenOutputChoice
-{
-    /// <summary>The method to use. Under Automatic, an unknown capability (the probe failed) resolves to
-    /// VMulti + Windows Ink: the app must never switch a tablet to a mode that may not work.</summary>
-    public static PenOutputBackend Resolve(PenOutputPreference preference, bool? penPointerSupported) =>
-        preference switch
-        {
-            PenOutputPreference.PenPointer => PenOutputBackend.PenPointer,
-            PenOutputPreference.VMultiWindowsInk => PenOutputBackend.VMultiWindowsInk,
-            _ => penPointerSupported == true ? PenOutputBackend.PenPointer : PenOutputBackend.VMultiWindowsInk,
-        };
 }

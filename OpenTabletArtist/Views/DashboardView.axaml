@@ -5,8 +5,7 @@
 
     <!-- Every section on the right leads to its own page the same way: a quiet link at the right end of its
          heading ("Details ›", the same words each time; the page it opens is in its tooltip and accessible
-         name), in the same place whatever the section holds. The health card's own button is the exception on purpose: it says what to DO about a finding,
-         where this says where to GO. -->
+         name), in the same place whatever the section holds. -->
     <UserControl.Styles>
         <Style Selector="Button.sectionLink">
             <Setter Property="Background" Value="Transparent" />
@@ -100,13 +99,15 @@
     </UserControl.Resources>
 
     <!-- Home (#1050): two columns. Your tablets are the only thing on the left. On the right, always in this
-         order: About, a one-card health summary, your presets, the daemon. The findings themselves live on
-         the Health page; the card says how strongly to act and leads there. No page title; the highlighted
+         order: About, your presets, the daemon. Health has its own page, whose tab carries a badge, so
+         Home has no health card. No page title; the highlighted
          "home" wordmark in the top bar names the section (Zune). -->
     <!-- The columns are capped rather than the grid: a Left-aligned grid shrinks its star columns to their
          content, and a Stretch one with a MaxWidth centres itself. Capped columns fill the window up to the
-         cap and leave the spare room on the right. -->
-    <Grid>
+         cap and leave the spare room on the right.
+         The top margin is the gap the column titles ("your tablets", "about") used to leave under the
+         page menu; without it the first tablet and the About blurb sat right against the menu. -->
+    <Grid Margin="0,20,0,0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1.35*" MaxWidth="660" />
             <ColumnDefinition Width="56" />
@@ -117,8 +118,8 @@
         <StackPanel Grid.Column="0" MinWidth="0">
             <!-- YOUR TABLETS: the former standalone Tablets page, merged into Home (#317). Each row opens
                  the tablet page and carries detection timing + specs. One flat list, plugged-in tablets first
-                 and the remembered ones below them. -->
-            <TextBlock Text="your tablets" Classes="Display" Margin="0,0,0,12" />
+                 and the remembered ones below them. No heading: the list is the whole column, and the
+                 "your tablets" title above it only said so. -->
 
             <!-- Tablets are known but none is plugged in: say so rather than show an empty list. -->
             <StackPanel Spacing="4" Margin="0,0,0,12" IsVisible="{Binding TabletsOverview.ShowNoneConnected}">
@@ -146,90 +147,12 @@
                           IsVisible="{Binding TabletsOverview.HasTablets}" />
         </StackPanel>
 
-        <!-- RIGHT: About, health, presets, daemon. The order is fixed. -->
+        <!-- RIGHT: About, presets, daemon. The order is fixed. -->
         <StackPanel Grid.Column="2" Spacing="30" MinWidth="0">
 
             <!-- The folded-in About content (what-is, resources, version), rendered from the AboutViewModel
                  via the typed-nav DataTemplate so the markup isn't duplicated. -->
             <ContentControl Content="{Binding About}" />
-
-            <!-- HEALTH (#1050): one card, the same size in every state (a minimum, so that a narrow window
-                 grows it instead of clipping its text, #1060), that says how strongly to act and
-                 leads to the Health page. It lists no findings. With findings it is an alert in the worst
-                 finding's tier, and only the two that ask for action get the loud button. With none it is
-                 a plain card that says so. -->
-            <StackPanel>
-                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                <TextBlock Text="health" Classes="Display section" />
-                <Button Grid.Column="1" Classes="sectionLink" Command="{Binding OpenHealthCommand}"
-                        AutomationProperties.Name="Open health page" ToolTip.Tip="Open the Health page">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <TextBlock Text="Details" VerticalAlignment="Center" />
-                        <PathIcon Data="{StaticResource IconChevronRight}" Width="12" Height="12" VerticalAlignment="Center"
-                                  Foreground="{Binding $parent[Button].Foreground}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
-                <Panel>
-                    <c:Alert Severity="{Binding Health.CardSeverity}" MinHeight="112" Padding="16,0"
-                             IsVisible="{Binding Health.HasFindings}">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalAlignment="Center">
-                            <Panel Grid.Column="0" VerticalAlignment="Center">
-                                <PathIcon Data="{StaticResource IconAlertCircle}" Width="26" Height="26" Foreground="{DynamicResource TextPrimaryBrush}"
-                                          IsVisible="{Binding Health.Tier, Converter={StaticResource EnumEquals}, ConverterParameter=Broken}" />
-                                <PathIcon Data="{StaticResource IconAlert}" Width="26" Height="26" Foreground="{DynamicResource TextPrimaryBrush}"
-                                          IsVisible="{Binding Health.Tier, Converter={StaticResource EnumEquals}, ConverterParameter=Misconfigured}" />
-                                <PathIcon Data="{StaticResource IconLightbulbOn}" Width="26" Height="26" Foreground="{DynamicResource TextPrimaryBrush}"
-                                          IsVisible="{Binding Health.Tier, Converter={StaticResource EnumEquals}, ConverterParameter=Recommendation}" />
-                                <PathIcon Data="{StaticResource IconInformationOutline}" Width="26" Height="26" Foreground="{DynamicResource TextPrimaryBrush}"
-                                          IsVisible="{Binding Health.Tier, Converter={StaticResource EnumEquals}, ConverterParameter=Information}" />
-                            </Panel>
-                            <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Health.CardEyebrow}" Classes="SectionLabel" />
-                                <TextBlock Text="{Binding Health.CardHeadline}" Classes="CardTitle" Margin="0,2,0,0"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Health.CardLine}" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </StackPanel>
-                            <Button Grid.Column="2" Content="{Binding Health.CardButton}"
-                                    Command="{Binding OpenHealthCommand}" Padding="12,8" VerticalAlignment="Center"
-                                    Theme="{StaticResource AccentButton}"
-                                    IsVisible="{Binding Health.CardIsSevere}" />
-                            <Button Grid.Column="2" Content="{Binding Health.CardButton}"
-                                    Command="{Binding OpenHealthCommand}" Padding="12,8" VerticalAlignment="Center"
-                                    Theme="{StaticResource GhostButton}"
-                                    IsVisible="{Binding !Health.CardIsSevere}" />
-                        </Grid>
-                    </c:Alert>
-                    <Border MinHeight="112" Padding="16,0" Background="{DynamicResource GlassBgBrush}"
-                            BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
-                            IsVisible="{Binding !Health.HasFindings}">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalAlignment="Center">
-                            <Panel VerticalAlignment="Center">
-                                <PathIcon Data="{StaticResource IconCheckCircle}" Width="26" Height="26"
-                                          Foreground="{DynamicResource SuccessBrush}"
-                                          IsVisible="{Binding Health.IsAllClear}" />
-                                <PathIcon Data="{StaticResource IconDotsHorizontal}" Width="26" Height="26"
-                                          Foreground="{DynamicResource TextSecondaryBrush}"
-                                          IsVisible="{Binding Health.IsChecking}" />
-                                <PathIcon Data="{StaticResource IconInformationOutline}" Width="26" Height="26"
-                                          Foreground="{DynamicResource TextSecondaryBrush}"
-                                          IsVisible="{Binding Health.CouldNotCheck}" />
-                            </Panel>
-                            <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Health.CardEyebrow}" Classes="SectionLabel" />
-                                <TextBlock Text="{Binding Health.CardHeadline}" Classes="CardTitle" Margin="0,2,0,0"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Health.CardLine}" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </StackPanel>
-                            <Button Grid.Column="2" Content="{Binding Health.CardButton}"
-                                    Command="{Binding OpenHealthCommand}" Padding="12,8" VerticalAlignment="Center"
-                                    Theme="{StaticResource GhostButton}" />
-                        </Grid>
-                    </Border>
-                </Panel>
-            </StackPanel>
 
             <StackPanel>
             <!-- PRESETS (#1050): the saved presets as one row of buttons, so changing preset is a click from the

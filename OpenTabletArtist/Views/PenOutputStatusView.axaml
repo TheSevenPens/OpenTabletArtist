@@ -1,0 +1,123 @@
+<UserControl x:Class="OpenTabletArtist.Views.PenOutputStatusView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:OpenTabletArtist.Controls"
+             xmlns:d="using:OpenTabletArtist.Domain"
+             xmlns:vm="using:OpenTabletArtist.ViewModels"
+             xmlns:conv="using:OpenTabletArtist.Converters">
+
+    <!-- The right column of ADVANCED → PLUGINS (Windows only). DataContext is the PenOutputStatusViewModel,
+         supplied by the typed-nav DataTemplate. Each tablet picks its method on its own About tab
+         (docs/design/per-tablet-pen-output.md, decision 3), so nothing here moves a tablet.
+
+         One section per pen-output method. Each used to be two: a status block (ready or not, the facts, the
+         tablets on it) and then the plugin's own card, which said again whether the plugin was installed and
+         again what it needs. Now each fact appears once:
+           - heading, with the plugin's actions behind "…" beside it;
+           - ready, or what is missing;
+           - the facts from the health check (plugin installed, VMulti, whether this Windows can run it);
+           - the installed plugin's version and the driver version it supports, with a warning on a mismatch;
+           - the connected tablets on it;
+           - an update-check result or install progress, when there is one.
+         Windows Ink first, because it is the default and the proven method. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="MethodSection" x:DataType="vm:PenMethodSection">
+            <c:Section>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <StackPanel DataContext="{Binding Status}" Spacing="4">
+                            <TextBlock Classes="Display section" TextWrapping="Wrap"
+                                       Text="{Binding Name, Converter={x:Static conv:LowerCaseConverter.Instance}}" />
+                            <StackPanel Orientation="Horizontal" Spacing="0">
+                                <TextBlock Classes="warning" IsVisible="{Binding NotReady}" />
+                                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Lines}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="d:PenOutputStatusLine">
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                            <TextBlock Classes="warning" IsVisible="{Binding IsProblem}" />
+                                            <TextBlock Foreground="{DynamicResource TextMutedBrush}">
+                                                <Run Text="{Binding Label}" /><Run Text=": " /><Run Text="{Binding Value}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- The installed plugin's own details: version and the driver it was built for. -->
+                        <StackPanel DataContext="{Binding Plugin}" Spacing="4">
+                            <TextBlock Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                                       IsVisible="{Binding PluginInstalled}">
+                                <Run Text="Plugin version: v" /><Run Text="{Binding PluginVersion}" /><Run Text=", built for OTD v" /><Run Text="{Binding PluginSupportedDriverVersion}" /><Run Text=" (running v" /><Run Text="{Binding CurrentOtdVersion}" /><Run Text=")" />
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" IsVisible="{Binding PluginVersionMismatch}">
+                                <TextBlock Classes="warning" />
+                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Text="{Binding CurrentOtdVersion, StringFormat='May be incompatible with OpenTabletDriver v{0}'}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock DataContext="{Binding Status}" Text="{Binding Tablets}"
+                                   IsVisible="{Binding HasTablets}" TextWrapping="Wrap"
+                                   Margin="0,4,0,0" Foreground="{DynamicResource TextMutedBrush}" />
+
+                        <!-- Status, not actions: "Installing v0.5.2…" stays on the section, since the menu it
+                             would otherwise live in is closed while the work runs. -->
+                        <StackPanel DataContext="{Binding Plugin}">
+                            <TextBlock Text="{Binding PluginUpdateCheckStatus}" FontStyle="Italic"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"
+                                       TextWrapping="Wrap" IsVisible="{Binding HasPluginUpdateCheckStatus}" />
+                            <TextBlock Text="{Binding PluginBusyStatus}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap"
+                                       IsVisible="{Binding PluginBusy}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- The plugin's actions, behind one "…" as on the daemon cards. The items are mutually
+                         exclusive in pairs (Install XOR Uninstall, Check-for-update XOR Install-update), so the
+                         menu is never longer than three. -->
+                    <c:IconButton Grid.Column="1" VerticalAlignment="Top" DataContext="{Binding Plugin}"
+                                  Icon="{StaticResource IconDotsHorizontal}"
+                                  ToolTip.Tip="{Binding PluginName, StringFormat='{}{0} plugin actions'}"
+                                  AutomationProperties.Name="{Binding PluginName, StringFormat='{}{0} plugin actions'}">
+                        <c:IconButton.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Refresh plugin info"
+                                          Command="{Binding RefreshPluginCommand}"
+                                          IsVisible="{Binding ShowPluginRefresh}" />
+                                <Separator />
+                                <MenuItem Header="Install plugin"
+                                          Command="{Binding InstallCommand}"
+                                          IsVisible="{Binding ShowPluginInstall}" />
+                                <MenuItem Header="Check for plugin update"
+                                          Command="{Binding CheckForUpdateCommand}"
+                                          IsVisible="{Binding ShowPluginCheckUpdate}" />
+                                <MenuItem Header="{Binding PluginLatestVersion, StringFormat='Install plugin update (v{0})'}"
+                                          Command="{Binding InstallUpdateCommand}"
+                                          IsVisible="{Binding ShowPluginInstallUpdate}" />
+                                <MenuItem Header="Uninstall plugin"
+                                          Command="{Binding UninstallCommand}"
+                                          IsVisible="{Binding ShowPluginUninstall}"
+                                          Foreground="{DynamicResource ErrorBrush}" />
+                            </MenuFlyout>
+                        </c:IconButton.Flyout>
+                    </c:IconButton>
+                </Grid>
+            </c:Section>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Margin="0,0,0,12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextMutedBrush}"
+                   Text="How pressure and tilt reach Windows. Each tablet picks its method on its About tab." />
+        <ContentControl Content="{Binding WindowsInkSection}" ContentTemplate="{StaticResource MethodSection}" />
+        <ContentControl Content="{Binding PenPointerSection}" ContentTemplate="{StaticResource MethodSection}"
+                        Margin="0,12,0,0" />
+    </StackPanel>
+</UserControl>

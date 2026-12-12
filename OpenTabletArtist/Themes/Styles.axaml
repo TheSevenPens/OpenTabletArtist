@@ -507,7 +507,7 @@
                     <Panel Background="{TemplateBinding Background}">
                         <TextBlock x:Name="Word" Text="{TemplateBinding Content}"
                                    FontFamily="{DynamicResource DisplayFontFamily}"
-                                   FontSize="{DynamicResource TypePivotSize}" FontWeight="Light" LetterSpacing="-1.3" />
+                                   FontSize="{DynamicResource TypePivotSize}" FontWeight="Light" LetterSpacing="-1" />
                     </Panel>
                 </ControlTemplate>
             </Setter>
@@ -713,6 +713,34 @@
             </Style>
             <Style Selector="^:checked /template/ Border#Indicator">
                 <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            </Style>
+            <Style Selector="^:checked /template/ TextBlock#Label">
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            </Style>
+        </ControlTheme>
+
+        <!-- A plain horizontal tab: body-size label, an accent underline when selected. For a small set of
+             tabs inside a page section (Developer -> WARNINGS), where the big PivotTab headings would
+             dwarf the content. Sits on a strip whose bottom divider the underline overlaps. -->
+        <ControlTheme x:Key="UnderlineTab" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="Bd" Background="Transparent" Padding="14,7" BorderThickness="0,0,0,2"
+                            BorderBrush="Transparent" Margin="0,0,0,-1">
+                        <TextBlock x:Name="Label" Text="{TemplateBinding Content}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#Bd">
+                <Setter Property="Background" Value="{DynamicResource GlassBgHoverBrush}" />
+            </Style>
+            <Style Selector="^:pointerover /template/ TextBlock#Label">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            </Style>
+            <Style Selector="^:checked /template/ Border#Bd">
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </Style>
             <Style Selector="^:checked /template/ TextBlock#Label">
                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />

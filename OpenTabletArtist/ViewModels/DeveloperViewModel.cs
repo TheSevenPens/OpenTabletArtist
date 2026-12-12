@@ -37,9 +37,49 @@ public sealed partial class DeveloperViewModel : ObservableObject
         // Restore the picker to whatever was force-added this session (if anything).
         var forced = DeveloperSettings.Instance.ForcedTabletName;
         _selectedForcedTablet = string.IsNullOrEmpty(forced) ? null : forced;
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (TriggerGroups.Any(g => g.Flags.Contains(e.PropertyName)))
+                OnPropertyChanged(nameof(TriggerTabs));
+        };
     }
 
     public DeveloperSettings Settings => DeveloperSettings.Instance;
+
+    // --- Trigger health warnings, one tab per theme ----------------------------------------------------
+
+    /// <summary>A tab of the WARNINGS subtab: a theme and the developer flags that force its warnings.</summary>
+    public sealed record TriggerGroup(string Name, string[] Flags);
+
+    /// <summary>The tabs, in order. Every trigger flag is in exactly one (a test holds that), so a warning
+    /// added to <see cref="DeveloperSettings"/> can't go missing from the page.</summary>
+    public static readonly TriggerGroup[] TriggerGroups =
+    [
+        new("Windows Ink", [
+            nameof(DeveloperSettings.ForceWinInkNotInstalled), nameof(DeveloperSettings.ForceWinInkVersionMismatch),
+            nameof(DeveloperSettings.ForceVMultiNotInstalled),
+            nameof(DeveloperSettings.ForceTabletNoPenMode)]),
+        new("Pen Pointer", [
+            nameof(DeveloperSettings.ForcePenPointerSupported), nameof(DeveloperSettings.ForcePenPointerUnsupported),
+            nameof(DeveloperSettings.ForcePenPointerNotInstalled), nameof(DeveloperSettings.ForcePenPointerVersionMismatch),
+            nameof(DeveloperSettings.ForcePenPointerFailed), nameof(DeveloperSettings.ForceTabletPenPointerUnavailable)]),
+        new("Tablet Setup", [
+            nameof(DeveloperSettings.ForceTabletMappingOffScreen), nameof(DeveloperSettings.ForceTabletMappingCustom),
+            nameof(DeveloperSettings.ForceTabletConfigOverride), nameof(DeveloperSettings.ForceArtistPenBehavior)]),
+        new("System", [
+            nameof(DeveloperSettings.ForceDriverConflict), nameof(DeveloperSettings.ForceRunningElevated),
+            nameof(DeveloperSettings.ForceForeignDaemon), nameof(DeveloperSettings.ForceTrayHostUnavailable)]),
+    ];
+
+    /// <summary>Each tab's label with the number of its warnings switched on, e.g. "Windows Ink (2)", in
+    /// <see cref="TriggerGroups"/> order.</summary>
+    public string[] TriggerTabs => TriggerTabLabels(flag =>
+        typeof(DeveloperSettings).GetProperty(flag)?.GetValue(Settings) is true);
+
+    /// <summary>The tab labels, given which flags are on. Separate from <see cref="Settings"/> so a test can ask
+    /// without switching on a warning that the app-wide health service would act on.</summary>
+    internal static string[] TriggerTabLabels(Func<string, bool> isOn) =>
+        TriggerGroups.Select(g => $"{g.Name} ({g.Flags.Count(isOn)})").ToArray();
 
     // --- Force a tablet into Home's list (#force-tablet) -----------------------------------------------
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading;
 using Avalonia.Threading;
@@ -21,6 +22,12 @@ public sealed class DaemonPenInputSource
     private bool _wantRunning;  // desired state — survives across the awaits below
     private bool _starting;     // a StartAsync is mid-flight (awaiting enable)
     private bool _subscribed;
+
+    // Reports reach the UI thread in batches: the receiving thread queues each event here, and posts one job to
+    // drain the queue only when none is already waiting. At a few hundred reports a second the UI thread then
+    // wakes once per batch instead of once per report, and still raises every event, in arrival order.
+    private readonly ConcurrentQueue<Action> _pending = new();
+    private int _drainPosted; // 1 while a drain job is posted and hasn't started yet
 
     public DaemonPenInputSource(IDaemonDebugSession daemon, Func<JObject, bool>? acceptReport = null)
     {
@@ -123,15 +130,40 @@ public sealed class DaemonPenInputSource
             sample = sample with { Timestamp = arrived };
             _tap?.Invoke(data, sample);
             if (CountSamples) Interlocked.Increment(ref _penSamples);
-            Dispatcher.UIThread.Post(() => Sample?.Invoke(sample));
+            Enqueue(() => Sample?.Invoke(sample));
         }
         if (DeviceReportSample.TryParseAuxButtons(data, out var aux))
-            Dispatcher.UIThread.Post(() => AuxButtons?.Invoke(aux));
+            Enqueue(() => AuxButtons?.Invoke(aux));
         if (DeviceReportSample.TryParseWheelButtons(data, out var wheelButtons))
-            Dispatcher.UIThread.Post(() => WheelButtons?.Invoke(wheelButtons));
+            Enqueue(() => WheelButtons?.Invoke(wheelButtons));
         if (DeviceReportSample.TryParseWheelPositions(data, out var wheelPositions))
-            Dispatcher.UIThread.Post(() => WheelPositions?.Invoke(wheelPositions));
+            Enqueue(() => WheelPositions?.Invoke(wheelPositions));
         if (DeviceReportSample.TryParseWheelDeltas(data, out var wheelDeltas))
-            Dispatcher.UIThread.Post(() => WheelDeltas?.Invoke(wheelDeltas));
+            Enqueue(() => WheelDeltas?.Invoke(wheelDeltas));
+    }
+
+    /// <summary>How many drain jobs have been posted to the UI thread. For tests: it shows the batching.</summary>
+    internal int DrainsPosted => Volatile.Read(ref _drainsPosted);
+    private int _drainsPosted;
+
+    private void Enqueue(Action raise)
+    {
+        _pending.Enqueue(raise);
+        if (Interlocked.Exchange(ref _drainPosted, 1) == 0)
+        {
+            Interlocked.Increment(ref _drainsPosted);
+            Dispatcher.UIThread.Post(Drain);
+        }
+    }
+
+    private void Drain()
+    {
+        // Clear the flag first: a report queued from here on posts its own drain, so none is stranded.
+        Volatile.Write(ref _drainPosted, 0);
+
+        // Raise only what was queued when this drain began. Anything arriving meanwhile waits for the drain it
+        // posted, so a stream faster than the UI can't keep this job running and starve rendering.
+        for (var n = _pending.Count; n > 0 && _pending.TryDequeue(out var raise); n--)
+            raise();
     }
 }

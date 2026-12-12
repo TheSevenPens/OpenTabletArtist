@@ -21,17 +21,22 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         </Style>
-        <!-- Each readout row pairs a proportional label with a monospace value. The two fonts have
-             different metrics (Consolas rides higher than the label font), so pin both to the top and
-             nudge the mono value down (via Margin on .ReadoutValue below) to align their baselines. -->
-        <Style Selector="UniformGrid > StackPanel > TextBlock">
-            <Setter Property="VerticalAlignment" Value="Top" />
+        <!-- The readouts under the canvas: one line of small label + monospace value pairs. Each value has a
+             fixed width (set on the element, sized for the widest reading it shows) so the line doesn't shift as
+             digits come and go (#scribble-readouts). -->
+        <Style Selector="StackPanel.Readouts > StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="4" />
+            <Setter Property="Background" Value="Transparent" />
         </Style>
-        <!-- Fixed value width so the left-aligned, content-sized grid columns don't reflow (jump) as the
-             numbers change digit count. Wide enough for a paired "x, y" reading (#scribble-readouts). -->
-        <Style Selector="UniformGrid > StackPanel > TextBlock.ReadoutValue">
-            <Setter Property="Margin" Value="0,3,0,0" />
-            <Setter Property="Width" Value="104" />
+        <Style Selector="StackPanel.Readouts > StackPanel > TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.Readouts > StackPanel > TextBlock.ReadoutValue">
+            <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -78,7 +83,7 @@
                  the Entity glass fill so it reads as a single panel over the themed backdrop. -->
             <c:ControlPanel Margin="0,12,0,0">
                 <StackPanel>
-                    <!-- Controls: the brush picker and the canvas actions. The picker chooses a BRUSH,
+                    <!-- Controls: the brush picker. The picker chooses a BRUSH,
                          which is what it is bound to (BrushModes/BrushMode) and what the list reads as —
                          "Mode" named the enum, not the thing being picked.
 
@@ -89,110 +94,109 @@
                         <TextBlock Text="Brush" VerticalAlignment="Center" Margin="0,0,6,0"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <ComboBox ItemsSource="{Binding BrushModes}" SelectedItem="{Binding BrushMode}"
-                                  MinWidth="200" VerticalAlignment="Center" Margin="0,0,20,0">
+                                  MinWidth="200" VerticalAlignment="Center">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Converter={x:Static conv:PenBrushModeNameConverter.Instance}}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <Button Content="Clear" Command="{Binding ClearCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="14,6" />
-                        <Button Content="Copy" Click="OnCopy"
-                                Theme="{StaticResource GhostButton}" Padding="14,6" Margin="8,0,0,0"
-                                ToolTip.Tip="Copy the drawing to the clipboard as an image" />
-                        <!-- Marks every report that lands ink with a red dot, on a layer above the brush, so
-                             a stroke's individual reports are visible at high report rates. -->
-                        <CheckBox Content="Mark positions" IsChecked="{Binding ShowReportDots}"
-                                  VerticalAlignment="Center" Margin="20,0,0,0"
-                                  ToolTip.Tip="Mark each pen report that lands ink with a red dot, to see where reports fall along a stroke" />
-
-                        <!-- Record mode: keep every pen report while you draw, then review and save them as a
-                             Stroke Corpus recording. Drawing works as usual while recording. -->
-                        <StackPanel Orientation="Horizontal" DataContext="{Binding Recording}" Margin="20,0,0,0"
-                                    VerticalAlignment="Center">
-                            <Button Content="Record" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}"
-                                    Theme="{StaticResource GhostButton}" Padding="14,6"
-                                    ToolTip.Tip="Record every pen report you make, to save as a Stroke Corpus recording" />
-                            <Button Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRecording}"
-                                    Theme="{StaticResource AccentButton}" Padding="14,6" />
-                            <TextBlock Text="{Binding StatusText}" IsVisible="{Binding IsRecording}"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="420"
-                                       FontFamily="{DynamicResource MonoFontFamily}"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
                     </WrapPanel>
-
-
-                    <!-- Live readouts. Paired values share a cell (x/y, tilt x/y, az/al) so the panel is 4×2
-                         instead of a taller 5-wide grid; left-aligned + content-sized columns keep it
-                         horizontally compact on smaller desktops. Monospace values keep the digits from
-                         jittering. -->
-                    <UniformGrid Columns="4" Margin="0,12,0,0" HorizontalAlignment="Left">
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
-                            <TextBlock Text="Canvas:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding CanvasText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
-                            <TextBlock Text="Raw:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding RawText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
-                            <TextBlock Text="Tilt:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding TiltText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
-                            <TextBlock Text="Pressure:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding PressureText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
-                            <TextBlock Text="Twist:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding TwistText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <!-- Azimuth and altitude share a cell ("az, al"), like Tilt's x/y pair. -->
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2"
-                                    ToolTip.Tip="Pen azimuth (direction it leans, 0–360°) and altitude (angle above the surface, 90° = upright).">
-                            <TextBlock Text="AZ/AL:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding AzAltText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <!-- Hover distance (0–255) — driver-reported. Always shown so the grid layout is stable;
-                             blank ("—") in App input, numeric only in Driver input (#hover-readout). -->
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2"
-                                    ToolTip.Tip="Driver-reported hover height (0–255) — shown in Driver input, for tablets that report proximity.">
-                            <TextBlock Text="Hover:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding HoverText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                        <!-- Tablet reports per second, live while the pen draws or hovers. Held at the last
-                             value when the pen leaves range; restarts on its return. -->
-                        <StackPanel Orientation="Horizontal" Margin="0,2,20,2"
-                                    ToolTip.Tip="How many reports per second the tablet is sending (its report rate), measured while the pen is drawing or hovering.">
-                            <TextBlock Text="Rate:" Width="58" Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <TextBlock Text="{Binding RateText}" FontFamily="{DynamicResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Classes="ReadoutValue" />
-                        </StackPanel>
-                    </UniformGrid>
-
-                    <!-- Where every pen report ended up (counted since the page opened or Clear). Reads as
-                         parsed = handled + queued, and handled = drawn + hover + off-canvas — so any report
-                         that isn't drawn shows up in one of the other buckets, and "queued" growing means the
-                         UI thread is falling behind. Lag is arrival-at-the-app → handled (last second).
-                         Hidden, and not counted at all, unless TestViewModel.CountersEnabled is on (set the
-                         environment variable OTA_SCRIBBLE_COUNTERS=1). -->
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" IsVisible="{Binding CountersEnabled}"
-                                ToolTip.Tip="parsed: pen reports received from the driver. queued: received but the UI hasn't handled them yet (should stay near 0). drawn: put ink down. hover: pen up, so no ink. off-canvas: mapped outside the canvas. lag: time from a report arriving to it being handled, average / worst over the last second.">
-                        <TextBlock Text="Reports:" Width="58" VerticalAlignment="Top" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding CountersText}" FontFamily="{DynamicResource MonoFontFamily}"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
                 </StackPanel>
             </c:ControlPanel>
+        </StackPanel>
+
+        <!-- The row above the canvas: recording and the report-marks overlay on the left, the canvas's own
+             actions (Copy, Clear) as icons on the right, flush with its right edge. These act on the drawing,
+             so they sit by it rather than among the brush controls. -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,8,0,4" x:Name="CanvasActions">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <c:IconButton Icon="{StaticResource IconCopy}" Click="OnCopy"
+                              ToolTip.Tip="Copy the drawing to the clipboard as an image"
+                              AutomationProperties.Name="Copy drawing" />
+                <c:IconButton Icon="{StaticResource IconTrashCanOutline}" Command="{Binding ClearCommand}"
+                              ToolTip.Tip="Clear the canvas"
+                              AutomationProperties.Name="Clear canvas" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+                <!-- Record mode: keep every pen report while you draw, then review and save them as a
+                     Stroke Corpus recording. Drawing works as usual while recording. -->
+                <StackPanel Orientation="Horizontal" DataContext="{Binding Recording}" VerticalAlignment="Center">
+                    <Button Content="Record" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}"
+                            Theme="{StaticResource GhostButton}" Padding="14,6"
+                            ToolTip.Tip="Record every pen report you make, to save as a Stroke Corpus recording" />
+                    <Button Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRecording}"
+                            Theme="{StaticResource AccentButton}" Padding="14,6" />
+                    <TextBlock Text="{Binding StatusText}" IsVisible="{Binding IsRecording}"
+                               VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="420"
+                               FontFamily="{DynamicResource MonoFontFamily}"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Where every pen report ended up (counted since the page opened or Clear), under the readouts. Reads
+             as parsed = handled + queued, and handled = drawn + hover + off-canvas, so any report that isn't
+             drawn shows up in one of the other buckets, and "queued" growing means the UI thread is falling
+             behind. Lag is arrival-at-the-app to handled (last second). Hidden, and not counted at all, unless
+             TestViewModel.CountersEnabled is on (set the environment variable OTA_SCRIBBLE_COUNTERS=1).
+             Docked before the readouts, so it sits below them. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="0,2,0,0"
+                    x:Name="Counters" IsVisible="{Binding CountersEnabled}" Background="Transparent"
+                    ToolTip.Tip="parsed: pen reports received from the driver. queued: received but the UI hasn't handled them yet (should stay near 0). drawn: put ink down. hover: pen up, so no ink. off-canvas: mapped outside the canvas. lag: time from a report arriving to it being handled, average / worst over the last second.">
+            <TextBlock Text="Reports" FontSize="{DynamicResource TypeCaptionSize}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="{Binding CountersText}" FontFamily="{DynamicResource MonoFontFamily}"
+                       FontSize="{DynamicResource TypeCaptionSize}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+        </StackPanel>
+
+        <!-- Live readouts, one line under the canvas. Paired values share a slot (x, y; tilt x, y; azimuth,
+             altitude). Sized to fit on one line at the window's minimum width. -->
+        <StackPanel DockPanel.Dock="Bottom" Classes="Readouts" Orientation="Horizontal" Spacing="16"
+                    Margin="0,6,0,0" x:Name="Readouts">
+            <StackPanel ToolTip.Tip="Where the pen is on the canvas, in canvas pixels (x, y).">
+                <TextBlock Text="Canvas" />
+                <TextBlock Text="{Binding CanvasText}" Classes="ReadoutValue" Width="80" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="The pen position the tablet reports, in its own units (x, y).">
+                <TextBlock Text="Raw" />
+                <TextBlock Text="{Binding RawText}" Classes="ReadoutValue" Width="74" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="Pen tilt (x, y).">
+                <TextBlock Text="Tilt" />
+                <TextBlock Text="{Binding TiltText}" Classes="ReadoutValue" Width="80" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="Pen pressure, 0 to 1.">
+                <TextBlock Text="Pressure" />
+                <TextBlock Text="{Binding PressureText}" Classes="ReadoutValue" Width="32" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="Barrel rotation, for pens that report it.">
+                <TextBlock Text="Twist" />
+                <TextBlock Text="{Binding TwistText}" Classes="ReadoutValue" Width="44" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="Pen azimuth (direction it leans, 0–360°) and altitude (angle above the surface, 90° = upright).">
+                <TextBlock Text="Az/Al" />
+                <TextBlock Text="{Binding AzAltText}" Classes="ReadoutValue" Width="78" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="Driver-reported hover height (0–255), for tablets that report proximity.">
+                <TextBlock Text="Hover" />
+                <TextBlock Text="{Binding HoverText}" Classes="ReadoutValue" Width="20" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="How many reports per second the tablet is sending (its report rate), measured while the pen is drawing or hovering.">
+                <TextBlock Text="Rate" />
+                <TextBlock Text="{Binding RateText}" Classes="ReadoutValue" Width="44" />
+            </StackPanel>
         </StackPanel>
 
         <!-- Paint surface fills the rest. Square corners (override the default card rounding). -->
         <c:Canvas CornerRadius="0" Padding="0" ClipToBounds="True" MinHeight="320">
             <Grid>
                 <c:PenTestCanvas x:Name="PaintCanvas"
-                                 BrushMode="{Binding BrushMode}"
-                                 ShowReportDots="{Binding ShowReportDots}" />
+                                 BrushMode="{Binding BrushMode}" />
+                <!-- Annotations that follow the pen without being ink (the crosshair), on their own layer so
+                     moving them repaints only this, once a frame. Sits exactly over the canvas. -->
+                <c:PenOverlay x:Name="Overlay" />
                 <!-- Painting needs an Absolute output mode to map the pen's position; otherwise show why
                      the canvas is disabled (#95). -->
                 <Border IsVisible="{Binding DriverCanvasDisabled}"

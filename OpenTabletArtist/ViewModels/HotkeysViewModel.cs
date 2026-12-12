@@ -71,7 +71,7 @@ public partial class HotkeysViewModel : ObservableObject, IDisposable
         Actions =
         [
             new HotkeyRowViewModel(
-                "Move to next display",
+                "Move to next display (display toggle)",
                 MonitorRowDetail(monitorChord),
                 MonitorHotkeyDisplay,
                 () => AssignMonitorHotkeyCommand.ExecuteAsync(null),

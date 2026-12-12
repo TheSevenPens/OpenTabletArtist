@@ -1,6 +1,12 @@
 # Windows Pen Pointer: pressure and tilt without VMulti
 
 **Status:** Decided; all five phases implemented. Hardware verification outstanding (section 7).
+**Superseded in part (2026-12-11):** [per-tablet-pen-output.md](per-tablet-pen-output.md) replaces the
+PC-wide method. Both plugins are always installed, each tablet picks its own method on its About tab
+(default Windows Ink), Advanced › Output is read-only status, and VMulti is always recommended. The
+preference, `PenOutputChoice`, the picker and the health codes `vmulti.notNeeded`, `tablet.notPenPointer`
+and `tablet.legacyInk` described below no longer exist. The rest (the plugin, the capability probe,
+bundling, the evidence) still holds.
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -220,7 +226,7 @@ consumers do not break.
 | `tablet.notWinInk` (existing) | Method is VMultiWindowsInk and the tablet is not on Windows Ink | Misconfigured | unchanged |
 | `tablet.notPenPointer` (new) | Method is PenPointer, the tablet is on no pen mode, and has not opted out | Misconfigured | Fix: set the tablet to Pen Pointer. Review: Pen Behavior. |
 | `tablet.legacyInk` (new) | Method is PenPointer and the tablet is on Windows Ink | Recommendation | Fix: switch the tablet to Pen Pointer |
-| `vmulti.notNeeded` (new) | Method is PenPointer, no tablet is on Windows Ink, and VMulti is installed | Recommendation | Review: Settings → Drivers → VMulti (uninstall) |
+| `vmulti.notNeeded` (new) | Method is PenPointer, no tablet is on Windows Ink, and VMulti is installed | Recommendation | Review: Advanced → Drivers → VMulti (uninstall) |
 | `windows.penPointerUnsupported` (new) | Automatic choice and the PC does not support Pen Pointer | Info | Text: "Windows 11 version 24H2 or later, with recent updates, does not need VMulti." No Fix. |
 
 Rules:
@@ -368,7 +374,7 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
     Pen Pointer" or "Your Windows version needs VMulti"), and the override picker from decision 4.
   - The other method's card is still reachable, collapsed. Users can uninstall a plugin they no longer
     use.
-- **Settings → Drivers → VMulti:**
+- **Advanced → Drivers → VMulti:**
   - On Pen Pointer PCs, the subtitle "Required for pressure & tilt" becomes "Not needed on this PC".
     The Uninstall action stays.
   - The "Pairs with the Windows Ink plugin" text is shown only for the VMulti method.

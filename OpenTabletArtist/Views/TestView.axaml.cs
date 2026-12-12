@@ -27,12 +27,14 @@ public partial class TestView : UserControl
         {
             _vm.DriverSample -= OnDriverSample;
             _vm.ClearRequested -= OnClearRequested;
+            _vm.PropertyChanged -= OnModelPropertyChanged;
         }
         _vm = DataContext as TestViewModel;
         if (_vm != null)
         {
             _vm.DriverSample += OnDriverSample;
             _vm.ClearRequested += OnClearRequested;
+            _vm.PropertyChanged += OnModelPropertyChanged;
         }
     }
 
@@ -53,6 +55,7 @@ public partial class TestView : UserControl
             || nx < 0 || nx > 1 || ny < 0 || ny > 1)
         {
             PaintCanvas.EndStroke(); // pen points outside the canvas region — break the stroke
+            ShowAnnotations(s, at: null);
             _vm.NoteOutcome(TestViewModel.SampleOutcome.OffCanvas);
             return;
         }
@@ -62,6 +65,40 @@ public partial class TestView : UserControl
         var inked = PaintCanvas.AddSample(s with { X = nx, Y = ny, Pressure = pressure, IsDown = pressure > 0 });
         _vm.NoteOutcome(inked ? TestViewModel.SampleOutcome.Drawn : TestViewModel.SampleOutcome.Hover);
         _vm.UpdateCanvasPosition(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height);
+
+        ShowAnnotations(s, new Point(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height));
+    }
+
+    /// <summary>
+    /// Puts the current brush's annotation on the overlay, at <paramref name="at"/> (canvas position; the overlay
+    /// lies exactly over the canvas), or clears it when the pen is off the canvas (null). Shown hovering as well as
+    /// drawing: the crosshair brush's crosshair, and the Tilt Azimuth, Full Tilt and Barrel Rotation brushes'
+    /// orientation ellipse, so the pen's lean or turn is visible before it touches.
+    /// </summary>
+    internal void ShowAnnotations(PenSample s, Point? at)
+    {
+        if (at is not { } p || _vm is null)
+        {
+            Overlay.HideAll();
+            return;
+        }
+
+        if (_vm.BrushMode == PenBrushMode.PointerOnly) Overlay.ShowCrosshair(p);
+        else Overlay.HideCrosshair();
+
+        if (_vm.BrushMode == PenBrushMode.AzimuthToRotation)
+            Overlay.ShowOrientation(Controls.PenOverlay.AzimuthMarkFor(p, s.TiltX, s.TiltY));
+        else if (_vm.BrushMode == PenBrushMode.AltitudeToSize)
+            Overlay.ShowOrientation(Controls.PenOverlay.FullTiltMarkFor(p, s.TiltX, s.TiltY));
+        else if (_vm.BrushMode == PenBrushMode.TwistToRotation)
+            Overlay.ShowOrientation(Controls.PenOverlay.TwistMarkFor(p, s.Twist, s.HasTwist));
+        else Overlay.HideOrientation();
+    }
+
+    // Changing brush takes the old brush's annotation away at once, not at the pen's next report.
+    private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TestViewModel.BrushMode)) Overlay.HideAll();
     }
 
     // Typed nav creates a fresh TestView each visit; detach from the long-lived VM on unload so
@@ -73,6 +110,7 @@ public partial class TestView : UserControl
         {
             _vm.DriverSample -= OnDriverSample;
             _vm.ClearRequested -= OnClearRequested;
+            _vm.PropertyChanged -= OnModelPropertyChanged;
         }
     }
 

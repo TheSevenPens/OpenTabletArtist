@@ -131,7 +131,6 @@ public static class HealthCollector
             WinInkInstalled = ink?.Installed,
             WinInkVersionMismatch = ink?.VersionMismatch == true,
             VMultiInstalled = vmulti?.Installed,
-            PenOutputPreference = policy.PenOutputPreference,
             PenPointerSupported = pointer?.PenPointerSupported,
             WindowsVersion = pointer?.VersionText ?? "",
             PenPointerInstalled = penPointer?.Installed,

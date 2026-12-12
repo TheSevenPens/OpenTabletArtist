@@ -62,8 +62,9 @@
                  top of most pages and read heavier there than a section heading does on a page that has
                  only one or two. They are still the same layer and never appear together (a page has
                  pivots OR display headings, never both), so the small difference is never seen side by
-                 side. Keep them within a step of each other. -->
-            <sys:Double x:Key="TypePivotSize">40</sys:Double>     <!-- pivots (PivotTab) -->
+                 side. Keep them within a step of each other. Later taken down 20% (40 to 32) so the tab menu
+                 sits clearly under the page menu above it. -->
+            <sys:Double x:Key="TypePivotSize">32</sys:Double>     <!-- pivots (PivotTab) -->
             <sys:Double x:Key="TypeNavSize">22</sys:Double>       <!-- top-level wordmarks (WordmarkNav) -->
             <!-- Section headings INSIDE a tab (TextBlock.Display.section). Home's headings run at the full
                  TypeDisplaySize because its page menu is only TypeNavSize — a 2x jump. Inside a tablet tab
@@ -121,6 +122,22 @@
             <conv:NonEmptyToBoolConverter x:Key="NonEmptyToBool" />
             <conv:AllFalseBoolConverter x:Key="AllFalseBool" />
             <conv:NotFirstAndSecondBoolConverter x:Key="NotFirstAndSecondBool" />
+
+            <!-- Rich dropdowns (the Pen page's movement and pressing, the About tab's output): each item is
+                 a title over a muted explanation. The MaxWidth bounds the wrapping description (an open
+                 popup may otherwise auto-grow to one long line). -->
+            <DataTemplate x:Key="ChoiceOptionTemplate">
+                <StackPanel Spacing="2" MaxWidth="300" Margin="0,3">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </DataTemplate>
+            <!-- What the CLOSED box shows: the option's name alone. The explanation is for choosing, so it
+                 appears only in the open list (ChoiceOptionTemplate). -->
+            <DataTemplate x:Key="ChoiceOptionNameTemplate">
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 
@@ -144,9 +161,9 @@
         <DataTemplate DataType="{x:Type vm:TestViewModel}"><views:TestView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:LogViewModel}"><views:LogView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DaemonViewModel}"><views:DaemonView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:PenPluginViewModel}"><views:PenPluginView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:VMultiViewModel}"><views:VMultiView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:PluginsViewModel}"><views:PluginsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PenOutputStatusViewModel}"><views:PenOutputStatusView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AdvancedViewModel}"><views:AdvancedView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CompositeSectionViewModel}"><views:CompositeSectionView /></DataTemplate>

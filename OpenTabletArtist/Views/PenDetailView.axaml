@@ -7,23 +7,8 @@
              xmlns:otac="using:OpenTabletArtist.Converters"
              xmlns:views="using:OpenTabletArtist.Views">
 
-    <UserControl.Resources>
-        <!-- Title over a muted explanation: the item look for the movement and pressing dropdowns. The
-             MaxWidth bounds the wrapping description (an open popup may otherwise auto-grow to one
-             long line); the labels are body-size text, matching ToggleSetting. -->
-        <DataTemplate x:Key="ChoiceOptionTemplate">
-            <StackPanel Spacing="2" MaxWidth="300" Margin="0,3">
-                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextMutedBrush}" />
-            </StackPanel>
-        </DataTemplate>
-        <!-- What the CLOSED box shows: the option's name alone. The explanation is for choosing, so it
-             appears only in the open list (ChoiceOptionTemplate). -->
-        <DataTemplate x:Key="ChoiceOptionNameTemplate">
-            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-        </DataTemplate>
-    </UserControl.Resources>
+    <!-- The dropdown item templates (ChoiceOptionTemplate, ChoiceOptionNameTemplate) live in App.axaml,
+         shared with the tablet page's About › output. -->
 
     <!-- The switcher/detection statusDot + statusSquare styles moved into TabletSwitcherBar (#580). -->
 
@@ -137,13 +122,6 @@
                                   SelectedItem="{Binding SelectedPressMode, Mode=TwoWay}"
                                   ItemTemplate="{StaticResource ChoiceOptionTemplate}"
                                   SelectionBoxItemTemplate="{StaticResource ChoiceOptionNameTemplate}" />
-
-                        <!-- Relative mode on a Windows Pen Pointer PC: that method has no relative mode, so there is
-                             no pen to choose (docs/design/windows-pen-pointer.md). -->
-                        <TextBlock Text="Pressure and tilt are not available in relative mode on this PC."
-                                   Foreground="{DynamicResource TextMutedBrush}" FontStyle="Italic" Margin="0,12,0,0"
-                                   TextWrapping="Wrap"
-                                   IsVisible="{Binding RelativeWithoutPen}" />
 
                         <!-- Only when the current mode isn't a pen mode: pressure/tilt won't work; offer a fix. It
                              sits with the Pressing choice because pressure and tilt are what it is about (it used to

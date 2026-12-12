@@ -119,17 +119,21 @@ public class ScribbleFillsTheWindowTests
         Assert.Equal(400, heights[2] - heights[1], 0.5);
     }
 
-    /// <summary>It fills to the bottom of the page area, leaving only the page's own bottom padding, so there is
-    /// no dead band under it and nothing to scroll.</summary>
+    /// <summary>It fills to the bottom of the page area, leaving room only for the one line of readouts under it
+    /// and the page's own bottom padding, so there is no dead band and nothing to scroll.</summary>
     [AvaloniaFact]
     public void TheCanvas_ReachesTheBottomOfThePage_WithNothingToScroll()
     {
         var (window, scroll, page) = ScribbleShell(1200);
 
-        var canvas = page.GetVisualDescendants().OfType<PenTestCanvas>().Single();
-        var bottom = canvas.TranslatePoint(new Point(0, canvas.Bounds.Height), scroll)!.Value.Y;
+        var frame = page.GetVisualDescendants().OfType<PenTestCanvas>().Single().FindAncestorOfType<OpenTabletArtist.Controls.Canvas>()!;
+        var readouts = page.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("Readouts"));
+        var frameBottom = frame.TranslatePoint(new Point(0, frame.Bounds.Height), scroll)!.Value.Y;
+        var readoutsTop = readouts.TranslatePoint(default, scroll)!.Value.Y;
+        var readoutsBottom = readouts.TranslatePoint(new Point(0, readouts.Bounds.Height), scroll)!.Value.Y;
 
-        Assert.Equal(scroll.Viewport.Height - PagePaddingBottom, bottom, 1.0);
+        Assert.Equal(scroll.Viewport.Height - PagePaddingBottom, readoutsBottom, 1.0);
+        Assert.InRange(readoutsTop - frameBottom, 0, 12);
         Assert.Equal(scroll.Viewport.Height, scroll.Extent.Height, 0.5);
         window.Close();
     }

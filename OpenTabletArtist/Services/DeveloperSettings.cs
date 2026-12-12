@@ -84,7 +84,7 @@ public sealed partial class DeveloperSettings : ObservableObject
     [ObservableProperty] private bool _forceRunningElevated;
     [ObservableProperty] private bool _forceTrayHostUnavailable;
     [ObservableProperty] private bool _forceForeignDaemon;
-    [ObservableProperty] private bool _forceTabletNotWinInk;
+    [ObservableProperty] private bool _forceTabletNoPenMode;
     [ObservableProperty] private bool _forceTabletMappingOffScreen;
     [ObservableProperty] private bool _forceTabletMappingCustom;
     [ObservableProperty] private bool _forceTabletConfigOverride;
@@ -96,8 +96,7 @@ public sealed partial class DeveloperSettings : ObservableObject
     [ObservableProperty] private bool _forcePenPointerNotInstalled;
     [ObservableProperty] private bool _forcePenPointerVersionMismatch;
     [ObservableProperty] private bool _forcePenPointerFailed;
-    [ObservableProperty] private bool _forceVMultiNotNeeded;
-    [ObservableProperty] private bool _forceTabletLegacyInk;
+    [ObservableProperty] private bool _forceTabletPenPointerUnavailable;
 
     /// <summary>True for any developer flag that changes the health catalog (everything except the
     /// tab-visibility toggles), so the health service knows to re-evaluate.</summary>
@@ -131,10 +130,10 @@ public sealed partial class DeveloperSettings : ObservableObject
         InduceRecommendation || InduceMisconfigured || InduceBroken
         || ForceWinInkNotInstalled || ForceWinInkVersionMismatch || ForceVMultiNotInstalled
         || ForceDriverConflict || ForceRunningElevated || ForceTrayHostUnavailable || ForceForeignDaemon
-        || ForceTabletNotWinInk || ForceTabletMappingOffScreen || ForceTabletMappingCustom
+        || ForceTabletNoPenMode || ForceTabletMappingOffScreen || ForceTabletMappingCustom
         || ForceTabletConfigOverride || ForceArtistPenBehavior
         || ForcePenPointerSupported || ForcePenPointerUnsupported || ForcePenPointerNotInstalled
-        || ForcePenPointerVersionMismatch || ForcePenPointerFailed || ForceVMultiNotNeeded || ForceTabletLegacyInk;
+        || ForcePenPointerVersionMismatch || ForcePenPointerFailed || ForceTabletPenPointerUnavailable;
 
     partial void OnShowFiltersTabChanged(bool value)
     {
@@ -202,11 +201,10 @@ public sealed partial class DeveloperSettings : ObservableObject
             case "penpointer.notInstalled": ForcePenPointerNotInstalled = false; break;
             case "penpointer.versionMismatch": ForcePenPointerVersionMismatch = false; break;
             case "penpointer.failed": ForcePenPointerFailed = false; break;
-            case "vmulti.notNeeded": ForceVMultiNotNeeded = false; break;
             case "windows.penPointerUnsupported": ForcePenPointerUnsupported = false; break;
             default:
-                if (issue.Id.StartsWith("tablet.notWinInk:", System.StringComparison.Ordinal))
-                    ForceTabletNotWinInk = false;
+                if (issue.Id.StartsWith("tablet.noPenMode:", System.StringComparison.Ordinal))
+                    ForceTabletNoPenMode = false;
                 else if (issue.Id.StartsWith("tablet.mappingOffScreen:", System.StringComparison.Ordinal))
                     ForceTabletMappingOffScreen = false;
                 else if (issue.Id.StartsWith("tablet.mappingCustom:", System.StringComparison.Ordinal))
@@ -215,10 +213,8 @@ public sealed partial class DeveloperSettings : ObservableObject
                     ForceTabletConfigOverride = false;
                 else if (issue.Id.StartsWith("tablet.penBehavior:", System.StringComparison.Ordinal))
                     ForceArtistPenBehavior = false;
-                else if (issue.Id.StartsWith("tablet.legacyInk:", System.StringComparison.Ordinal))
-                    ForceTabletLegacyInk = false;
-                else if (issue.Id.StartsWith("tablet.notPenPointer:", System.StringComparison.Ordinal))
-                    ForceTabletNotWinInk = false; // the same sample tablet, judged under Windows Pen Pointer
+                else if (issue.Id.StartsWith("tablet.penPointerUnavailable:", System.StringComparison.Ordinal))
+                    ForceTabletPenPointerUnavailable = false;
                 break;
         }
     }

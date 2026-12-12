@@ -72,34 +72,30 @@ opt-out and disabled tip/pressure/tilt into `tablet.penBehavior:<name>`, preserv
 The library's `process.elevated` becomes OTA's existing `app.elevated`; the two distinct HID permission
 codes share OTA's existing `linux.hidAccess` card ID. These presentation IDs are not the library codes.
 
-## Pen output method (Windows)
+## Pen output (Windows)
 
-On Windows the evaluator first resolves `HealthSnapshot.PenOutput` from two inputs, with the same
-`PenOutputChoice.Resolve` the app uses for its actions
-(design: [windows-pen-pointer.md](windows-pen-pointer.md)):
+There is no PC-wide method: each tablet's output mode says which it uses
+(design: [per-tablet-pen-output.md](per-tablet-pen-output.md)). Both stacks are checked on every Windows PC,
+more severely when a detected tablet relies on one:
 
-- `PenOutputPreference`: Automatic (default), PenPointer, or VMultiWindowsInk.
-- `PenPointerSupported`: whether this Windows can create synthetic pointer devices, or null when unknown.
+| Code | Severity | When |
+| --- | --- | --- |
+| `winink.notInstalled` | Broken if a detected tablet is on Windows Ink, else Recommendation | `WinInkInstalled` is false |
+| `winink.versionMismatch` | Misconfigured if a tablet is on Windows Ink, else Recommendation | plugin installed, `WinInkVersionMismatch` |
+| `vmulti.notInstalled` | Broken if a tablet is on Windows Ink, else **Misconfigured** | `VMultiInstalled` is false. Never optional: VMulti is the proven fallback. |
+| `windows.penPointerUnsupported` | Information | `PenPointerSupported` is false; evidence carries `WindowsVersion`. The Pen Pointer plugin checks are skipped. |
+| `penpointer.notInstalled` | Broken if a tablet is on Windows Pen Pointer, else Recommendation | `PenPointerInstalled` is false |
+| `penpointer.versionMismatch` | Misconfigured if a tablet is on Pen Pointer, else Recommendation | plugin installed, `PenPointerVersionMismatch` |
+| `penpointer.failed` | Broken | `PenPointerFailed` and a tablet is on Pen Pointer; evidence carries `WindowsVersion` |
+| `tablet.noPenMode` | Misconfigured | a detected tablet on neither method, not opted out |
+| `tablet.penPointerUnavailable` | Broken | a detected tablet on Pen Pointer while `PenPointerSupported` is false |
+| `tablet.winInkOff` | Recommendation | a detected tablet deliberately opted out of pen output |
 
-A forced preference wins. Automatic gives Windows Pen Pointer only when support is known to be true.
+An unknown `PenPointerSupported` (null) raises nothing about support.
 
-**Under VMulti + Windows Ink:**
-
-- `winink.notInstalled`, `winink.versionMismatch`, `vmulti.notInstalled` and `tablet.notWinInk` run as before.
-- `windows.penPointerUnsupported` (Information) explains, under Automatic, that this Windows needs VMulti.
-  Its evidence carries `WindowsVersion`.
-
-**Under Windows Pen Pointer:**
-
-- `penpointer.notInstalled` (Broken) and `penpointer.versionMismatch` (Misconfigured) come from
-  `PenPointerInstalled` and `PenPointerVersionMismatch`.
-- `penpointer.failed` (Broken) comes from `PenPointerFailed`, with `WindowsVersion` evidence.
-- `vmulti.notNeeded` (Recommendation) fires when VMulti is installed and no detected tablet is on Windows Ink.
-- Once the plugin is installed, each detected tablet gets one of:
-  - `tablet.legacyInk` (Recommendation): it is still on Windows Ink;
-  - `tablet.notPenPointer` (Misconfigured): it is on no pen mode and not opted out.
-
-`tablet.winInkOff` applies under both methods: it reports a deliberate opt-out of pen output.
+Retired codes: `vmulti.notNeeded`, `tablet.notWinInk`, `tablet.notPenPointer` and `tablet.legacyInk` judged a
+tablet against a PC-wide method. `HealthSnapshot.PenOutputPreference` and `HealthPolicy.PenOutputPreference`
+are gone with it.
 
 ## Evidence and policy limits
 

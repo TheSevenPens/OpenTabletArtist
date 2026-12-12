@@ -14,6 +14,8 @@ namespace OpenTabletArtist.Domain;
 /// <see cref="RawPressure"/> is the device's own pressure count (<see cref="Pressure"/> is that over the tablet's
 /// maximum, clamped); <see cref="HasTilt"/> is whether the report carried tilt at all, so tilt 0 can be told apart
 /// from tilt the tablet does not measure. Both are 0/false for hand-built samples.
+/// <see cref="HasTwist"/> is whether the report carried barrel rotation (pens such as Wacom's Art Pen), so a twist
+/// of 0 can be told apart from a pen that doesn't measure it.
 /// </summary>
 public readonly record struct PenSample(
     double X,
@@ -28,7 +30,8 @@ public readonly record struct PenSample(
     int? HoverDistance = null,
     long Timestamp = 0,
     double RawPressure = 0,
-    bool HasTilt = false);
+    bool HasTilt = false,
+    bool HasTwist = false);
 
 /// <summary>Where the Test canvas gets its pen data.</summary>
 public enum PenInputSourceKind
@@ -46,5 +49,7 @@ public enum PenBrushMode
     AzimuthToRotation,
     AltitudeToSize,
     TwistToRotation,
+    /// <summary>A small crosshair at every report while the pen touches: black, every tenth one red.</summary>
+    Reports,
     PointerOnly,
 }

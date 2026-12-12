@@ -6,79 +6,37 @@ using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-/// <summary>Phase 3 of docs/design/windows-pen-pointer.md: which plugin auto-setup installs, and which
-/// tablets it moves onto which mode.</summary>
+/// <summary>docs/design/per-tablet-pen-output.md: auto-setup installs both plugins and puts tablets with no
+/// pen mode on the default method; it never moves a tablet between methods.</summary>
 public class PenOutputAutoSetupTests
 {
     private const PenOutputBackend PenPointer = PenOutputBackend.PenPointer;
     private const PenOutputBackend VMulti = PenOutputBackend.VMultiWindowsInk;
 
-    // --- SetupActions.NeedsSwitch: which tablets are candidates ---
+    // --- SetupActions.NeedsSwitch: only a tablet on no pen mode is a candidate ---
 
     [Theory]
-    // No pen mode: always moved onto the method in use.
-    [InlineData(null, PenPointer, false, true)]
-    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", PenPointer, false, true)]
-    [InlineData("OpenTabletDriver.Desktop.Output.RelativeMode", VMulti, false, true)]
-    // Already on the method in use: left alone.
-    [InlineData(PenOutput.PenPointerModePath, PenPointer, true, false)]
-    [InlineData(PenOutput.WinInkAbsoluteModePath, VMulti, true, false)]
-    [InlineData(PenOutput.WinInkRelativeModePath, VMulti, true, false)]
-    // On the other method: moved only when asked to (decision 3: Windows Ink is never silently replaced).
-    [InlineData(PenOutput.WinInkAbsoluteModePath, PenPointer, false, false)]
-    [InlineData(PenOutput.WinInkAbsoluteModePath, PenPointer, true, true)]
-    [InlineData(PenOutput.PenPointerModePath, VMulti, false, false)]
-    [InlineData(PenOutput.PenPointerModePath, VMulti, true, true)]
-    public void NeedsSwitch(string? mode, PenOutputBackend target, bool replaceOther, bool expected) =>
-        Assert.Equal(expected, SetupActions.NeedsSwitch(mode, target, replaceOther));
+    [InlineData(null, true)]
+    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", true)]
+    [InlineData("OpenTabletDriver.Desktop.Output.RelativeMode", true)]
+    // On either method: left alone. The method is per tablet and only the user moves it.
+    [InlineData(PenOutput.PenPointerModePath, false)]
+    [InlineData(PenOutput.WinInkAbsoluteModePath, false)]
+    [InlineData(PenOutput.WinInkRelativeModePath, false)]
+    public void NeedsSwitch(string? mode, bool expected) =>
+        Assert.Equal(expected, SetupActions.NeedsSwitch(mode));
 
-    // --- PenOutputAutoSetup.Plan: whether to switch at all ---
+    // --- PenOutputAutoSetup.PluginsToInstall: both, unless this Windows can't run Pen Pointer ---
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]    // unknown: the plugin is harmless, and the user may pick it
+    public void BothPluginsAreInstalled(bool? supported) =>
+        Assert.Equal([VMulti, PenPointer], PenOutputAutoSetup.PluginsToInstall(supported));
 
     [Fact]
-    public void PenPointer_SwitchesWithoutVMulti_ButNeverReplacesWindowsInk()
-    {
-        var plan = PenOutputAutoSetup.Plan(PenPointer, PenOutputPreference.Automatic, penPointerSupported: true,
-            vmultiFunctional: false, penPointerFailed: false);
-
-        Assert.True(plan.Switch);
-        Assert.False(plan.ReplaceOtherPenOutput);
-    }
-
-    [Fact]
-    public void PenPointer_StopsSwitchingOnceThePluginHasFailedToStart()
-    {
-        var plan = PenOutputAutoSetup.Plan(PenPointer, PenOutputPreference.Automatic, true,
-            vmultiFunctional: false, penPointerFailed: true);
-
-        Assert.False(plan.Switch);
-    }
-
-    [Theory]
-    [InlineData(PenOutputPreference.Automatic, false)]
-    [InlineData(PenOutputPreference.VMultiWindowsInk, true)]
-    public void VMulti_WaitsForAFunctionalDriver(PenOutputPreference preference, bool? supported)
-    {
-        var plan = PenOutputAutoSetup.Plan(VMulti, preference, supported, vmultiFunctional: false, penPointerFailed: false);
-
-        Assert.False(plan.Switch);
-        Assert.False(plan.ReplaceOtherPenOutput);
-    }
-
-    [Theory]
-    // The user chose VMulti (for example with "Use VMulti" after Pen Pointer failed): Pen Pointer tablets move.
-    [InlineData(PenOutputPreference.VMultiWindowsInk, true, true)]
-    // This Windows can't run Pen Pointer: a tablet on it has no pen at all, so it moves.
-    [InlineData(PenOutputPreference.Automatic, false, true)]
-    // Unknown capability: not enough to undo Pen Pointer on a PC where it may work.
-    [InlineData(PenOutputPreference.Automatic, null, false)]
-    public void VMulti_ReplacesPenPointer_OnlyWhenPenPointerCantBeWanted(
-        PenOutputPreference preference, bool? supported, bool replaces)
-    {
-        var plan = PenOutputAutoSetup.Plan(VMulti, preference, supported, vmultiFunctional: true, penPointerFailed: false);
-
-        Assert.True(plan.Switch);
-        Assert.Equal(replaces, plan.ReplaceOtherPenOutput);
-    }
+    public void OnAWindowsThatCantRunPenPointer_OnlyWindowsInkIsInstalled() =>
+        Assert.Equal([VMulti], PenOutputAutoSetup.PluginsToInstall(false));
 
     // --- PenOutputPluginService: each method reads its own plugin folder ---
 

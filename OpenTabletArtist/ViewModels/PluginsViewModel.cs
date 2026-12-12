@@ -28,19 +28,15 @@ public partial class PluginsViewModel : ObservableObject, IDisposable
     public bool HasPlugins => Plugins.Count > 0;
     partial void OnPluginsChanged(List<PluginInfo> value) => OnPropertyChanged(nameof(HasPlugins));
 
-    /// <summary>The pen-output section (the pen input method and its plugins), shown beside the plugin list —
-    /// it manages plugins, so it belongs with them rather than under DRIVERS with the VMulti driver
-    /// (#wininK-to-plugins).
-    ///
-    /// Null off Windows. Nothing inside the section guards the OS itself: both plugins are Windows plugins,
-    /// and PLUGINS is not filtered off other platforms. The composition root decides, so this stays a pure
-    /// container and the OS check stays in one place.</summary>
-    public PenOutputMethodViewModel? PenOutput { get; }
+    /// <summary>The pen-output status (both methods, each with its plugin's card), shown in the right column.
+    /// Null off Windows: both plugins are Windows plugins, and the composition root makes that call so the OS
+    /// check stays in one place.</summary>
+    public PenOutputStatusViewModel? PenOutput { get; }
 
     public bool HasPenOutput => PenOutput != null;
 
     public PluginsViewModel(IDeviceData deviceData, ISettingsCoordinator settings,
-                            PenOutputMethodViewModel? penOutput = null)
+                            PenOutputStatusViewModel? penOutput = null)
     {
         PenOutput = penOutput;
         _deviceData = deviceData;

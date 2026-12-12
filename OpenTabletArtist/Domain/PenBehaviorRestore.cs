@@ -17,13 +17,10 @@ public static class PenBehaviorRestore
 
     /// <summary>Set <paramref name="profile"/> to the artist-recommended pen behaviour. Returns true if it
     /// changed anything (so the caller can skip a no-op apply).</summary>
-    /// <param name="target">The pen-output method in use (<c>PenOutputMethod.Current</c>). A tablet on no pen
-    /// mode is set to this method's absolute mode. A tablet already on Windows Ink is left alone (it works
-    /// wherever VMulti is installed, and switching it changes what its pen buttons do), and so is one already
-    /// on the target. A tablet on Windows Pen Pointer while the method is VMulti + Windows Ink is switched:
-    /// either the PC cannot run Pen Pointer, or the user chose VMulti.</param>
-    public static bool ToRecommended(Profile profile, bool isWindows,
-        PenOutputBackend target = PenOutputBackend.VMultiWindowsInk)
+    /// <remarks>A tablet on either pen-output method keeps it: the method is per tablet and the user's
+    /// (docs/design/per-tablet-pen-output.md). A tablet on no pen mode is set to the default method's
+    /// absolute mode, Windows Ink.</remarks>
+    public static bool ToRecommended(Profile profile, bool isWindows)
     {
         var changed = false;
         var b = profile.BindingSettings;
@@ -32,12 +29,9 @@ public static class PenBehaviorRestore
         // there is no Windows Ink mode to switch to).
         if (isWindows)
         {
-            var path = profile.OutputMode?.Path ?? "";
-            var current = PenOutput.BackendOf(path);
-            bool keep = current == target || current == PenOutputBackend.VMultiWindowsInk;
-            if (!keep)
+            if (!PenOutput.IsPenOutput(profile.OutputMode?.Path))
             {
-                var mode = PenOutput.AbsoluteModePath(target);
+                var mode = PenOutput.AbsoluteModePath(PenOutput.DefaultBackend);
                 profile.OutputMode ??= new PluginSettingStore(mode, true);
                 profile.OutputMode.Path = mode;
                 changed = true;

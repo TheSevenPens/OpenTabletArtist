@@ -33,25 +33,23 @@ public sealed record TabletAboutInfo
     private const double MmPerInch = 25.4;
 
     /// <summary>
-    /// A length in millimetres, with inches after it — the app's one way of writing a measurement.
+    /// A length in the unit chosen on Settings → Theme → Units: "268.5 mm", or "10.6 in".
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Both units, always, rather than a unit toggle. The toggle it replaces on the mapping tab made the
-    /// artist choose in order to read, and then made the answer depend on a switch they had set on some
-    /// other visit. A tablet's own spec sheet is in one unit and the display it maps to is quoted in the
-    /// other, so whichever the toggle was on, half the comparisons needed it flipped.
-    /// </para>
-    /// <para>
-    /// Shared so the two places that print measurements cannot drift apart. They already had: the About
-    /// tab wrote both units inline, the mapping tab wrote one and switched.
-    /// </para>
+    /// This used to print both units every time, after a metric/imperial toggle on the mapping tab was
+    /// removed for making the artist pick a unit in order to read a number. The choice is back as one
+    /// app-wide preference rather than a switch beside each table, so the About and Mapping tabs always
+    /// agree, and the shared formatter keeps them from drifting apart.
     /// </remarks>
-    public static string FormatLength(double mm) => $"{mm:0.#} mm  ({mm / MmPerInch:0.0} in)";
+    public static string FormatLength(double mm, MeasurementUnits units) =>
+        units == MeasurementUnits.Imperial ? $"{mm / MmPerInch:0.0} in" : $"{mm:0.#} mm";
 
-    /// <summary>A width × height pair in both units, as <see cref="FormatLength"/> does for one.</summary>
-    public static string FormatSize(double widthMm, double heightMm) =>
-        $"{widthMm:0.#} × {heightMm:0.#} mm  ({widthMm / MmPerInch:0.0} × {heightMm / MmPerInch:0.0} in)";
+    /// <summary>A width × height pair in the chosen unit, the unit written once: "224 × 148 mm".</summary>
+    public static string FormatSize(double widthMm, double heightMm, MeasurementUnits units) =>
+        units == MeasurementUnits.Imperial
+            ? $"{widthMm / MmPerInch:0.0} × {heightMm / MmPerInch:0.0} in"
+            : $"{widthMm:0.#} × {heightMm:0.#} mm";
+
 
     /// <summary>
     /// Format the active-area aspect ratio normalized to 16 in the numerator (e.g. "16:10"; a square →

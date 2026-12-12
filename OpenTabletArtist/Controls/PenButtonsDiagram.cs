@@ -35,7 +35,7 @@ public sealed class PenButtonsDiagram : Control
     public int ButtonCount { get => GetValue(ButtonCountProperty); set => SetValue(ButtonCountProperty, value); }
     /// <summary>Draw the lines to the cards. Off when the cards are stacked, where the lines would mean nothing.</summary>
     public bool ShowConnectors { get => GetValue(ShowConnectorsProperty); set => SetValue(ShowConnectorsProperty, value); }
-    /// <summary>The gap between the cards, so the lines meet the middle of each.</summary>
+    /// <summary>The gap between the cards, so each line ends above its card's number.</summary>
     public double CardGap { get => GetValue(CardGapProperty); set => SetValue(CardGapProperty, value); }
     public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
     public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }

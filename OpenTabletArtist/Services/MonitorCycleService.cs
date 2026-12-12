@@ -19,17 +19,19 @@ public sealed class MonitorCycleService
     private readonly ISettingsCoordinator _settings;
     private readonly IDeviceData _device;
     private readonly Func<IReadOnlyList<DisplayInfo>> _displays;
+    private readonly Func<string, bool> _includesAllDisplays;
 
     /// <summary>Fired after each cycle attempt with a short user-facing message for the toast — either the
     /// new mapping ("Wacom … → Display 2") or why nothing changed ("Only one display connected").</summary>
     public event Action<string>? Cycled;
 
     public MonitorCycleService(ISettingsCoordinator settings, IDeviceData device,
-        Func<IReadOnlyList<DisplayInfo>>? displays = null)
+        Func<IReadOnlyList<DisplayInfo>>? displays = null, Func<string, bool>? includesAllDisplays = null)
     {
         _settings = settings;
         _device = device;
         _displays = displays ?? DisplayEnumerator.Enumerate;
+        _includesAllDisplays = includesAllDisplays ?? DisplayToggleSettings.IncludesAllDisplays;
     }
 
     /// <summary>Remap the active tablet to the next monitor, or with <paramref name="backwards"/> the previous one.
@@ -54,14 +56,16 @@ public sealed class MonitorCycleService
         var displays = _displays();
         if (displays.Count < 2) { Cycled?.Invoke("Only one display connected"); return; }
 
-        // The display after (or before) the currently-mapped one, wrapping. If it's not on a whole monitor,
-        // forwards starts at the first display and backwards at the last.
-        var current = DisplayMappingApplier.CurrentlyMapped(profile, displays);
-        int idx = current == null ? -1 : IndexOf(displays, current.Number);
-        int n = displays.Count;
+        // The stop after (or before) the current one, wrapping. The stops are the displays, with "All
+        // displays" first when this tablet includes it (the Display toggle tab). If the mapping isn't on
+        // any stop, forwards starts at the first and backwards at the last.
+        var stops = DisplayToggleStops.Stops(displays, _includesAllDisplays(tabletName));
+        var current = DisplayMappingApplier.CurrentlyMapped(profile, stops);
+        int idx = current == null ? -1 : IndexOf(stops, current.Number);
+        int n = stops.Count;
         var next = backwards
-            ? displays[idx < 0 ? n - 1 : (idx - 1 + n) % n]
-            : displays[(idx + 1) % n];
+            ? stops[idx < 0 ? n - 1 : (idx - 1 + n) % n]
+            : stops[(idx + 1) % n];
 
         if (!DisplayMappingApplier.ApplyToProfile(profile, _device.GetTabletDigitizer(tabletName), next, displays))
         {

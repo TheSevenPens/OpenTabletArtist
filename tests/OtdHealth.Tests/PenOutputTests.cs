@@ -62,24 +62,9 @@ public class PenOutputTests
         }
     }
 
-    [Theory]
-    [InlineData(PenOutputPreference.Automatic, true, PenOutputBackend.PenPointer)]
-    [InlineData(PenOutputPreference.Automatic, false, PenOutputBackend.VMultiWindowsInk)]
-    [InlineData(PenOutputPreference.Automatic, null, PenOutputBackend.VMultiWindowsInk)] // unknown → never risk it
-    [InlineData(PenOutputPreference.PenPointer, true, PenOutputBackend.PenPointer)]
-    [InlineData(PenOutputPreference.PenPointer, false, PenOutputBackend.PenPointer)]
-    [InlineData(PenOutputPreference.PenPointer, null, PenOutputBackend.PenPointer)]
-    [InlineData(PenOutputPreference.VMultiWindowsInk, true, PenOutputBackend.VMultiWindowsInk)]
-    [InlineData(PenOutputPreference.VMultiWindowsInk, false, PenOutputBackend.VMultiWindowsInk)]
-    [InlineData(PenOutputPreference.VMultiWindowsInk, null, PenOutputBackend.VMultiWindowsInk)]
-    public void Resolve_FollowsTheOverride_ElseTheCapability(PenOutputPreference preference, bool? supported,
-        PenOutputBackend expected) =>
-        Assert.Equal(expected, PenOutputChoice.Resolve(preference, supported));
-
     [Fact]
     public void EnumsSerializeByName()
     {
         Assert.Equal("\"PenPointer\"", System.Text.Json.JsonSerializer.Serialize(PenOutputBackend.PenPointer));
-        Assert.Equal("\"Automatic\"", System.Text.Json.JsonSerializer.Serialize(PenOutputPreference.Automatic));
     }
 }

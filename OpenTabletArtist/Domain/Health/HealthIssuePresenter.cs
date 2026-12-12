@@ -43,24 +43,25 @@ internal static class HealthIssuePresenter
     {
         HealthCheckCodes.WinInkNotInstalled => new HealthIssue("winink.notInstalled", Severity(f.Severity),
                 "Windows Ink plugin not installed",
-                "Without the plugin, you will not get pressure or tilt",
+                "Tablets on Windows Ink need it for pressure and tilt",
                 new Remediation("Fix", RemediationArea.WindowsInk)),
         HealthCheckCodes.WinInkVersionMismatch => new HealthIssue("winink.versionMismatch", Severity(f.Severity),
                 "Windows Ink plugin may be incompatible",
                 "Not the plugin version OTA expected",
                 new Remediation("Fix", RemediationArea.WindowsInk)),
+        // Never optional (docs/design/per-tablet-pen-output.md, question B): Broken when a tablet is on Windows
+        // Ink, Misconfigured otherwise, and the copy says why it matters either way.
         HealthCheckCodes.VMultiNotInstalled => new HealthIssue("vmulti.notInstalled", Severity(f.Severity),
                 "VMulti driver not installed",
-                "Without VMulti you will not be able to use Windows Ink and get pressure and tilt",
-                new Remediation("Fix", RemediationArea.VMulti)),
-        HealthCheckCodes.VMultiNotNeeded => new HealthIssue("vmulti.notNeeded", Severity(f.Severity),
-                "VMulti driver is no longer needed",
-                "This PC sends pressure and tilt through Windows Pen Pointer, so the VMulti driver isn't used. " +
-                "You can uninstall it.",
-                new Remediation("Review", RemediationArea.VMulti)),
+                f.Severity == OtdHealth.HealthSeverity.Broken
+                    ? "Tablets on Windows Ink get no pressure or tilt without it. VMulti is the proven way " +
+                      "OpenTabletDriver delivers pressure and tilt."
+                    : "Install the VMulti driver. It's the proven way OpenTabletDriver delivers pressure and " +
+                      "tilt, and the safe fallback if Windows Pen Pointer doesn't work on this PC.",
+                new Remediation("Install", RemediationArea.VMulti)),
         HealthCheckCodes.PenPointerNotInstalled => new HealthIssue("penpointer.notInstalled", Severity(f.Severity),
                 "Windows Pen Pointer plugin not installed",
-                "Without the plugin, you will not get pressure or tilt",
+                "Tablets on Windows Pen Pointer need it for pressure and tilt",
                 new Remediation("Fix", RemediationArea.PenPointer)),
         HealthCheckCodes.PenPointerVersionMismatch => new HealthIssue("penpointer.versionMismatch", Severity(f.Severity),
                 "Windows Pen Pointer plugin may be incompatible",
@@ -70,13 +71,13 @@ internal static class HealthIssuePresenter
                 "Windows Pen Pointer couldn't start",
                 "Windows didn't create the pen device that Windows Pen Pointer needs, so the pen won't work" +
                 WindowsVersionSuffix(f) + ". This usually means Windows is missing updates. Install all Windows " +
-                "updates and restart, or use the VMulti driver instead.",
-                new Remediation("Use VMulti", RemediationArea.UseVMultiInstead)),
+                "updates and restart, or switch the tablet to Windows Ink on its About tab.",
+                new Remediation("Review", RemediationArea.PenPointer)),
         HealthCheckCodes.WindowsPenPointerUnsupported => new HealthIssue("windows.penPointerUnsupported", Severity(f.Severity),
-                "This PC needs the VMulti driver for pressure and tilt",
-                "This version of Windows" + WindowsVersionSuffix(f) + " can't use Windows Pen Pointer, so pressure " +
-                "and tilt go through the VMulti driver. Windows 11 version 24H2 or later, with recent updates, " +
-                "doesn't need VMulti.",
+                "Windows Pen Pointer isn't available on this PC",
+                "This version of Windows" + WindowsVersionSuffix(f) + " can't run Windows Pen Pointer, so tablets " +
+                "use Windows Ink with the VMulti driver. Windows 11 version 24H2 or later, with recent updates, " +
+                "can run it.",
                 Remediation: null),
         HealthCheckCodes.DriverConflict => new HealthIssue("driver.conflict",
             Severity(f.Severity),
@@ -93,25 +94,20 @@ internal static class HealthIssuePresenter
             "OpenTabletDriver can't read your tablet",
             "Grant Input Monitoring permission to allow OpenTabletDriver to connect to your tablet",
             new Remediation("Open Settings", RemediationArea.InputMonitoring)),
-        HealthCheckCodes.TabletNotWinInk => new HealthIssue($"tablet.notWinInk:{f.TabletName}", Severity(f.Severity),
-                    $"{f.TabletName}: not using Windows Ink",
-                    "This tablet's pen behavior isn't set to a Windows Ink mode, so pressure and tilt " +
-                    "won't work.",
+        // The tablet's method is its own (docs/design/per-tablet-pen-output.md): Fix restores the pen settings
+        // on the default method, Windows Ink; Review opens About › output, where the method is chosen.
+        HealthCheckCodes.TabletNoPenMode => new HealthIssue($"tablet.noPenMode:{f.TabletName}", Severity(f.Severity),
+                    $"{f.TabletName}: no pen mode",
+                    "This tablet isn't on Windows Ink or Windows Pen Pointer, so pressure and tilt won't work.",
                     new Remediation("Fix", RemediationArea.RestorePenBehavior, f.TabletName),
-                    Secondary: new Remediation("Review", RemediationArea.TabletPenBehavior, f.TabletName)),
-        HealthCheckCodes.TabletNotPenPointer => new HealthIssue($"tablet.notPenPointer:{f.TabletName}", Severity(f.Severity),
-                    $"{f.TabletName}: not using Windows Pen Pointer",
-                    "This tablet's pen behavior isn't set to Windows Pen Pointer, so pressure and tilt " +
-                    "won't work.",
-                    new Remediation("Fix", RemediationArea.RestorePenBehavior, f.TabletName),
-                    Secondary: new Remediation("Review", RemediationArea.TabletPenBehavior, f.TabletName)),
-        HealthCheckCodes.TabletLegacyInk => new HealthIssue($"tablet.legacyInk:{f.TabletName}", Severity(f.Severity),
-                    $"{f.TabletName}: can switch to Windows Pen Pointer",
-                    "This tablet uses Windows Ink, which needs the VMulti driver. This PC supports Windows Pen " +
-                    "Pointer, which needs no driver. Pen buttons set to a mouse click or scroll don't work with " +
-                    "Windows Pen Pointer.",
-                    new Remediation("Switch", RemediationArea.SwitchTabletToPenPointer, f.TabletName),
-                    Secondary: new Remediation("Review", RemediationArea.TabletPenBehavior, f.TabletName)),
+                    Secondary: new Remediation("Review", RemediationArea.TabletOutput, f.TabletName)),
+        HealthCheckCodes.TabletPenPointerUnavailable => new HealthIssue($"tablet.penPointerUnavailable:{f.TabletName}",
+                    Severity(f.Severity),
+                    $"{f.TabletName}: Windows Pen Pointer can't run here",
+                    "This tablet is set to Windows Pen Pointer, which this version of Windows can't run, so the pen " +
+                    "has no pressure or tilt. Windows Ink with the VMulti driver works on every version.",
+                    new Remediation("Use Windows Ink", RemediationArea.SwitchTabletToWindowsInk, f.TabletName),
+                    Secondary: new Remediation("Review", RemediationArea.TabletOutput, f.TabletName)),
         HealthCheckCodes.TabletDynamicsOff => new HealthIssue($"tablet.dynamicsOff:{f.TabletName}", Severity(f.Severity),
                 $"{f.TabletName}: Pen Dynamics filter is off",
                 "The Pen Dynamics filter is required for pressure curve and smoothing.",

@@ -15,7 +15,9 @@ namespace OpenTabletArtist.ViewModels;
 /// The "VMulti Driver" page (Advanced): install / uninstall the VMulti virtual-pen driver and show its
 /// detection status. VMulti is a prerequisite for the Windows Ink output mode — the Windows Ink plugin
 /// injects pen pressure/tilt through VMulti's virtual HID device — so its state feeds the health-check
-/// catalog (#317). On PCs that use Windows Pen Pointer instead it isn't needed, and the page says so. Moved off Home so Home just flags a missing driver and directs here.
+/// catalog (#317). It is wanted on every Windows PC, including ones whose tablets use Windows Pen Pointer: it
+/// is the proven fallback (docs/design/per-tablet-pen-output.md, question B). Moved off Home so Home just
+/// flags a missing driver and directs here.
 /// </summary>
 public partial class VMultiViewModel : ObservableObject, IDisposable
 {
@@ -27,36 +29,13 @@ public partial class VMultiViewModel : ObservableObject, IDisposable
     /// <summary>The page enumerates nothing itself: it shows what the health collector's VMulti probe saw
     /// (see <see cref="VMultiStatus"/>), so it says what Home says. It starts as "Checking..." and only
     /// moves once a report arrives, so it never claims "Not installed" before anyone has looked.</summary>
-    public VMultiViewModel(IDialogService dialogs, HealthService health, Func<PenOutputBackend>? method = null)
+    public VMultiViewModel(IDialogService dialogs, HealthService health)
     {
         _dialogs = dialogs;
         _health = health;
-        _method = method ?? (() => PenOutputMethod.Current);
         _health.PropertyChanged += OnHealthChanged;
-        PenOutputSettings.Changed += OnPreferenceChanged;
         Apply(VMultiStatus.From(_health.Analysis));
-        RefreshNeeded();
     }
-
-    private readonly Func<PenOutputBackend> _method;
-
-    /// <summary>This PC uses Windows Pen Pointer, so VMulti isn't needed for pressure and tilt. The page still
-    /// offers Uninstall, which is the point of showing it (docs/design/windows-pen-pointer.md).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNeeded))]
-    [NotifyPropertyChangedFor(nameof(ShowRequiredNote))]
-    private bool _notNeeded;
-
-    /// <summary>VMulti is part of the pen input method in use (VMulti + Windows Ink).</summary>
-    public bool IsNeeded => !NotNeeded;
-
-    /// <summary>"Required for pressure &amp; tilt": only when VMulti is known missing and actually needed.</summary>
-    public bool ShowRequiredNote => ShowNotInstalledNote && !NotNeeded;
-    partial void OnShowNotInstalledNoteChanged(bool value) => OnPropertyChanged(nameof(ShowRequiredNote));
-
-    private void OnPreferenceChanged() => Dispatcher.UIThread.Post(RefreshNeeded);
-
-    private void RefreshNeeded() => NotNeeded = _method() == PenOutputBackend.PenPointer;
 
     [ObservableProperty] private bool _vmultiInstalled;
     [ObservableProperty] private string _vmultiMessage = "Checking...";
@@ -235,7 +214,6 @@ public partial class VMultiViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _health.PropertyChanged -= OnHealthChanged;
-        PenOutputSettings.Changed -= OnPreferenceChanged;
         _cts.Cancel();
         _cts.Dispose();
     }

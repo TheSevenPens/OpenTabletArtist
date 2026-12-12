@@ -27,20 +27,14 @@ public sealed class SetupActions
 
     /// <summary>Names of connected tablets that should move to <paramref name="target"/>'s output mode.
     ///
-    /// A tablet on no pen-output mode (no pressure or tilt) is always listed. A tablet already on the other
-    /// pen-output method is listed only when <paramref name="replaceOtherPenOutput"/> is set. Without it, a
-    /// tablet on Windows Ink is never moved to Windows Pen Pointer behind the user's back (design decision 3),
-    /// and a Windows Pen Pointer choice is never switched back to Windows Ink.</summary>
-    public IReadOnlyList<string> DetectedTabletsToSwitch(PenOutputBackend target, bool replaceOtherPenOutput = false) =>
-        _device.Profiles.Where(p => p.IsDetected && NeedsSwitch(p.Profile.OutputMode?.Path, target, replaceOtherPenOutput))
+    /// Only a tablet on no pen-output mode (no pressure or tilt) is listed. A tablet on either method keeps
+    /// it: the method is per tablet and only the user moves it (docs/design/per-tablet-pen-output.md).</summary>
+    public IReadOnlyList<string> DetectedTabletsToSwitch(PenOutputBackend target) =>
+        _device.Profiles.Where(p => p.IsDetected && NeedsSwitch(p.Profile.OutputMode?.Path))
             .Select(p => p.Tablet).ToList();
 
     /// <summary>The rule behind <see cref="DetectedTabletsToSwitch"/>, for one output mode path.</summary>
-    internal static bool NeedsSwitch(string? outputModePath, PenOutputBackend target, bool replaceOtherPenOutput)
-    {
-        var current = PenOutput.BackendOf(outputModePath);
-        return current == null || (current != target && replaceOtherPenOutput);
-    }
+    internal static bool NeedsSwitch(string? outputModePath) => PenOutput.BackendOf(outputModePath) == null;
 
     /// <summary>Sets the connected tablets that <see cref="DetectedTabletsToSwitch"/> lists to
     /// <paramref name="target"/>'s absolute mode, then applies. Returns how many tablets were changed (0 if
@@ -49,12 +43,12 @@ public sealed class SetupActions
     /// The single source of truth for the mode-set (the manual "enable" button and the auto-setup both
     /// call this). Each switched tablet is cleared from the opt-out set, since it's now on a pen mode.</summary>
     public async Task<int> SetDetectedTabletsToPenOutputAsync(PenOutputBackend target,
-        Func<string, bool>? include = null, bool replaceOtherPenOutput = false)
+        Func<string, bool>? include = null)
     {
         if (_settings.CurrentSettings is not { } settings) return 0;
         var path = PenOutput.AbsoluteModePath(target);
         int changed = 0;
-        foreach (var name in DetectedTabletsToSwitch(target, replaceOtherPenOutput))
+        foreach (var name in DetectedTabletsToSwitch(target))
         {
             if (include != null && !include(name)) continue;
             var prof = settings.Profiles.FirstOrDefault(p =>

@@ -7,10 +7,9 @@ public static class HealthCheckCodes
     public const string WinInkNotInstalled = "winink.notInstalled";
     /// <summary>The winink.versionMismatch diagnostic.</summary>
     public const string WinInkVersionMismatch = "winink.versionMismatch";
-    /// <summary>The vmulti.notInstalled diagnostic. Only raised when the pen-output method is VMulti + Windows Ink.</summary>
+    /// <summary>The vmulti.notInstalled diagnostic. Raised on every Windows PC: VMulti + Windows Ink is the
+    /// proven method and the fallback, so it is never optional (docs/design/per-tablet-pen-output.md).</summary>
     public const string VMultiNotInstalled = "vmulti.notInstalled";
-    /// <summary>The vmulti.notNeeded diagnostic: Windows Pen Pointer is in use and VMulti is still installed.</summary>
-    public const string VMultiNotNeeded = "vmulti.notNeeded";
     /// <summary>The penpointer.notInstalled diagnostic.</summary>
     public const string PenPointerNotInstalled = "penpointer.notInstalled";
     /// <summary>The penpointer.versionMismatch diagnostic.</summary>
@@ -18,8 +17,7 @@ public static class HealthCheckCodes
     /// <summary>The penpointer.failed diagnostic: the daemon reported that the Windows Pen Pointer device
     /// could not be created.</summary>
     public const string PenPointerFailed = "penpointer.failed";
-    /// <summary>The windows.penPointerUnsupported diagnostic: this Windows cannot run Windows Pen Pointer, so
-    /// VMulti is needed.</summary>
+    /// <summary>The windows.penPointerUnsupported diagnostic: this Windows cannot run Windows Pen Pointer.</summary>
     public const string WindowsPenPointerUnsupported = "windows.penPointerUnsupported";
     /// <summary>The driver.conflict diagnostic.</summary>
     public const string DriverConflict = "driver.conflict";
@@ -33,14 +31,13 @@ public static class HealthCheckCodes
     public const string DaemonSourceUnknown = "daemon.sourceUnknown";
     /// <summary>The daemon.versionMismatch diagnostic.</summary>
     public const string DaemonVersionMismatch = "daemon.versionMismatch";
-    /// <summary>The tablet.notWinInk diagnostic.</summary>
-    public const string TabletNotWinInk = "tablet.notWinInk";
-    /// <summary>The tablet.notPenPointer diagnostic: the method is Windows Pen Pointer and the tablet is on no
-    /// pen-output mode.</summary>
-    public const string TabletNotPenPointer = "tablet.notPenPointer";
-    /// <summary>The tablet.legacyInk diagnostic: the method is Windows Pen Pointer and the tablet is still on
-    /// Windows Ink.</summary>
-    public const string TabletLegacyInk = "tablet.legacyInk";
+    /// <summary>The tablet.noPenMode diagnostic: the tablet is on no pen-output mode, so it has no pressure or
+    /// tilt, and was not deliberately taken off one (that is <see cref="TabletWinInkOff"/>). Replaces the
+    /// retired tablet.notWinInk and tablet.notPenPointer, which judged the tablet by a PC-wide method.</summary>
+    public const string TabletNoPenMode = "tablet.noPenMode";
+    /// <summary>The tablet.penPointerUnavailable diagnostic: the tablet is set to Windows Pen Pointer on a
+    /// Windows that cannot run it, so it has no pen.</summary>
+    public const string TabletPenPointerUnavailable = "tablet.penPointerUnavailable";
     /// <summary>The tablet.winInkOff diagnostic.</summary>
     public const string TabletWinInkOff = "tablet.winInkOff";
     /// <summary>The tablet.penTipDisabled diagnostic.</summary>

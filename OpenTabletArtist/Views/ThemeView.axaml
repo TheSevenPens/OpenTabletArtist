@@ -24,6 +24,8 @@
                              Theme="{StaticResource SubtabRadioButton}" />
                 <RadioButton Content="COLORS" x:Name="ColorsSubtab"
                              Theme="{StaticResource SubtabRadioButton}" />
+                <RadioButton Content="UNITS" x:Name="UnitsSubtab"
+                             Theme="{StaticResource SubtabRadioButton}" />
             </StackPanel>
         </Border>
 
@@ -362,6 +364,32 @@
                                 Theme="{StaticResource GhostButton}" Padding="12,6"
                                 HorizontalAlignment="Left" Margin="0,4,0,0"
                                 ToolTip.Tip="Restore this theme's colors, opacity, backdrop and petals to their defaults" />
+                    </StackPanel>
+                </c:Section>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ══ UNITS ══ which unit lengths are printed in on the tablet About and Mapping tabs. Not a
+             theme setting as such, but a display preference, and this page is where those live. -->
+        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #UnitsSubtab.IsChecked}">
+            <StackPanel MaxWidth="560" HorizontalAlignment="Left">
+                <c:Section Title="Units">
+                    <StackPanel Spacing="10">
+                        <RadioButton GroupName="Units" x:Name="MetricOption" IsChecked="{Binding UnitsMetric}">
+                            <StackPanel>
+                                <TextBlock Text="Metric" FontWeight="SemiBold" />
+                                <TextBlock Classes="Detail" Text="Millimeters, e.g. 224 × 148 mm" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Units" x:Name="ImperialOption" IsChecked="{Binding UnitsImperial}">
+                            <StackPanel>
+                                <TextBlock Text="Imperial" FontWeight="SemiBold" />
+                                <TextBlock Classes="Detail" Text="Inches, e.g. 8.8 × 5.8 in" />
+                            </StackPanel>
+                        </RadioButton>
+                        <TextBlock Text="Used for the lengths on the tablet's About and Mapping tabs."
+                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </c:Section>
             </StackPanel>

@@ -36,6 +36,8 @@ public static class DeviceReportSample
         var tiltX = tilt?["X"]?.Value<double>() ?? 0;
         var tiltY = tilt?["Y"]?.Value<double>() ?? 0;
 
+        var hasTwist = TryTwistDegrees(report?["Rotation"], data["Tablet"]?["Properties"]?["Specifications"]?["Pen"], out var twist);
+
         // Hover height (0–255) is only on proximity-carrying reports; null when absent.
         int? hover = report?["HoverDistance"] is { } h ? h.Value<int>() : null;
 
@@ -47,11 +49,35 @@ public static class DeviceReportSample
             Pressure: Clamp01(pressure),
             TiltX: tiltX,
             TiltY: tiltY,
-            Twist: 0, // OTD device reports don't carry barrel twist
+            Twist: twist,
             IsDown: pressure > 0,
             HoverDistance: hover,
             RawPressure: rawPressure,
-            HasTilt: tilt is { Type: not JTokenType.Null });
+            HasTilt: tilt is { Type: not JTokenType.Null },
+            HasTwist: hasTwist);
+        return true;
+    }
+
+    /// <summary>
+    /// Barrel rotation in degrees, 0..360, from a report's raw <c>Rotation</c> (OTD's <c>IRotationReport</c>, sent by
+    /// pens such as Wacom's Art Pen). The raw value is in the pen's own units; its configuration gives their range as
+    /// <c>MinRotation</c>..<c>MaxRotation</c>, one full turn (the PTH-660's -899..900 is 1800 steps, 0.2° each).
+    /// False, with 0, when the report carries no rotation or the pen's range isn't known.
+    /// </summary>
+    internal static bool TryTwistDegrees(JToken? rotation, JToken? pen, out double degrees)
+    {
+        degrees = 0;
+        if (rotation is null || rotation.Type == JTokenType.Null) return false;
+        if (pen?["MinRotation"] is not { Type: not JTokenType.Null } minToken
+            || pen["MaxRotation"] is not { Type: not JTokenType.Null } maxToken) return false;
+
+        var min = minToken.Value<double>();
+        var max = maxToken.Value<double>();
+        var steps = max - min + 1;
+        if (steps <= 1) return false;
+
+        var turned = rotation.Value<double>() * 360.0 / steps % 360.0;
+        degrees = turned < 0 ? turned + 360.0 : turned;
         return true;
     }
 
