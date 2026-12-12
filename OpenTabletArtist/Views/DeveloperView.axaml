@@ -57,31 +57,28 @@
                                          IsChecked="{Binding Settings.ForceWinInkVersionMismatch}" />
                         <c:ToggleSetting Label="VMulti driver not installed"
                                          IsChecked="{Binding Settings.ForceVMultiNotInstalled}" />
-                        <c:ToggleSetting Label="VMulti driver no longer needed"
-                                         Description="Shows only when the method is Windows Pen Pointer (pen pointer tab)."
-                                         IsChecked="{Binding Settings.ForceVMultiNotNeeded}" />
-                        <c:ToggleSetting Label="Tablet: not using Windows Ink"
+                        <c:ToggleSetting Label="Tablet: no pen mode"
                                          Description="Emitted for a sample tablet; its Fix deep-links to that (absent) tablet."
-                                         IsChecked="{Binding Settings.ForceTabletNotWinInk}" />
+                                         IsChecked="{Binding Settings.ForceTabletNoPenMode}" />
                     </StackPanel>
                     <StackPanel Spacing="4" IsVisible="{Binding #TriggerPenPointerTab.IsChecked}">
                         <c:ToggleSetting Label="Pretend this PC supports Windows Pen Pointer"
-                                         Description="Health is judged as if the method were Windows Pen Pointer. Fixes still use the real method."
+                                         Description="Health is judged as if this Windows could run it. Fixes still use the real capability."
                                          IsChecked="{Binding Settings.ForcePenPointerSupported}" />
                         <c:ToggleSetting Label="Pretend this PC can't run Windows Pen Pointer"
                                          IsChecked="{Binding Settings.ForcePenPointerUnsupported}" />
                         <c:ToggleSetting Label="Windows Pen Pointer plugin not installed"
-                                         Description="Shows only when the method is Windows Pen Pointer (the first toggle on this tab)."
+                                         Description="A suggestion unless a tablet is on Windows Pen Pointer, then broken."
                                          IsChecked="{Binding Settings.ForcePenPointerNotInstalled}" />
                         <c:ToggleSetting Label="Windows Pen Pointer plugin may be incompatible"
-                                         Description="Shows only when the method is Windows Pen Pointer (the first toggle on this tab)."
+                                         Description="A suggestion unless a tablet is on Windows Pen Pointer."
                                          IsChecked="{Binding Settings.ForcePenPointerVersionMismatch}" />
                         <c:ToggleSetting Label="Windows Pen Pointer couldn't start"
-                                         Description="Shows only when the method is Windows Pen Pointer (the first toggle on this tab)."
+                                         Description="Adds a sample tablet on Windows Pen Pointer, since it matters only to one."
                                          IsChecked="{Binding Settings.ForcePenPointerFailed}" />
-                        <c:ToggleSetting Label="Tablet: can switch to Windows Pen Pointer"
-                                         Description="A sample tablet on Windows Ink. Shows only when the method is Windows Pen Pointer."
-                                         IsChecked="{Binding Settings.ForceTabletLegacyInk}" />
+                        <c:ToggleSetting Label="Tablet: on Windows Pen Pointer, which this Windows can't run"
+                                         Description="A sample tablet on Windows Pen Pointer, judged as if this Windows can't run it."
+                                         IsChecked="{Binding Settings.ForceTabletPenPointerUnavailable}" />
                     </StackPanel>
                     <StackPanel Spacing="4" IsVisible="{Binding #TriggerTabletSetupTab.IsChecked}">
                         <c:ToggleSetting Label="Tablet: mapped area partly off-screen"

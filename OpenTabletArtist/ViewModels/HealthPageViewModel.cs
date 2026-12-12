@@ -132,15 +132,13 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
             case RemediationArea.VMulti:
                 _openVMulti?.Invoke();
                 break;
-            case RemediationArea.UseVMultiInstead:
-                // Windows Pen Pointer can't work here: remember VMulti + Windows Ink, then go where the
-                // driver is installed. Health re-evaluates on the preference change.
-                Services.PenOutputSettings.Preference = OtdHealth.PenOutputPreference.VMultiWindowsInk;
-                _openVMulti?.Invoke();
-                break;
-            case RemediationArea.SwitchTabletToPenPointer:
+            case RemediationArea.SwitchTabletToWindowsInk:
                 if (!string.IsNullOrEmpty(r.TabletName))
-                    _ = _session.SwitchTabletToPenOutputAsync(r.TabletName, OtdHealth.PenOutputBackend.PenPointer);
+                    _ = _session.SwitchTabletToPenOutputAsync(r.TabletName, OtdHealth.PenOutputBackend.VMultiWindowsInk);
+                break;
+            case RemediationArea.TabletOutput:
+                // The tablet page's About tab, whose output section holds the tablet's pen-output method.
+                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.About);
                 break;
             case RemediationArea.DriverCleanup:
                 _openDriverCleanup?.Invoke();

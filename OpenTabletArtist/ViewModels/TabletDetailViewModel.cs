@@ -30,6 +30,8 @@ public enum TabletDetailTab
     PenInputs,
     PenDynamics,
     PenTilt,
+    // The tablet page's About tab: its output section holds the pen-output method (per-tablet-pen-output.md).
+    About,
 }
 
 /// <summary>One row of the Calibration tab's positional report (#460): the target it was captured for

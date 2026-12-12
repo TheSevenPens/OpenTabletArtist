@@ -5,18 +5,20 @@ using AppHealthEvaluator = OpenTabletArtist.Domain.Health.HealthEvaluator;
 
 namespace OpenTabletArtist.Tests;
 
-/// <summary>The Windows Pen Pointer cards and their actions (docs/design/windows-pen-pointer.md).</summary>
+/// <summary>The pen-output cards and their actions, with per-tablet pen output
+/// (docs/design/per-tablet-pen-output.md).</summary>
 public class PenPointerHealthPresentationTests
 {
-    private static HealthIssue Card(string code, string? tablet = null, string? version = null) =>
-        Assert.Single(HealthIssuePresenter.Present([new(code, CoreSeverity.Recommendation, tablet,
+    private static HealthIssue Card(string code, string? tablet = null, string? version = null,
+        CoreSeverity severity = CoreSeverity.Recommendation) =>
+        Assert.Single(HealthIssuePresenter.Present([new(code, severity, tablet,
             version == null ? null : new HealthEvidence { WindowsVersion = version }, tablet)]));
 
     [Theory]
     [InlineData(HealthCheckCodes.PenPointerNotInstalled, RemediationArea.PenPointer)]
     [InlineData(HealthCheckCodes.PenPointerVersionMismatch, RemediationArea.PenPointer)]
-    [InlineData(HealthCheckCodes.PenPointerFailed, RemediationArea.UseVMultiInstead)]
-    [InlineData(HealthCheckCodes.VMultiNotNeeded, RemediationArea.VMulti)]
+    [InlineData(HealthCheckCodes.PenPointerFailed, RemediationArea.PenPointer)]
+    [InlineData(HealthCheckCodes.VMultiNotInstalled, RemediationArea.VMulti)]
     public void SystemCards_LeadToTheRightPlace(string code, RemediationArea area) =>
         Assert.Equal(area, Card(code).Remediation!.Area);
 
@@ -31,33 +33,48 @@ public class PenPointerHealthPresentationTests
     }
 
     [Fact]
-    public void Failed_OffersVMulti_AndNamesTheVersion()
+    public void Failed_PointsAtWindowsInk_AndNamesTheVersion()
     {
         var card = Card(HealthCheckCodes.PenPointerFailed, version: "24H2 (build 26100.1000)");
-        Assert.Equal("Use VMulti", card.Remediation!.ActionLabel);
+        Assert.Contains("Windows Ink", card.Detail);
         Assert.Contains("24H2 (build 26100.1000)", card.Detail);
     }
 
+    /// <summary>VMulti must not read as optional (question B): the Misconfigured copy says why it matters even
+    /// with no tablet on Windows Ink, and the Broken copy names the tablets that need it.</summary>
     [Fact]
-    public void NotPenPointer_RestoresPenBehavior_WithAReview()
+    public void MissingVMulti_SaysWhyItMatters_AtEitherSeverity()
     {
-        var card = Card(HealthCheckCodes.TabletNotPenPointer, "Tablet A");
-        Assert.Equal("tablet.notPenPointer:Tablet A", card.Id);
+        var spare = Card(HealthCheckCodes.VMultiNotInstalled, severity: CoreSeverity.Misconfigured);
+        Assert.Equal(OpenTabletArtist.Domain.Health.HealthSeverity.Misconfigured, spare.Severity);
+        Assert.Contains("safe fallback", spare.Detail);
+        Assert.Contains("proven", spare.Detail);
+        Assert.Equal("Install", spare.Remediation!.ActionLabel);
+
+        var needed = Card(HealthCheckCodes.VMultiNotInstalled, severity: CoreSeverity.Broken);
+        Assert.Contains("Tablets on Windows Ink", needed.Detail);
+    }
+
+    [Fact]
+    public void NoPenMode_RestoresPenBehavior_AndReviewsTheTabletsOutput()
+    {
+        var card = Card(HealthCheckCodes.TabletNoPenMode, "Tablet A");
+        Assert.Equal("tablet.noPenMode:Tablet A", card.Id);
         Assert.Equal(new Remediation("Fix", RemediationArea.RestorePenBehavior, "Tablet A"), card.Remediation);
-        Assert.Equal(RemediationArea.TabletPenBehavior, card.Secondary!.Area);
+        Assert.Equal(new Remediation("Review", RemediationArea.TabletOutput, "Tablet A"), card.Secondary);
     }
 
     [Fact]
-    public void LegacyInk_OffersASwitch_AndWarnsAboutMouseButtons()
+    public void PenPointerUnavailable_MovesTheTabletToWindowsInk()
     {
-        var card = Card(HealthCheckCodes.TabletLegacyInk, "Tablet A");
-        Assert.Equal(new Remediation("Switch", RemediationArea.SwitchTabletToPenPointer, "Tablet A"), card.Remediation);
-        Assert.Contains("mouse click", card.Detail);
-        Assert.Equal(RemediationArea.TabletPenBehavior, card.Secondary!.Area);   // the tablet's own mode
+        var card = Card(HealthCheckCodes.TabletPenPointerUnavailable, "Tablet A");
+        Assert.Equal("tablet.penPointerUnavailable:Tablet A", card.Id);
+        Assert.Equal(new Remediation("Use Windows Ink", RemediationArea.SwitchTabletToWindowsInk, "Tablet A"), card.Remediation);
+        Assert.Equal(RemediationArea.TabletOutput, card.Secondary!.Area);
     }
 
     [Fact]
-    public void OnAPenPointerPc_NoVMultiOrWindowsInkCardIsShown()
+    public void ATabletOnPenPointer_WithNoVMulti_StillGetsTheVMultiCard()
     {
         var issues = AppHealthEvaluator.Evaluate(new HealthInputs
         {
@@ -65,42 +82,27 @@ public class PenPointerHealthPresentationTests
             DaemonConnected = true,
             PenPointerSupported = true,
             PenPointerInstalled = true,
-            WinInkInstalled = false,
+            WinInkInstalled = true,
             VMultiInstalled = false,
             Tablets = [new TabletHealthInput("Tablet A", true, false, OutputModeIsPenPointer: true)],
         });
-        Assert.Empty(issues);
+        var card = Assert.Single(issues);
+        Assert.Equal(("vmulti.notInstalled", OpenTabletArtist.Domain.Health.HealthSeverity.Misconfigured), (card.Id, card.Severity));
     }
 
     [Fact]
-    public void OnAPcWithUnknownSupport_TheVMultiCardsAreUnchanged()
+    public void ATabletOnWindowsInk_OnAPcThatCanRunPenPointer_RaisesNothing()
     {
         var issues = AppHealthEvaluator.Evaluate(new HealthInputs
-        {
-            IsWindows = true,
-            DaemonConnected = true,
-            WinInkInstalled = true,
-            VMultiInstalled = false,
-            Tablets = [new TabletHealthInput("Tablet A", true, true)],
-        });
-        Assert.Equal(["vmulti.notInstalled"], issues.Select(i => i.Id));
-    }
-
-    [Fact]
-    public void ThePreferenceReachesTheEvaluator()
-    {
-        var inputs = new HealthInputs
         {
             IsWindows = true,
             DaemonConnected = true,
             PenPointerSupported = true,
             PenPointerInstalled = true,
             WinInkInstalled = true,
-            VMultiInstalled = false,
+            VMultiInstalled = true,
             Tablets = [new TabletHealthInput("Tablet A", true, true)],
-        };
-        Assert.Equal(["tablet.legacyInk:Tablet A"], AppHealthEvaluator.Evaluate(inputs).Select(i => i.Id));
-        Assert.Equal(["vmulti.notInstalled"], AppHealthEvaluator.Evaluate(
-            inputs with { PenOutputPreference = PenOutputPreference.VMultiWindowsInk }).Select(i => i.Id));
+        });
+        Assert.Empty(issues);
     }
 }

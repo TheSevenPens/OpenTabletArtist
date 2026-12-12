@@ -70,20 +70,17 @@ public class PenBehaviorRestoreTests
     }
 
     [Theory]
-    // On no pen mode: set to the method in use.
-    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", OtdHealth.PenOutputBackend.PenPointer, OtdHealth.PenOutput.PenPointerModePath)]
-    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
-    // Already on the method in use: untouched.
-    [InlineData(OtdHealth.PenOutput.PenPointerModePath, OtdHealth.PenOutputBackend.PenPointer, OtdHealth.PenOutput.PenPointerModePath)]
-    [InlineData(OtdHealth.PenOutput.WinInkRelativeModePath, OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutput.WinInkRelativeModePath)]
-    // On Windows Ink under Pen Pointer: left alone (no silent switch; the legacyInk suggestion offers it).
-    [InlineData(OtdHealth.PenOutput.WinInkAbsoluteModePath, OtdHealth.PenOutputBackend.PenPointer, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
-    // On Pen Pointer under VMulti + Windows Ink: switched, Pen Pointer can't be relied on here.
-    [InlineData(OtdHealth.PenOutput.PenPointerModePath, OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
-    public void ToRecommended_TargetsTheMethodInUse(string from, OtdHealth.PenOutputBackend target, string expected)
+    // On no pen mode: set to the default method, Windows Ink.
+    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", OtdHealth.PenOutput.WinInkAbsoluteModePath)]
+    [InlineData("OpenTabletDriver.Desktop.Output.RelativeMode", OtdHealth.PenOutput.WinInkAbsoluteModePath)]
+    // On either method: kept. The method is per tablet and the user's (per-tablet-pen-output.md).
+    [InlineData(OtdHealth.PenOutput.PenPointerModePath, OtdHealth.PenOutput.PenPointerModePath)]
+    [InlineData(OtdHealth.PenOutput.WinInkAbsoluteModePath, OtdHealth.PenOutput.WinInkAbsoluteModePath)]
+    [InlineData(OtdHealth.PenOutput.WinInkRelativeModePath, OtdHealth.PenOutput.WinInkRelativeModePath)]
+    public void ToRecommended_KeepsTheTabletsMethod_ElseUsesTheDefault(string from, string expected)
     {
         var profile = ProfileOn(from);
-        var changed = PenBehaviorRestore.ToRecommended(profile, isWindows: true, target);
+        var changed = PenBehaviorRestore.ToRecommended(profile, isWindows: true);
         Assert.Equal(expected, profile.OutputMode!.Path);
         Assert.Equal(from != expected, changed);
     }

@@ -31,7 +31,7 @@ public class TriggerWarningTabsTests
 
         var on = new HashSet<string>
         {
-            nameof(DeveloperSettings.ForceWinInkNotInstalled), nameof(DeveloperSettings.ForceVMultiNotNeeded),
+            nameof(DeveloperSettings.ForceWinInkNotInstalled), nameof(DeveloperSettings.ForceTabletNoPenMode),
             nameof(DeveloperSettings.ForceRunningElevated),
         };
         Assert.Equal(["Windows Ink (2)", "Pen Pointer (0)", "Tablet Setup (0)", "System (1)"],

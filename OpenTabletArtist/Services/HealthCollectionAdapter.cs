@@ -51,7 +51,6 @@ internal static class HealthCollectionAdapter
             DaemonSourceUnknown = connection.ShowDaemonSourceUnknown,
             RequiredDynamicsFilter = connection.IsAppOwnedDaemon ? PressureCurveProfile.FilterTypeName : null,
             WinInkOptedOutProfileIds = optedOut,
-            PenOutputPreference = PenOutputSettings.Preference,
         });
     }
 
@@ -71,7 +70,6 @@ internal static class HealthCollectionAdapter
         WinInkInstalled = s.WinInkInstalled,
         WinInkVersionMismatch = s.WinInkVersionMismatch,
         VMultiInstalled = s.VMultiInstalled,
-        PenOutputPreference = s.PenOutputPreference,
         PenPointerSupported = s.PenPointerSupported,
         WindowsVersion = s.WindowsVersion,
         PenPointerInstalled = s.PenPointerInstalled,

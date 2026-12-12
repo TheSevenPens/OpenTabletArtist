@@ -63,7 +63,7 @@ public class HealthEvaluatorTests
     public static IEnumerable<object[]> TabletFindings()
     {
         var tablet = new TabletHealthSnapshot("Tablet A", true, true);
-        yield return [tablet with { OutputModeIsWinInk = false }, "tablet.notWinInk", HealthSeverity.Misconfigured];
+        yield return [tablet with { OutputModeIsWinInk = false }, "tablet.noPenMode", HealthSeverity.Misconfigured];
         yield return [tablet with { OutputModeIsWinInk = false, WinInkOptedOut = true }, "tablet.winInkOff", HealthSeverity.Recommendation];
         yield return [tablet with { PenTipDisabled = true }, "tablet.penTipDisabled", HealthSeverity.Recommendation];
         yield return [tablet with { PressureDisabled = true }, "tablet.pressureDisabled", HealthSeverity.Recommendation];
@@ -115,16 +115,28 @@ public class HealthEvaluatorTests
     [Theory]
     [InlineData(null)]
     [InlineData(false)]
-    public void PluginMustBeInstalledBeforeVersionOrOutputModeIsAssessed(bool? installed)
+    public void PluginMustBeInstalledBeforeItsVersionIsAssessed(bool? installed)
     {
         var findings = HealthEvaluator.Evaluate(Healthy() with
         {
             WinInkInstalled = installed,
             WinInkVersionMismatch = true,
+        });
+        Assert.DoesNotContain(findings, f => f.Code == "winink.versionMismatch");
+        Assert.Equal(installed == false ? 1 : 0, findings.Count);
+    }
+
+    /// <summary>A tablet on no pen mode is judged by itself, not by whether the default method's plugin is in
+    /// (docs/design/per-tablet-pen-output.md): it has no pressure either way.</summary>
+    [Fact]
+    public void ATabletOnNoPenMode_IsReportedEvenWithThePluginMissing()
+    {
+        var findings = HealthEvaluator.Evaluate(Healthy() with
+        {
+            WinInkInstalled = false,
             Tablets = [new("Tablet A", true, false)],
         });
-        Assert.DoesNotContain(findings, f => f.Code == "winink.versionMismatch" || f.Code == "tablet.notWinInk");
-        Assert.Equal(installed == false ? 1 : 0, findings.Count);
+        Assert.Equal(["tablet.noPenMode", "winink.notInstalled"], findings.Select(f => f.Code).Order().ToArray());
     }
 
     [Fact]
@@ -143,8 +155,9 @@ public class HealthEvaluatorTests
             Tablets = [new("Tablet A", true, false, WinInkOptedOut: true,
                 PenTipDisabled: true, PressureDisabled: true, TiltDisabled: true)],
         });
-        Assert.Equal(["winink.notInstalled", "tablet.penTipDisabled", "tablet.pressureDisabled",
-            "tablet.tiltDisabled", "tablet.winInkOff"], findings.Select(f => f.Code).ToArray());
+        // No connected tablet is on Windows Ink here, so the missing plugin is a suggestion like the rest.
+        Assert.Equal(["tablet.penTipDisabled", "tablet.pressureDisabled", "tablet.tiltDisabled",
+            "tablet.winInkOff", "winink.notInstalled"], findings.Select(f => f.Code).Order().ToArray());
     }
 
     [Fact]
@@ -295,7 +308,7 @@ public class HealthEvaluatorTests
         };
         var input = Healthy() with { Tablets = tablets, VMultiInstalled = false, ForeignDaemon = true };
         var first = HealthEvaluator.Evaluate(input);
-        Assert.Equal(["vmulti.notInstalled", "tablet.notWinInk:A", "tablet.tiltDisabled:Z", "daemon.foreign"],
+        Assert.Equal(["vmulti.notInstalled", "tablet.noPenMode:A", "tablet.tiltDisabled:Z", "daemon.foreign"],
             first.Select(f => f.Id).ToArray());
         Assert.Equal(first, HealthEvaluator.Evaluate(input));
         Assert.Equal(["Z", "A"], tablets.Select(t => t.Name).ToArray());

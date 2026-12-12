@@ -64,8 +64,6 @@ public sealed record HealthPolicy
     public bool DaemonSourceUnknown { get; init; }
     public string? RequiredDynamicsFilter { get; init; }
     public IReadOnlySet<string> WinInkOptedOutProfileIds { get; init; } = new HashSet<string>();
-    /// <summary>The user's pen-output choice on Windows (docs/design/windows-pen-pointer.md).</summary>
-    public PenOutputPreference PenOutputPreference { get; init; }
 }
 
 /// <summary>A known limitation or unavailable prerequisite, as distinct from an unexpected exception.</summary>

@@ -1438,7 +1438,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         var profile = settings.Profiles.FirstOrDefault(p => p.Tablet == tabletName);
         if (profile == null) return;
 
-        var changed = Domain.PenBehaviorRestore.ToRecommended(profile, OperatingSystem.IsWindows(), PenOutputMethod.Current);
+        var changed = Domain.PenBehaviorRestore.ToRecommended(profile, OperatingSystem.IsWindows());
 
         // The Windows-Ink-off health offender reads the opt-out flag (WinInkAutoOptOut), not just the
         // output-mode path — so switching the mode back to Windows Ink above isn't enough; clear the flag
@@ -1452,8 +1452,9 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         if (changed) await ApplySettingsAsync(settings);
     }
 
-    /// <summary>The health "Switch" for a tablet still on Windows Ink where Windows Pen Pointer is in use: sets
-    /// the tablet's output mode to <paramref name="backend"/>'s absolute mode and nothing else. No-op when the
+    /// <summary>Moves a tablet to <paramref name="backend"/> (the health "Use Windows Ink" for a tablet on Windows
+    /// Pen Pointer that this Windows can't run): sets the tablet's output mode to that method's absolute mode
+    /// and nothing else. No-op when the
     /// tablet or settings are unavailable, or it is already on that method.</summary>
     public async Task SwitchTabletToPenOutputAsync(string? tabletName, PenOutputBackend backend)
     {

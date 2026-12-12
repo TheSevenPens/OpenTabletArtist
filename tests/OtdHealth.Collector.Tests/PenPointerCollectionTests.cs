@@ -28,7 +28,7 @@ public class PenPointerCollectionTests
     }
 
     [Fact]
-    public async Task OnWindows_CollectsSupportVersionAndPlugin_AndCarriesThePreference()
+    public async Task OnWindows_CollectsSupportVersionAndPlugin()
     {
         using var files = new TemporaryDirectory();
         WritePlugin(files.Path, "Windows Pen Pointer", "Windows Pen Pointer", "0.6.8.0");
@@ -38,7 +38,7 @@ public class PenPointerCollectionTests
             Connect = _ => Task.FromResult(true),
             PluginDirectory = _ => Task.FromResult(files.Path),
             PenPointerCapability = _ => Task.FromResult(new WindowsPointerCapability(true, "26H2", 26300, 10075)),
-        }, new HealthPolicy { ExpectedOtdVersion = "0.6.8.1", PenOutputPreference = PenOutputPreference.PenPointer },
+        }, new HealthPolicy { ExpectedOtdVersion = "0.6.8.1" },
             Coverage(ProbeId.Daemon, ProbeId.PenPointerCapability, ProbeId.PenPointer),
             TestContext.Current.CancellationToken);
 
@@ -47,8 +47,6 @@ public class PenPointerCollectionTests
         Assert.True(report.Snapshot.PenPointerInstalled);
         Assert.False(report.Snapshot.PenPointerVersionMismatch);
         Assert.Equal("26H2 (build 26300.10075)", report.Snapshot.WindowsVersion);
-        Assert.Equal(PenOutputPreference.PenPointer, report.Snapshot.PenOutputPreference);
-        Assert.Equal(PenOutputBackend.PenPointer, report.Snapshot.PenOutput);
     }
 
     [Fact]
@@ -68,7 +66,7 @@ public class PenPointerCollectionTests
     }
 
     [Fact]
-    public async Task AFailedCapabilityProbe_LeavesSupportUnknown_SoTheMethodStaysVMulti()
+    public async Task AFailedCapabilityProbe_LeavesSupportUnknown()
     {
         var report = await HealthCollector.CollectAsync(new()
         {
@@ -79,7 +77,6 @@ public class PenPointerCollectionTests
         Assert.False(report.IsComplete);
         Assert.Null(report.Snapshot.PenPointerSupported);
         Assert.Equal("", report.Snapshot.WindowsVersion);
-        Assert.Equal(PenOutputBackend.VMultiWindowsInk, report.Snapshot.PenOutput);
     }
 
     [Fact]

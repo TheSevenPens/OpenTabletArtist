@@ -75,12 +75,11 @@ public enum RemediationArea
     TabletResetRotation,
     /// <summary>The Windows Pen Pointer plugin (install / update), on the Output tab under Advanced.</summary>
     PenPointer,
-    /// <summary>One-click fix: switch a tablet that is still on Windows Ink to Windows Pen Pointer. Changes the
-    /// output mode only; pressure, tilt and the pen tip are left as they are.</summary>
-    SwitchTabletToPenPointer,
-    /// <summary>Windows Pen Pointer cannot work on this PC: store the VMulti + Windows Ink choice, then open
-    /// the VMulti page so the driver can be installed.</summary>
-    UseVMultiInstead,
+    /// <summary>One-click fix: move a tablet on Windows Pen Pointer, which this Windows can't run, to Windows
+    /// Ink. Changes the output mode only; pressure, tilt and the pen tip are left as they are.</summary>
+    SwitchTabletToWindowsInk,
+    /// <summary>Deep-link to a tablet's About tab, whose output section holds its pen-output method.</summary>
+    TabletOutput,
 }
 
 /// <summary>A fix action for an issue: a button label + where it leads. <see cref="TabletName"/> is set
@@ -235,9 +234,8 @@ public sealed record HealthInputs
     /// <summary>The VMulti virtual-pen driver is installed. Null = not yet detected (no issue raised until
     /// detection reports), so startup doesn't flash a false "not installed".</summary>
     public bool? VMultiInstalled { get; init; }
-    /// <summary>The user's pen-output choice (docs/design/windows-pen-pointer.md).</summary>
-    public OtdHealth.PenOutputPreference PenOutputPreference { get; init; }
-    /// <summary>This Windows can run Windows Pen Pointer. Null = unknown, which keeps VMulti + Windows Ink.</summary>
+    /// <summary>This Windows can run Windows Pen Pointer. Null = unknown. There is no PC-wide pen-output
+    /// method: each tablet's mode says which it uses (docs/design/per-tablet-pen-output.md).</summary>
     public bool? PenPointerSupported { get; init; }
     /// <summary>The Windows version, for explanations ("" when unknown).</summary>
     public string WindowsVersion { get; init; } = "";
@@ -430,7 +428,6 @@ public static class HealthEvaluator
         WinInkInstalled = i.WinInkInstalled,
         WinInkVersionMismatch = i.WinInkVersionMismatch,
         VMultiInstalled = i.VMultiInstalled,
-        PenOutputPreference = i.PenOutputPreference,
         PenPointerSupported = i.PenPointerSupported,
         WindowsVersion = i.WindowsVersion,
         PenPointerInstalled = i.PenPointerInstalled,

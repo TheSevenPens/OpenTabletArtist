@@ -57,12 +57,12 @@ public sealed partial class DeveloperViewModel : ObservableObject
     [
         new("Windows Ink", [
             nameof(DeveloperSettings.ForceWinInkNotInstalled), nameof(DeveloperSettings.ForceWinInkVersionMismatch),
-            nameof(DeveloperSettings.ForceVMultiNotInstalled), nameof(DeveloperSettings.ForceVMultiNotNeeded),
-            nameof(DeveloperSettings.ForceTabletNotWinInk)]),
+            nameof(DeveloperSettings.ForceVMultiNotInstalled),
+            nameof(DeveloperSettings.ForceTabletNoPenMode)]),
         new("Pen Pointer", [
             nameof(DeveloperSettings.ForcePenPointerSupported), nameof(DeveloperSettings.ForcePenPointerUnsupported),
             nameof(DeveloperSettings.ForcePenPointerNotInstalled), nameof(DeveloperSettings.ForcePenPointerVersionMismatch),
-            nameof(DeveloperSettings.ForcePenPointerFailed), nameof(DeveloperSettings.ForceTabletLegacyInk)]),
+            nameof(DeveloperSettings.ForcePenPointerFailed), nameof(DeveloperSettings.ForceTabletPenPointerUnavailable)]),
         new("Tablet Setup", [
             nameof(DeveloperSettings.ForceTabletMappingOffScreen), nameof(DeveloperSettings.ForceTabletMappingCustom),
             nameof(DeveloperSettings.ForceTabletConfigOverride), nameof(DeveloperSettings.ForceArtistPenBehavior)]),
