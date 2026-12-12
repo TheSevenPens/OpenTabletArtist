@@ -25,15 +25,10 @@
                     <TextBlock Text="{Binding VmultiInstallStatus}"
                                Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0"
                                IsVisible="{Binding VmultiInstalling}" />
-                    <TextBlock Text="Required for pressure &amp; tilt"
-                               Foreground="{DynamicResource TextMutedBrush}" FontStyle="Italic"
-                               Margin="0,2,0,0"
-                               IsVisible="{Binding ShowRequiredNote}" />
-                    <!-- On PCs that use Windows Pen Pointer (docs/design/windows-pen-pointer.md). -->
-                    <TextBlock Text="Not needed on this PC: Windows Pen Pointer gives pressure &amp; tilt without it."
+                    <TextBlock Text="Required for pressure &amp; tilt on Windows Ink, and the safe fallback for Windows Pen Pointer"
                                Foreground="{DynamicResource TextMutedBrush}" FontStyle="Italic"
                                TextWrapping="Wrap" Margin="0,2,0,0"
-                               IsVisible="{Binding NotNeeded}" />
+                               IsVisible="{Binding ShowNotInstalledNote}" />
                     <!-- The other half of the same job lives on another page (#695). VMulti is the virtual
                          pen the Windows Ink plugin injects through: install one without the other and
                          pressure still doesn't reach your drawing app. The two moved apart for locally
@@ -42,8 +37,7 @@
                          the next step. -->
                     <TextBlock Text="Pairs with the Windows Ink plugin, on Advanced → Output."
                                Foreground="{DynamicResource TextMutedBrush}"
-                               TextWrapping="Wrap" Margin="0,6,0,0"
-                               IsVisible="{Binding IsNeeded}" />
+                               TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
 
                 <!-- Every action behind one "…", as on the Windows Ink and daemon cards. This card carried

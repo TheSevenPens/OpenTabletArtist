@@ -6,7 +6,7 @@ using Xunit;
 namespace OpenTabletArtist.Tests;
 
 /// <summary>
-/// The ADVANCED rail's Windows-only pivots are OUTPUT (the pen input method and its two plugins, which are
+/// The ADVANCED rail's Windows-only pivots are OUTPUT (both pen-output methods' status and their two plugins, which are
 /// Windows plugins) and DRIVERS (driver cleanup + VMulti, moved in from SETTINGS). The rail leaves each out
 /// when the composition root passes no section for it (off Windows), rather than filtering by OS itself. The SETTINGS rail's OS filtering is covered by
 /// <see cref="SettingsRailTests"/>.
@@ -15,7 +15,7 @@ namespace OpenTabletArtist.Tests;
 public class AdvancedRailTests
 {
     // The tabs these tests do not exercise are never touched on these paths, so they are left out.
-    private static AdvancedViewModel Advanced(PenOutputMethodViewModel? output, object? drivers = null) =>
+    private static AdvancedViewModel Advanced(PenOutputStatusViewModel? output, object? drivers = null) =>
         new(daemon: null!, configs: null!, diagnostics: null!, log: null!, plugins: null!, filters: null!, output, drivers);
 
     [Fact]
@@ -36,7 +36,7 @@ public class AdvancedRailTests
     [Fact]
     public void TheOutputTab_SitsAfterConsole_AndShowsThePenOutputSection()
     {
-        using var output = new PenOutputMethodViewModel(new object(), new object(), () => true, () => "24H2");
+        using var output = new PenOutputStatusViewModel(new object(), new object());
         var advanced = Advanced(output);
 
         Assert.Equal(
@@ -51,7 +51,7 @@ public class AdvancedRailTests
     [Fact]
     public void TheDriversTab_SitsAfterOutput_AndShowsTheDriversSection()
     {
-        using var output = new PenOutputMethodViewModel(new object(), new object(), () => true, () => "24H2");
+        using var output = new PenOutputStatusViewModel(new object(), new object());
         var drivers = new object();
         var advanced = Advanced(output, drivers);
 

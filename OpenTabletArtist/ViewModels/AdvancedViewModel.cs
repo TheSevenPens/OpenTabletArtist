@@ -53,7 +53,7 @@ public partial class AdvancedViewModel : ObservableObject
     public AdvancedViewModel(
         DaemonViewModel daemon, CustomTabletConfigsViewModel configs,
         DiagnosticsViewModel diagnostics, LogViewModel log, PluginsViewModel plugins, FiltersViewModel filters,
-        PenOutputMethodViewModel? output = null, object? drivers = null)
+        PenOutputStatusViewModel? output = null, object? drivers = null)
     {
         _diagnostics = diagnostics;
         _configs = configs;
@@ -63,7 +63,7 @@ public partial class AdvancedViewModel : ObservableObject
         // pivot is gone: it held one card, and that card joined driver cleanup on DRIVERS (#vmulti-to-drivers),
         // which has since moved here from SETTINGS.
         //
-        // OUTPUT (the pen input method and its plugins) and DRIVERS (driver cleanup + VMulti) are Windows-only:
+        // OUTPUT (both pen-output methods' status and plugins) and DRIVERS (driver cleanup + VMulti) are Windows-only:
         // the composition root passes null for them elsewhere and the tabs are left out.
         var tabs = new List<AdvancedTabItem>
         {

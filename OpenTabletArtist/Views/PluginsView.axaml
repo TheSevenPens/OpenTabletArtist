@@ -5,7 +5,7 @@
 
     <!-- DataContext is the PluginsViewModel, supplied by the typed-nav DataTemplate (#15).
 
-         The installed-plugin list, in the left column. The pen-output section (the pen input method and
+         The installed-plugin list, in the left column. The pen-output section (the pen-output status and
          its two plugins) used to fill the right column; it moved to its own OUTPUT tab, so which method is
          in use is easy to find and to point someone at. -->
     <!-- Neither MaxWidth nor HorizontalAlignment, matching the tablet About tab and the Developer panes.

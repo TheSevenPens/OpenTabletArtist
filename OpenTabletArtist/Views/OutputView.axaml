@@ -1,51 +1,60 @@
 <UserControl x:Class="OpenTabletArtist.Views.OutputView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="using:OpenTabletArtist.Controls">
+             xmlns:c="using:OpenTabletArtist.Controls"
+             xmlns:d="using:OpenTabletArtist.Domain"
+             xmlns:conv="using:OpenTabletArtist.Converters">
 
-    <!-- ADVANCED → OUTPUT (Windows only). DataContext is the PenOutputMethodViewModel, supplied by the
-         typed-nav DataTemplate. How the pen reaches Windows: the pen input method in use, why, the override,
-         and the plugin that method needs (with the other method's plugin collapsed below it). It used to
-         share the PLUGINS tab with the installed-plugin list; on its own tab it is the obvious place to look
-         when asking "which output is this PC using?".
+    <!-- ADVANCED → OUTPUT (Windows only). DataContext is the PenOutputStatusViewModel, supplied by the
+         typed-nav DataTemplate. Read-only: whether each pen-output method is ready on this PC, the facts
+         behind that and the connected tablets on it, then both plugin cards. Each tablet picks its method on
+         its own About tab (docs/design/per-tablet-pen-output.md, decision 3), so nothing here moves a tablet.
 
-         The same two-column grid as PLUGINS, so the section keeps the width it had there and lines up with
-         the tab menu above it. -->
-    <Grid ColumnDefinitions="*,32,*">
-        <StackPanel Grid.Column="0">
-
-            <!-- The pen input method: which plugin delivers pressure and tilt on this PC, why, and the
-                 override (docs/design/windows-pen-pointer.md, section 6). -->
+         The same two-column grid as PLUGINS, so the sections keep their width and line up with the tab menu
+         above. Windows Ink is on the left because it is the default and the proven method. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="MethodStatus" x:DataType="d:PenOutputStatus">
             <c:Section>
                 <StackPanel Spacing="4">
-                    <TextBlock Classes="Display section" Text="pen input method" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding MethodName}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding Reason}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasWarning}">
-                        <TextBlock Classes="warning" />
-                        <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Classes="Display section" TextWrapping="Wrap"
+                               Text="{Binding Name, Converter={x:Static conv:LowerCaseConverter.Instance}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="0">
+                        <TextBlock Classes="warning" IsVisible="{Binding NotReady}" />
+                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
-                    <ComboBox Margin="0,8,0,0" MinWidth="220"
-                              ItemsSource="{Binding Options}"
-                              SelectedItem="{Binding SelectedOption}"
-                              AutomationProperties.Name="Pen input method" />
-                    <TextBlock Text="{Binding ChangeNote}" TextWrapping="Wrap" FontStyle="Italic"
-                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <ItemsControl ItemsSource="{Binding Lines}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="d:PenOutputStatusLine">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock Classes="warning" IsVisible="{Binding IsProblem}" />
+                                    <TextBlock Foreground="{DynamicResource TextMutedBrush}">
+                                        <Run Text="{Binding Label}" /><Run Text=": " /><Run Text="{Binding Value}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Tablets}" IsVisible="{Binding HasTablets}" TextWrapping="Wrap"
+                               Margin="0,4,0,0" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
             </c:Section>
+        </DataTemplate>
+    </UserControl.Resources>
 
-            <!-- The plugin the method in use needs. -->
-            <ContentControl Content="{Binding ActivePlugin}" />
+    <Grid ColumnDefinitions="*,32,*" RowDefinitions="Auto,Auto,Auto">
+        <TextBlock Grid.ColumnSpan="3" Margin="0,0,0,12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextMutedBrush}"
+                   Text="How pressure and tilt reach Windows. Each tablet picks its method on its About tab." />
 
-            <!-- The other method's plugin, collapsed: still reachable, so a plugin that is no longer used
-                 can be removed. -->
-            <Expander Margin="0,12,0,0" HorizontalAlignment="Stretch"
-                      Header="{Binding OtherPluginHeader}">
-                <ContentControl Content="{Binding OtherPlugin}" />
-            </Expander>
-        </StackPanel>
+        <ContentControl Grid.Row="1" Grid.Column="0" Content="{Binding WindowsInk}"
+                        ContentTemplate="{StaticResource MethodStatus}" />
+        <ContentControl Grid.Row="1" Grid.Column="2" Content="{Binding PenPointer}"
+                        ContentTemplate="{StaticResource MethodStatus}" />
+
+        <!-- Both plugins, open: installing both is the default (decision 1), and either can be updated or
+             removed here. -->
+        <ContentControl Grid.Row="2" Grid.Column="0" Content="{Binding WindowsInkPlugin}" />
+        <ContentControl Grid.Row="2" Grid.Column="2" Content="{Binding PenPointerPlugin}" />
     </Grid>
 </UserControl>

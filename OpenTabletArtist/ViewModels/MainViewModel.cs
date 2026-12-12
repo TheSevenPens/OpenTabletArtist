@@ -29,6 +29,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly DaemonStatusViewModel _daemonStatus;
     private readonly TabletAutoMapper _autoMapper;
     private readonly PenOutputAutoSetup _penOutputAutoSetup;
+
+    /// <summary>Where the retired PC-wide pen-output choice was stored; removed at startup.</summary>
+    internal const string RetiredPenOutputPreferenceKey = "PenOutputPreference";
     private readonly IDialogService _dialogs;
     private readonly DriverConflictMonitor _conflicts;
     private readonly PenPointerFailureMonitor _penPointerFailures;
@@ -101,7 +104,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public LogViewModel Log { get; }
     public PluginsViewModel Plugins { get; }
     public DaemonViewModel Daemon { get; }
-    public PenOutputMethodViewModel PenOutput { get; }
+    public PenOutputStatusViewModel PenOutput { get; }
     public VMultiViewModel VMulti { get; }
     /// <summary>The ADVANCED page: OpenTabletDriver's own surfaces as tabs — Daemon / Console / Configs /
     /// Diagnostics / Plugins / Output / Drivers. Windows Ink moved onto Plugins (it is a plugin,
@@ -222,6 +225,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Pen-output auto-setup: install both pen-output plugins if missing, and put tablets with no pen mode
         // on the default method, Windows Ink, so the user never has to configure pressure and tilt themselves.
         _penOutputAutoSetup = new PenOutputAutoSetup(_session, _health);
+        // The PC-wide pen-output choice is gone (docs/design/per-tablet-pen-output.md): drop its stored value
+        // so a later build can never read a stale one.
+        Services.AppSettings.Remove(RetiredPenOutputPreferenceKey);
 
         // Global hotkeys (#320, #89): one shared hotkey window; the profile-switch manager and the
         // monitor-cycle manager each register their own chords on it and filter presses by their ids.
@@ -243,9 +249,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Presets = new PresetsViewModel(_presetStore, _session, _session, dialogs, _profileHotkeys, _profileSwitch);
         Hotkeys = new HotkeysViewModel(_profileHotkeys, _monitorHotkeys, dialogs, _session);
         Diagnostics = new DiagnosticsViewModel(_session.Daemon, _session, _session);
-        PenOutput = new PenOutputMethodViewModel(
+        PenOutput = new PenOutputStatusViewModel(
             new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.PenPointer),
-            new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.VMultiWindowsInk));
+            new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.VMultiWindowsInk),
+            _health);
         VMulti = new VMultiViewModel(dialogs, _health);
         // Shared daemon status/control surface for the Home problem card + the Daemon tab.
         _daemonStatus = new DaemonStatusViewModel(_session, () => OpenAdvancedTab(AdvancedTab.Daemon));
@@ -253,7 +260,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // navigate, so it takes the shell's navigation as callbacks.
         HealthPage = new HealthPageViewModel(_session, _daemonStatus, _health, NavigateToTabletByName,
             () => OpenAdvancedTab(AdvancedTab.Drivers),  // Driver Cleanup → ADVANCED → DRIVERS
-            () => OpenAdvancedTab(AdvancedTab.Output),   // pen input method + its plugins → OUTPUT pivot
+            () => OpenAdvancedTab(AdvancedTab.Output),   // pen-output status + both plugins → OUTPUT pivot
             () => OpenAdvancedTab(AdvancedTab.Drivers),  // VMulti → ADVANCED → DRIVERS, beside driver cleanup
             () => OpenAdvancedTab(AdvancedTab.CustomTabletConfigs),
             NavigateToPenByName);                        // pen-behaviour "Fix" → PEN page (#pen-split)

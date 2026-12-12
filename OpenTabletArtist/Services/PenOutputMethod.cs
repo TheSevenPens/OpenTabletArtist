@@ -5,10 +5,9 @@ using OtdHealth.Collector;
 namespace OpenTabletArtist.Services;
 
 /// <summary>
-/// The pen-output method this app uses on Windows: the user's <see cref="PenOutputSettings.Preference"/>
-/// applied to what this PC supports. The one place actions (health fixes, and later auto-setup) ask which
-/// method to set a tablet to, so they agree with the health checks, which resolve the same two inputs the
-/// same way (<see cref="PenOutputChoice"/>). See docs/design/windows-pen-pointer.md.
+/// Whether this PC can run Windows Pen Pointer, read once per session and shared by the health checks, the
+/// tablet page's output choice and auto-setup, so they agree. There is no PC-wide method: each tablet's mode
+/// says which it uses (docs/design/per-tablet-pen-output.md).
 /// </summary>
 public static class PenOutputMethod
 {
@@ -49,9 +48,6 @@ public static class PenOutputMethod
 
     /// <summary>Whether this PC can run Windows Pen Pointer; null when unknown.</summary>
     public static bool? PenPointerSupported => Capability?.PenPointerSupported;
-
-    /// <summary>The method to use now. Only meaningful on Windows.</summary>
-    public static PenOutputBackend Current => PenOutputChoice.Resolve(PenOutputSettings.Preference, PenPointerSupported);
 
     private static WindowsPointerCapability? LiveProbe() =>
         OperatingSystem.IsWindows() ? WindowsPointerCapabilityProbe.Observe() : null;
