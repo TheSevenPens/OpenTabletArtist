@@ -346,6 +346,41 @@ public class TabletDetailViewModelTests
         Assert.Equal(TabletDetailTab.DisplayMapping, opened);
     }
 
+    // The empty rectangle in the drawing's place says the FIRST thing missing (#cal-ribbon): Absolute mode, then a
+    // connected tablet, then one whole display, then a calibration. Each step here fixes the one named and the next
+    // is said; the rectangle offers the mapping tab only when the mapping is what's missing.
+    [Fact]
+    public void TheEmptyRectangle_SaysTheFirstThingMissing()
+    {
+        var settings = AbsoluteSettingsWith("T");
+        var profile = settings.Profiles.First();
+        bool detected = false;
+        var vm = new TabletDetailViewModel(profile, settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
+            isDetected: () => detected, onCalibrate: _ => Task.CompletedTask);
+
+        vm.IsAbsoluteOutputMode = false;
+        Assert.Equal("Not in Absolute mode", vm.CalibrationEmptyTitle);
+        Assert.False(vm.CanToggleCalibration);
+
+        vm.IsAbsoluteOutputMode = true;
+        Assert.Equal("Tablet not connected", vm.CalibrationEmptyTitle);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.IsTabletDetected = true;
+        Assert.Equal("No display to calibrate on", vm.CalibrationEmptyTitle);
+        Assert.True(vm.ShowCalibrationEmptyOpenMapping);
+        Assert.Contains(nameof(vm.CalibrationEmptyTitle), changed);
+
+        MapToWholeDisplay(vm, profile, TwoDisplays[1]);
+        Assert.Equal("Not calibrated", vm.CalibrationEmptyTitle);
+        Assert.False(vm.ShowCalibrationEmptyOpenMapping);
+        Assert.True(vm.ShowCalibrationEmpty);
+        Assert.False(vm.ShowCalibrationMappingNotice);
+        Assert.False(vm.ShowCalibrationConnectNotice);
+    }
+
     // #177: detection alone isn't enough — a connected tablet in a non-Absolute mode still can't be
     // calibrated (calibration only corrects an Absolute mapping).
     [Fact]
