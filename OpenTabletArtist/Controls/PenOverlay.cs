@@ -11,7 +11,7 @@ namespace OpenTabletArtist.Controls;
 /// being part of the drawing, such as the crosshair. Moving an annotation repaints only this layer, never the
 /// ink underneath, and however many reports move it between frames, it is drawn once per frame, at the newest
 /// position. It ignores the pointer, so clicks go to whatever is under it. It draws the crosshair brush's crosshair,
-/// and the orientation ellipse of the Tilt Azimuth and Barrel Rotation brushes.
+/// and the orientation ellipse of the Tilt Azimuth, Full Tilt and Barrel Rotation brushes.
 /// </summary>
 public class PenOverlay : Control
 {
@@ -41,10 +41,18 @@ public class PenOverlay : Control
     public static OrientationMark TwistMarkFor(Point at, double twistDeg, bool hasTwist) =>
         MarkFor(at, twistDeg, showsDirection: hasTwist);
 
-    private static OrientationMark MarkFor(Point at, double angleDeg, bool showsDirection)
+    /// <summary>The Full Tilt brush's annotation: like the Tilt Azimuth brush's, turned to the azimuth, but shaped
+    /// like this brush's stamp, so it is a circle with the pen upright and grows longer along the lean the further
+    /// the pen tilts.</summary>
+    public static OrientationMark FullTiltMarkFor(Point at, double tiltXDeg, double tiltYDeg) =>
+        MarkFor(at, TiltMath.Azimuth((float)tiltXDeg, (float)tiltYDeg), showsDirection: tiltXDeg != 0 || tiltYDeg != 0,
+            PenTestCanvas.FullTiltBrushRadius, PenTestCanvas.FullTiltElongation(tiltXDeg, tiltYDeg));
+
+    private static OrientationMark MarkFor(Point at, double angleDeg, bool showsDirection,
+        double brushRadius = PenTestCanvas.OvalBrushRadius, double elongation = PenTestCanvas.OvalBrushElongation)
     {
-        var shortRadius = PenTestCanvas.OvalBrushRadius * OrientationMarkScale;
-        return new OrientationMark(at, angleDeg, shortRadius * PenTestCanvas.OvalBrushElongation, shortRadius, showsDirection);
+        var shortRadius = brushRadius * OrientationMarkScale;
+        return new OrientationMark(at, angleDeg, shortRadius * elongation, shortRadius, showsDirection);
     }
 
     public PenOverlay()

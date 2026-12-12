@@ -151,6 +151,29 @@ public class PenOverlayTests
         Assert.False(PenOverlay.TwistMarkFor(default, 0, hasTwist: false).ShowsDirection);
     }
 
+    /// <summary>The Full Tilt brush's ellipse is twice its stamp: a circle with the pen upright, showing no
+    /// direction, and longer along the lean the further the pen tilts.</summary>
+    [AvaloniaFact]
+    public void TheFullTiltEllipse_GrowsAlongTheLean_AsThePenTilts()
+    {
+        var upright = PenOverlay.FullTiltMarkFor(default, 0, 0);
+        Assert.Equal(PenTestCanvas.FullTiltBrushRadius * 2, upright.RadiusX, 0.001);
+        Assert.Equal(upright.RadiusX, upright.RadiusY, 0.001);
+        Assert.False(upright.ShowsDirection);
+
+        var previous = upright.RadiusX;
+        foreach (var tilt in new[] { 10.0, 25, 40, 55, 70 })
+        {
+            var mark = PenOverlay.FullTiltMarkFor(default, 0, tilt);
+            Assert.True(mark.RadiusX > previous, $"tilted {tilt}°, the ellipse is longer than at less tilt");
+            Assert.Equal(upright.RadiusY, mark.RadiusY, 0.001);
+            Assert.Equal(90, mark.AngleDeg, 0.01);   // along the lean, as the other tilt brush
+            Assert.True(mark.ShowsDirection);
+            Assert.Equal(mark.RadiusY * PenTestCanvas.FullTiltElongation(0, tilt), mark.RadiusX, 0.001);  // the stamp's shape
+            previous = mark.RadiusX;
+        }
+    }
+
     /// <summary>Each brush shows its own annotation, hovering or drawing, and none off the canvas: the ellipse with
     /// the Tilt Azimuth brush, the crosshair with the crosshair brush, nothing with the others.</summary>
     [AvaloniaFact]
@@ -171,6 +194,11 @@ public class PenOverlayTests
         view.ShowAnnotations(Tilted(0, 30), at);
         Assert.Equal(at, overlay.Crosshair);
         Assert.Null(overlay.Orientation);
+
+        vm.BrushMode = PenBrushMode.AltitudeToSize;
+        view.ShowAnnotations(Tilted(0, 30), at);
+        Assert.Equal(PenOverlay.FullTiltMarkFor(at, 0, 30), overlay.Orientation);
+        Assert.Null(overlay.Crosshair);
 
         vm.BrushMode = PenBrushMode.TwistToRotation;
         view.ShowAnnotations(Tilted(0, 30) with { Twist = 200, HasTwist = true }, at);
