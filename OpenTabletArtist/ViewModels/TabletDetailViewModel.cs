@@ -1450,10 +1450,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         for (int i = 0; i < bindings.PenButtons.Count; i++)
             buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], outputIsWindowsInk, canEdit,
                 ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, outputIsPenPointer));
-        NoteSharedBarrel(buttons, outputIsWindowsInk || outputIsPenPointer,
-            outputIsPenPointer ? "Windows Pen Pointer" : "Windows Ink");
         PenButtonRows = buttons;
-        PenSharedButtons = buttons.Where(b => b.IsSharedBarrel).Select(b => b.Number).ToList();
 
         // Expose each switch by slot so the visual pen diagram can bind tip/eraser/buttons (#pen-switch-diagram).
         PenTipRow = tip;
@@ -1461,32 +1458,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         PenButton1Row = buttons.ElementAtOrDefault(0);
         PenButton2Row = buttons.ElementAtOrDefault(1);
         PenButton3Row = buttons.ElementAtOrDefault(2);
-    }
-
-    /// <summary>Under a pen mode every barrel button is the same Barrel bit, so two buttons both set to the
-    /// Default action do the same thing. Say so on those cards (informational; nothing is changed). True of
-    /// Windows Pen Pointer too: its handler maps all three barrel actions to the one barrel flag.</summary>
-    /// <param name="outputIsWindowsInk">The tablet is on a pen mode, Windows Ink or Windows Pen Pointer.</param>
-    /// <param name="modeName">The pen mode's name, for the hint.</param>
-    internal static void NoteSharedBarrel(IReadOnlyList<PenButtonRowViewModel> buttons, bool outputIsWindowsInk,
-        string modeName = "Windows Ink")
-    {
-        var barrel = outputIsWindowsInk ? buttons.Where(b => b.IsDefaultAction).ToList() : [];
-        foreach (var b in buttons)
-        {
-            b.SharedBarrelHint = null;
-            b.SameAsLabel = null;
-        }
-        if (barrel.Count < 2) return;
-
-        foreach (var b in barrel)
-        {
-            var others = barrel.Where(o => o != b).Select(o => o.SectionLabel["BUTTON ".Length..]).ToList();
-            var names = others.Count == 1 ? $"button {others[0]}" : $"buttons {string.Join(", ", others)}";
-            b.SameAsLabel = "same as " + string.Join(" and ", others);
-            b.SharedBarrelHint = $"Does the same thing as {names} in {modeName} mode. " +
-                                 "Give one a keyboard shortcut if you want a different action.";
-        }
     }
 
     /// <summary>The binding editor for ExpressKeys and wheel rows, told what this tablet's output mode allows.
@@ -1982,10 +1953,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>The pen's barrel buttons in order, button 1 first (nearest the tip). The buttons tab lays out one
     /// card per entry, so it works for a pen with one, two or three buttons alike.</summary>
     [ObservableProperty] private IReadOnlyList<PenButtonRowViewModel> _penButtonRows = [];
-
-    /// <summary>The numbers of the buttons that share one action (the Barrel Switch under Windows Ink), for the pen
-    /// picture to draw them in a matching colour (#1045). Empty when no two buttons do the same thing.</summary>
-    [ObservableProperty] private IReadOnlyList<int> _penSharedButtons = [];
 
     /// <summary>True when the pen has at least one barrel button — gates the PEN BUTTONS tab (#494), so
     /// pens with none don't show an empty tab.</summary>

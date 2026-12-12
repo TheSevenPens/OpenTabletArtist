@@ -67,23 +67,20 @@ public class PenButtonsViewTests
 
     private static PenButtonsDiagram Diagram(PenButtonsView view) => view.FindControl<PenButtonsDiagram>("Diagram")!;
 
-    // ── Buttons that do the same thing (#1045) ─────────────────────
+    // ── Buttons that do the same thing ─────────────────────────────
 
-    /// <summary>The pen picture is told which buttons match, so it can draw them in the shared colour as the cards
-    /// do.</summary>
+    /// <summary>Two or more buttons on the Default action under Windows Ink all send the Barrel Switch. That once
+    /// earned a "same as 2" tag, a note under the card and a second colour (#1045); they were taken out as noise,
+    /// so every number is the accent and nothing says which buttons match.</summary>
     [AvaloniaFact]
-    public void TheButtonsThatShareAnAction_AreHandedToThePenPicture()
+    public void ButtonsThatShareAnAction_CarryNoTagOrNote()
     {
         var (window, view) = Show(ThreeDefaults(), 1280);
-        Assert.Equal(new[] { 1, 2, 3 }, Diagram(view).SharedButtons);
-        window.Close();
+        var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
+            .Select(t => t.Text ?? "").ToList();
 
-        (window, view) = Show(Vm(PenButtonBinding.MakeDefault(1), null, PenButtonBinding.MakeDefault(3)), 1280);
-        Assert.Equal(new[] { 1, 3 }, Diagram(view).SharedButtons);
-        window.Close();
-
-        (window, view) = Show(Vm(PenButtonBinding.MakeDefault(1), null, null), 1280);
-        Assert.Empty(Diagram(view).SharedButtons!);
+        Assert.DoesNotContain(texts, t => t.StartsWith("same as", StringComparison.Ordinal));
+        Assert.DoesNotContain(texts, t => t.StartsWith("Does the same thing", StringComparison.Ordinal));
         window.Close();
     }
 

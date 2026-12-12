@@ -111,18 +111,7 @@ public class PenButtonRowsIntegrationTests
     }
 
     [Fact]
-    public void TwoDefaultActionsUnderWindowsInk_GetTheSharedBarrelHint()
-    {
-        var settings = SettingsFor(WinInkAbsolute, PenButtonBinding.MakeDefault(1), PenButtonBinding.MakeDefault(2));
-
-        var vm = Open(settings);
-
-        Assert.NotNull(vm.PenButton1Row!.SharedBarrelHint);
-        Assert.NotNull(vm.PenButton2Row!.SharedBarrelHint);
-    }
-
-    [Fact]
-    public async Task ChangingOneOfThem_ClearsTheHintAfterTheRefresh()
+    public async Task ChangingOneOfTwoDefaults_ToAShortcut_Sticks()
     {
         var settings = SettingsFor(WinInkAbsolute, PenButtonBinding.MakeDefault(1), PenButtonBinding.MakeDefault(2));
         var vm = Open(settings, edit: (_, _, _) => Task.FromResult<AuxBinding?>(
@@ -131,7 +120,7 @@ public class PenButtonRowsIntegrationTests
 
         await vm.PenButton2Row!.UseShortcutCommand.ExecuteAsync(null);
 
-        Assert.Null(vm.PenButton1Row!.SharedBarrelHint);
+        Assert.True(vm.PenButton1Row!.IsDefaultAction);
         Assert.True(vm.PenButton2Row!.IsShortcut);
     }
 

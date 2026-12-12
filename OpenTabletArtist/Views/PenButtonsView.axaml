@@ -17,9 +17,7 @@
                                 ButtonCount="{Binding PenButtonRows.Count}"
                                 FillBrush="{DynamicResource PenDiagramFillBrush}"
                                 StrokeBrush="{DynamicResource PenDiagramStrokeBrush}"
-                                AccentBrush="{DynamicResource AccentBrush}"
-                                SharedButtons="{Binding PenSharedButtons}"
-                                SharedBrush="{DynamicResource PenSharedBrush}" />
+                                AccentBrush="{DynamicResource AccentBrush}" />
 
         <ItemsControl x:Name="Cards" ItemsSource="{Binding PenButtonRows}">
             <ItemsControl.ItemsPanel>

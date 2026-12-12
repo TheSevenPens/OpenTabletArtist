@@ -122,20 +122,6 @@ public class PenOutputUiTests
     }
 
     [Fact]
-    public void TwoDefaultButtons_UnderPenPointer_AreNotedAsTheSame_NamingTheMode()
-    {
-        var rows = new List<PenButtonRowViewModel>
-        {
-            new(1, PenButtonBinding.MakeDefault(1), false, true, Ignore, null, outputIsPenPointer: true),
-            new(2, PenButtonBinding.MakeDefault(2), false, true, Ignore, null, outputIsPenPointer: true),
-        };
-
-        TabletDetailViewModel.NoteSharedBarrel(rows, outputIsWindowsInk: true, modeName: "Windows Pen Pointer");
-
-        Assert.Contains("in Windows Pen Pointer mode", rows[0].SharedBarrelHint);
-    }
-
-    [Fact]
     public void AnExpressKeyMouseClick_UnderPenPointer_IsWarned()
     {
         var button = new ButtonBinding(1, new AuxBinding(AuxKind.Mouse, AuxCombo.Unbound, "Left", AuxKeyBinding.None),
