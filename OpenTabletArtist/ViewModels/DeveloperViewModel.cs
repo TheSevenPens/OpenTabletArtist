@@ -55,23 +55,23 @@ public sealed partial class DeveloperViewModel : ObservableObject
     /// added to <see cref="DeveloperSettings"/> can't go missing from the page.</summary>
     public static readonly TriggerGroup[] TriggerGroups =
     [
-        new("windows ink", [
+        new("Windows Ink", [
             nameof(DeveloperSettings.ForceWinInkNotInstalled), nameof(DeveloperSettings.ForceWinInkVersionMismatch),
             nameof(DeveloperSettings.ForceVMultiNotInstalled), nameof(DeveloperSettings.ForceVMultiNotNeeded),
             nameof(DeveloperSettings.ForceTabletNotWinInk)]),
-        new("pen pointer", [
+        new("Pen Pointer", [
             nameof(DeveloperSettings.ForcePenPointerSupported), nameof(DeveloperSettings.ForcePenPointerUnsupported),
             nameof(DeveloperSettings.ForcePenPointerNotInstalled), nameof(DeveloperSettings.ForcePenPointerVersionMismatch),
             nameof(DeveloperSettings.ForcePenPointerFailed), nameof(DeveloperSettings.ForceTabletLegacyInk)]),
-        new("tablet setup", [
+        new("Tablet Setup", [
             nameof(DeveloperSettings.ForceTabletMappingOffScreen), nameof(DeveloperSettings.ForceTabletMappingCustom),
             nameof(DeveloperSettings.ForceTabletConfigOverride), nameof(DeveloperSettings.ForceArtistPenBehavior)]),
-        new("system", [
+        new("System", [
             nameof(DeveloperSettings.ForceDriverConflict), nameof(DeveloperSettings.ForceRunningElevated),
             nameof(DeveloperSettings.ForceForeignDaemon), nameof(DeveloperSettings.ForceTrayHostUnavailable)]),
     ];
 
-    /// <summary>Each tab's label with the number of its warnings switched on, e.g. "windows ink (2)", in
+    /// <summary>Each tab's label with the number of its warnings switched on, e.g. "Windows Ink (2)", in
     /// <see cref="TriggerGroups"/> order.</summary>
     public string[] TriggerTabs => TriggerTabLabels(flag =>
         typeof(DeveloperSettings).GetProperty(flag)?.GetValue(Settings) is true);

@@ -26,7 +26,7 @@ public class TriggerWarningTabsTests
     [Fact]
     public void EachTab_CountsItsWarningsThatAreOn()
     {
-        Assert.Equal(["windows ink (0)", "pen pointer (0)", "tablet setup (0)", "system (0)"],
+        Assert.Equal(["Windows Ink (0)", "Pen Pointer (0)", "Tablet Setup (0)", "System (0)"],
             DeveloperViewModel.TriggerTabLabels(_ => false));
 
         var on = new HashSet<string>
@@ -34,7 +34,7 @@ public class TriggerWarningTabsTests
             nameof(DeveloperSettings.ForceWinInkNotInstalled), nameof(DeveloperSettings.ForceVMultiNotNeeded),
             nameof(DeveloperSettings.ForceRunningElevated),
         };
-        Assert.Equal(["windows ink (2)", "pen pointer (0)", "tablet setup (0)", "system (1)"],
+        Assert.Equal(["Windows Ink (2)", "Pen Pointer (0)", "Tablet Setup (0)", "System (1)"],
             DeveloperViewModel.TriggerTabLabels(on.Contains));
     }
 }

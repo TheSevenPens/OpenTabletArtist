@@ -38,16 +38,18 @@
                 <!-- One tab per theme (DeveloperViewModel.TriggerGroups), each labelled with how many of its
                      warnings are on, so the ones left on are easy to find. -->
                 <StackPanel Spacing="14">
-                    <WrapPanel Orientation="Horizontal">
-                        <RadioButton Content="{Binding TriggerTabs[0]}" IsChecked="True" x:Name="TriggerWinInkTab"
-                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                        <RadioButton Content="{Binding TriggerTabs[1]}" x:Name="TriggerPenPointerTab"
-                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                        <RadioButton Content="{Binding TriggerTabs[2]}" x:Name="TriggerTabletSetupTab"
-                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                        <RadioButton Content="{Binding TriggerTabs[3]}" x:Name="TriggerSystemTab"
-                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                    </WrapPanel>
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerBrush}">
+                        <WrapPanel Orientation="Horizontal">
+                            <RadioButton Content="{Binding TriggerTabs[0]}" IsChecked="True" x:Name="TriggerWinInkTab"
+                                         GroupName="TriggerTabs" Theme="{StaticResource UnderlineTab}" />
+                            <RadioButton Content="{Binding TriggerTabs[1]}" x:Name="TriggerPenPointerTab"
+                                         GroupName="TriggerTabs" Theme="{StaticResource UnderlineTab}" />
+                            <RadioButton Content="{Binding TriggerTabs[2]}" x:Name="TriggerTabletSetupTab"
+                                         GroupName="TriggerTabs" Theme="{StaticResource UnderlineTab}" />
+                            <RadioButton Content="{Binding TriggerTabs[3]}" x:Name="TriggerSystemTab"
+                                         GroupName="TriggerTabs" Theme="{StaticResource UnderlineTab}" />
+                        </WrapPanel>
+                    </Border>
                     <StackPanel Spacing="4" IsVisible="{Binding #TriggerWinInkTab.IsChecked}">
                         <c:ToggleSetting Label="Windows Ink plugin not installed"
                                          IsChecked="{Binding Settings.ForceWinInkNotInstalled}" />
