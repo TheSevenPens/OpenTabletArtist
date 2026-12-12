@@ -717,19 +717,6 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- What calibration is, for anyone who opened this tab unsure whether they need it. -->
-            <StackPanel Width="300" VerticalAlignment="Top" IsVisible="{Binding CanCalibrate}">
-                <TextBlock Classes="Display section" Text="about calibration" Margin="0,0,0,8" />
-                <StackPanel Spacing="10">
-                    <TextBlock TextWrapping="Wrap"
-                               Text="On some pen displays the pointer lands slightly away from the nib. Calibration measures that offset by asking you to hold the pen on a few targets, then corrects for it." />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="It belongs to the display this tablet is mapped to. Change the mapping and it needs doing again — the line above says so when that happens." />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="More points sample more of the surface. Four suits almost every tablet; reach for nine or twenty-five only if four leaves the pointer off in places." />
-                </StackPanel>
-            </StackPanel>
-
             <StackPanel Width="600" IsVisible="{Binding !CanCalibrate}">
                 <TextBlock Text="Calibration is available in Absolute mode." Foreground="{DynamicResource TextMutedBrush}"
                            TextWrapping="Wrap" />
@@ -744,10 +731,10 @@
         <!-- Buttons tab: the tablet's auxiliary (express-key) buttons. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ButtonsTab.IsChecked}">
-            <!-- Definite-width blocks in a WrapPanel, the layout the rest of the app uses: the list
+            <!-- A definite-width block in a WrapPanel, the layout the rest of the app uses: the list
                  stops stretching the full window (which put a row's "…" most of a screen from the label
-                 it acts on) and the about column gets to sit beside it, dropping underneath when the
-                 window is too narrow for both. -->
+                 it acts on). The "about buttons" column that sat beside it is gone, as on Calibration,
+                 Wheels and Hotkeys. -->
             <WrapPanel ItemSpacing="32" LineSpacing="28">
             <StackPanel Width="600">
                 <!-- Just the master enable toggle. There is no heading: the tab is already called
@@ -791,22 +778,6 @@
                     <TextBlock Text="No auxiliary buttons configured"
                                Foreground="{DynamicResource TextMutedBrush}" />
                 </ctrl:Section>
-            </StackPanel>
-
-            <!-- What express keys are, for anyone who opened this tab unsure. Hidden when the tablet has
-                 none: explaining keys you do not have is noise. -->
-            <StackPanel Width="300" VerticalAlignment="Top" IsVisible="{Binding !NoAuxButtons}">
-                <TextBlock Classes="Display section" Text="about buttons" Margin="0,0,0,8" />
-                <StackPanel Spacing="10">
-                    <TextBlock TextWrapping="Wrap"
-                               Text="The keys on the tablet itself, not on the pen. Each one can hold a keyboard shortcut, a mouse button or a scroll, and they belong to this tablet's profile." />
-                    <!-- The live highlight is the answer to "which key is Button 3?", and nothing on the
-                         tab said it was there. Saying so is the cheapest version of that fix. -->
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Not sure which key is which? Press one on the tablet — its row lights up here while you hold it." />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Enable buttons switches every key off without deleting anything, for when one sits where your hand rests. Turn it back on and your mappings return." />
-                </StackPanel>
             </StackPanel>
             </WrapPanel>
         </ScrollViewer>
@@ -889,20 +860,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
-
-            <!-- What a wheel binding is. Always shown: the pivot itself is hidden when the tablet
-                 reports no wheel, so reaching this tab means there is one. -->
-            <StackPanel Width="300" VerticalAlignment="Top">
-                <TextBlock Classes="Display section" Text="about wheels" Margin="0,0,0,8" />
-                <StackPanel Spacing="10">
-                    <TextBlock TextWrapping="Wrap"
-                               Text="A wheel, dial or touch ring on the tablet. Turning it one way and the other are bound separately, and a wheel with its own button gets a row for that too." />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Turn the wheel and the gauge follows it live — a quick way to see the tablet is reporting before you bind anything to it." />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Enable wheels switches every binding off without deleting anything. Turn it back on and your mappings return." />
-                </StackPanel>
             </StackPanel>
             </WrapPanel>
         </ScrollViewer>
