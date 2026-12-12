@@ -261,8 +261,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The badge on the HEALTH tab: the worst finding's tier and how many there are. The tab is in the top
         // bar, so health is clear from every page.
         HealthBadge = new HealthBadgeViewModel(_health, _daemonStatus);
-        Dashboard = new DashboardViewModel(dialogs, TabletsOverview, Presets, HealthBadge, _daemonStatus,
-            () => Navigate(HealthPage), () => OpenSettingsTab(SettingsTab.Presets));
+        Dashboard = new DashboardViewModel(dialogs, TabletsOverview, Presets, _daemonStatus,
+            () => OpenSettingsTab(SettingsTab.Presets));
         Test = new TestViewModel(_session.Daemon, _session, () => _session.DaemonVersion,
             showRecordingReview: dialogs.ShowRecordingReviewAsync,
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),

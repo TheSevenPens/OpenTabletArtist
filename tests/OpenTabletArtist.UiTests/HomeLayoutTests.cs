@@ -19,8 +19,8 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// Home as two columns (#1050): your tablets alone on the left, and on the right About, a one-card health
-/// summary, your presets and the daemon, always in that order.
+/// Home as two columns (#1050): your tablets alone on the left, and on the right About, your presets and the
+/// daemon, always in that order. Health is not on Home: it has its own page, with a badge on its tab.
 /// </summary>
 public class HomeLayoutTests
 {
@@ -29,17 +29,17 @@ public class HomeLayoutTests
     [AvaloniaTheory]
     [InlineData(HealthSeverity.Broken)]
     [InlineData(HealthSeverity.Information)]
-    public void TheRightColumn_IsAboutHealthPresetsDaemon_Whatever_TheHealth(HealthSeverity worst)
+    public void TheRightColumn_IsAboutPresetsDaemon_Whatever_TheHealth(HealthSeverity worst)
     {
         var page = Home(out var health, out _, out _);
         Add(health, new HealthIssue("x", worst, "x", "", Remediation: null));
         Dispatcher.UIThread.RunJobs();
 
-        var headings = Headings(page.View, "your tablets", "about", "health", "presets", "daemon");
+        var headings = Headings(page.View, "your tablets", "about", "presets", "daemon");
 
-        Assert.True(headings["about"].Y < headings["health"].Y, "about comes before health");
-        Assert.True(headings["health"].Y < headings["presets"].Y, "health comes before presets");
+        Assert.True(headings["about"].Y < headings["presets"].Y, "about comes before presets");
         Assert.True(headings["presets"].Y < headings["daemon"].Y, "presets come before the daemon");
+        Assert.DoesNotContain("health", VisibleTexts(page.View));
         page.Close();
     }
 
@@ -48,9 +48,9 @@ public class HomeLayoutTests
     {
         var page = Home(out _, out _, out _);
 
-        var headings = Headings(page.View, "your tablets", "about", "health", "presets", "daemon");
+        var headings = Headings(page.View, "your tablets", "about", "presets", "daemon");
 
-        foreach (var right in new[] { "about", "health", "presets", "daemon" })
+        foreach (var right in new[] { "about", "presets", "daemon" })
             Assert.True(headings[right].X > headings["your tablets"].X + 300, $"{right} is in the right-hand column");
         page.Close();
     }
@@ -97,133 +97,6 @@ public class HomeLayoutTests
         page.Close();
     }
 
-    // --- The health card ----------------------------------------------------------------------------------
-
-    /// <summary>The card does not grow: it is the same height whether everything is fine or something is broken,
-    /// and however many findings there are. It lists none.</summary>
-    [AvaloniaFact]
-    public void TheHealthCard_IsTheSameHeight_InEveryState()
-    {
-        var heights = new List<double>();
-        foreach (var worst in new HealthSeverity?[] { null, HealthSeverity.Information, HealthSeverity.Recommendation, HealthSeverity.Misconfigured, HealthSeverity.Broken })
-        {
-            var page = Home(out var health, out _, out _);
-            if (worst is { } w)
-                for (var i = 0; i < 5; i++) Add(health, new HealthIssue($"x{i}", w, $"Finding {i}", "Detail.", Remediation: null));
-            Dispatcher.UIThread.RunJobs();
-
-            heights.Add(CardHeight(page.View));
-            Assert.DoesNotContain("Finding 0", VisibleTexts(page.View));
-            page.Close();
-        }
-
-        Assert.Single(heights.Distinct());
-    }
-
-    /// <summary>
-    /// At the narrowest the window goes, the card's text is inside the card. The two-column layout narrows the
-    /// text cell while the icon and button keep their width, so the text wraps taller; a fixed card height let it
-    /// run out of the bottom (#1060). The check is on the children's bounds, not the card's outer height.
-    /// </summary>
-    [AvaloniaTheory]
-    [InlineData(null)]
-    [InlineData(HealthSeverity.Information)]
-    [InlineData(HealthSeverity.Recommendation)]
-    [InlineData(HealthSeverity.Misconfigured)]
-    [InlineData(HealthSeverity.Broken)]
-    public void TheHealthCard_KeepsItsTextInsideItself_AtTheNarrowestWindow(HealthSeverity? worst)
-    {
-        var page = HomeAt(800, reported: true, out var health, out _, out _, out _);
-        if (worst is { } w) Add(health, new HealthIssue("x", w, "x", "", Remediation: null));
-        Dispatcher.UIThread.RunJobs();
-
-        var card = page.View.GetVisualDescendants().OfType<Control>().Single(c => c.MinHeight == 112 && c.IsEffectivelyVisible);
-        foreach (var text in card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)))
-        {
-            var bottom = text.TranslatePoint(new Point(0, text.Bounds.Height), card)!.Value.Y;
-            Assert.True(bottom <= card.Bounds.Height + 0.5, $"\"{text.Text}\" ends at {bottom}, past the card's {card.Bounds.Height}");
-        }
-        page.Close();
-    }
-
-    /// <summary>Before the health check has answered, Home does not say everything is fine.</summary>
-    [AvaloniaFact]
-    public void TheHealthCard_SaysItIsChecking_BeforeTheHealthCheckHasAnswered()
-    {
-        var page = HomeAt(1280, reported: false, out _, out _, out _, out _);
-
-        var texts = VisibleTexts(page.View);
-
-        Assert.Contains("Checking your setup", texts);
-        Assert.DoesNotContain("Everything's working fine", texts);
-        page.Close();
-    }
-
-    /// <summary>A check that failed outright says so, instead of "checking" for good (#1060).</summary>
-    [AvaloniaFact]
-    public void TheHealthCard_SaysItCouldNotCheck_WhenTheHealthCheckFails()
-    {
-        var page = HomeAt(1280, _ => Task.FromException<OtdHealth.Collector.HealthAnalysisReport>(new InvalidOperationException("boom")),
-            out _, out _, out _, out _);
-
-        var texts = VisibleTexts(page.View);
-
-        Assert.Contains("Couldn't check your setup", texts);
-        Assert.DoesNotContain("Checking your setup", texts);
-        Assert.DoesNotContain("Everything's working fine", texts);
-        page.Close();
-    }
-
-    [AvaloniaTheory]
-    [InlineData(null, "Everything's working fine")]
-    [InlineData(HealthSeverity.Information, "Worth a look")]
-    [InlineData(HealthSeverity.Recommendation, "There is a way to improve things")]
-    [InlineData(HealthSeverity.Misconfigured, "Action recommended")]
-    [InlineData(HealthSeverity.Broken, "Action needed")]
-    public void TheHealthCard_SaysWhatItShould(HealthSeverity? worst, string headline)
-    {
-        var page = Home(out var health, out _, out _);
-        if (worst is { } w) Add(health, new HealthIssue("x", w, "x", "", Remediation: null));
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Contains(headline, VisibleTexts(page.View));
-        page.Close();
-    }
-
-    /// <summary>Only the states that ask for action get the loud (accent) button.</summary>
-    [AvaloniaTheory]
-    [InlineData(HealthSeverity.Broken, true)]
-    [InlineData(HealthSeverity.Misconfigured, true)]
-    [InlineData(HealthSeverity.Recommendation, false)]
-    [InlineData(HealthSeverity.Information, false)]
-    public void OnlyTheSevereCards_HaveTheLoudButton(HealthSeverity worst, bool loud)
-    {
-        var page = Home(out var health, out _, out _);
-        Add(health, new HealthIssue("x", worst, "x", "", Remediation: null));
-        Dispatcher.UIThread.RunJobs();
-
-        var button = HealthButton(page.View, page.Model);
-
-        var accent = Application.Current!.FindResource("AccentButton");
-        Assert.Equal(loud, ReferenceEquals(button.Theme, accent));
-        page.Close();
-    }
-
-    [AvaloniaTheory]
-    [InlineData(null)]
-    [InlineData(HealthSeverity.Misconfigured)]
-    public void TheHealthCardsButton_GoesToTheHealthPage(HealthSeverity? worst)
-    {
-        var page = Home(out var health, out _, out var opened);
-        if (worst is { } w) Add(health, new HealthIssue("x", w, "x", "", Remediation: null));
-        Dispatcher.UIThread.RunJobs();
-
-        PenButtonCardTests.Click(page.Window, HealthButton(page.View, page.Model));
-
-        Assert.Equal(1, opened.Health);
-        page.Close();
-    }
-
     // --- The daemon card ----------------------------------------------------------------------------------
 
     [AvaloniaFact]
@@ -248,15 +121,15 @@ public class HomeLayoutTests
 
     // --- The way to each page ----------------------------------------------------------------------------
 
-    /// <summary>Health, presets and the daemon each lead to their page the same way: a link at the right end of
-    /// the section's heading, on that heading's own row, all three flush with the same edge. They used to be a
-    /// button in one card, a text link in another and nothing at all for presets.</summary>
+    /// <summary>Presets and the daemon each lead to their page the same way: a link at the right end of the
+    /// section's heading, on that heading's own row, both flush with the same edge. They used to be a text link
+    /// in one card and nothing at all for presets.</summary>
     [AvaloniaFact]
     public void EachSectionLeadsToItsPageFromTheSameSpotInItsHeading()
     {
         var page = Home(out _, out _, out var opened);
         var view = page.View;
-        var sections = new[] { ("health", "Open health page"), ("presets", "Open presets page"), ("daemon", "Open daemon page") };
+        var sections = new[] { ("presets", "Open presets page"), ("daemon", "Open daemon page") };
 
         var rights = new List<double>();
         foreach (var (heading, linkName) in sections)
@@ -278,13 +151,13 @@ public class HomeLayoutTests
             PenButtonCardTests.Click(page.Window, view.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == linkName));
 
-        Assert.Equal((1, 1, 1), (opened.Health, opened.Presets, opened.Daemon));
+        Assert.Equal((1, 1), (opened.Presets, opened.Daemon));
         page.Close();
     }
 
     // --- Harness ------------------------------------------------------------------------------------------
 
-    internal sealed class Opened { public int Health; public int Daemon; public int Presets; }
+    internal sealed class Opened { public int Daemon; public int Presets; }
 
     internal sealed record Shown(Window Window, DashboardView View, DashboardViewModel Model)
     {
@@ -321,8 +194,7 @@ public class HomeLayoutTests
         var presets = new PresetsViewModel(new PresetStore(OtdInterop.Tests.NullOtdLog.Instance), new FakeSettingsCoordinator(),
             new FakeDeviceData(), new FakeDialogService(), new NoHotkeys(),
             new ProfileSwitchService(new FakeSettingsCoordinator(), new PresetStore(OtdInterop.Tests.NullOtdLog.Instance), () => ""));
-        var badge = new HealthBadgeViewModel(health, daemon);
-        var model = new DashboardViewModel(new FakeDialogService(), tablets, presets, badge, daemon, () => counter.Health++, () => counter.Presets++);
+        var model = new DashboardViewModel(new FakeDialogService(), tablets, presets, daemon, () => counter.Presets++);
         var view = new DashboardView { DataContext = model };
         var window = new Window { Content = view, Width = width, Height = 900 };
         window.Show();
@@ -350,14 +222,6 @@ public class HomeLayoutTests
             var block = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == n && t.IsEffectivelyVisible);
             return block.TranslatePoint(new Point(0, 0), view)!.Value;
         });
-
-    /// <summary>The card's own height: the alert when there are findings, the plain card when there are none.</summary>
-    private static double CardHeight(Control view) =>
-        view.GetVisualDescendants().OfType<Control>().Single(c => c.MinHeight == 112 && c.IsEffectivelyVisible).Bounds.Height;
-
-    private static Button HealthButton(Control view, DashboardViewModel model) =>
-        view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && !b.Classes.Contains("sectionLink")
-            && ReferenceEquals(b.Command, model.OpenHealthCommand));
 
     private sealed class NoHotkeys : IProfileHotkeys
     {

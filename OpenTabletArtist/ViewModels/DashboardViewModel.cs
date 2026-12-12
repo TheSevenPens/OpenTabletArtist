@@ -6,26 +6,22 @@ namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
 /// View model for the Dashboard -- the application's home page. Your tablets on the left; on the right, in
-/// that order, About, a one-card health summary, the presets you can switch between, and the daemon.
+/// that order, About, the presets you can switch between, and the daemon.
 /// </summary>
 /// <remarks>
-/// Health's detail is not here (#1050): it moved to the Health page, and Home says only how strongly to act, in
-/// one card that is the same size in every state and never lists a finding. Home used to give up its whole
-/// right-hand column to them.
+/// Health is not here: it has its own page, and the badge on that page's tab says when something needs a look.
+/// Home used to carry a one-card health summary as well (#1050), and before that a whole column of findings.
 /// </remarks>
 public partial class DashboardViewModel : ObservableObject, IDisposable
 {
-    private readonly Action _openHealth;
     private readonly Action _openPresets;
 
     public DashboardViewModel(IDialogService dialogs, TabletsOverviewViewModel tablets, PresetsViewModel presets,
-        HealthBadgeViewModel health, DaemonStatusViewModel daemon, Action openHealth, Action openPresets)
+        DaemonStatusViewModel daemon, Action openPresets)
     {
         TabletsOverview = tablets;
         Presets = presets;
-        Health = health;
         Daemon = daemon;
-        _openHealth = openHealth;
         _openPresets = openPresets;
         // The RESOURCES "Supported tablets" link opens the same in-app catalog the old Home card did,
         // highlighting whichever tablet is currently detected (#155).
@@ -41,16 +37,8 @@ public partial class DashboardViewModel : ObservableObject, IDisposable
     /// tray use.</summary>
     public PresetsViewModel Presets { get; }
 
-    /// <summary>What Home's health card says: the worst tier and how many findings, in a sentence. The findings
-    /// themselves are on the Health page.</summary>
-    public HealthBadgeViewModel Health { get; }
-
     /// <summary>The daemon in one line, for the daemon card. The full status and controls are on the Daemon page.</summary>
     public DaemonStatusViewModel Daemon { get; }
-
-    /// <summary>Go to the Health page: the health card's button, and the link in the section's heading.</summary>
-    [RelayCommand]
-    private void OpenHealth() => _openHealth();
 
     /// <summary>Go to the Presets page: the link in the presets heading. Presets has no card of its own to
     /// carry a button, and the row it shows loads a preset rather than opening anything.</summary>
