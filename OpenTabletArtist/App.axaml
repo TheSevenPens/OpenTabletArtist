@@ -62,8 +62,9 @@
                  top of most pages and read heavier there than a section heading does on a page that has
                  only one or two. They are still the same layer and never appear together (a page has
                  pivots OR display headings, never both), so the small difference is never seen side by
-                 side. Keep them within a step of each other. -->
-            <sys:Double x:Key="TypePivotSize">40</sys:Double>     <!-- pivots (PivotTab) -->
+                 side. Keep them within a step of each other. Later taken down 20% (40 to 32) so the tab menu
+                 sits clearly under the page menu above it. -->
+            <sys:Double x:Key="TypePivotSize">32</sys:Double>     <!-- pivots (PivotTab) -->
             <sys:Double x:Key="TypeNavSize">22</sys:Double>       <!-- top-level wordmarks (WordmarkNav) -->
             <!-- Section headings INSIDE a tab (TextBlock.Display.section). Home's headings run at the full
                  TypeDisplaySize because its page menu is only TypeNavSize — a 2x jump. Inside a tablet tab

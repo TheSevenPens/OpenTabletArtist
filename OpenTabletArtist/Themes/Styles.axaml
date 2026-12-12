@@ -507,7 +507,7 @@
                     <Panel Background="{TemplateBinding Background}">
                         <TextBlock x:Name="Word" Text="{TemplateBinding Content}"
                                    FontFamily="{DynamicResource DisplayFontFamily}"
-                                   FontSize="{DynamicResource TypePivotSize}" FontWeight="Light" LetterSpacing="-1.3" />
+                                   FontSize="{DynamicResource TypePivotSize}" FontWeight="Light" LetterSpacing="-1" />
                     </Panel>
                 </ControlTemplate>
             </Setter>
