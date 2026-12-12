@@ -104,8 +104,10 @@
          "home" wordmark in the top bar names the section (Zune). -->
     <!-- The columns are capped rather than the grid: a Left-aligned grid shrinks its star columns to their
          content, and a Stretch one with a MaxWidth centres itself. Capped columns fill the window up to the
-         cap and leave the spare room on the right. -->
-    <Grid>
+         cap and leave the spare room on the right.
+         The top margin is the gap the column titles ("your tablets", "about") used to leave under the
+         page menu; without it the first tablet and the About blurb sat right against the menu. -->
+    <Grid Margin="0,20,0,0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1.35*" MaxWidth="660" />
             <ColumnDefinition Width="56" />
@@ -116,8 +118,8 @@
         <StackPanel Grid.Column="0" MinWidth="0">
             <!-- YOUR TABLETS: the former standalone Tablets page, merged into Home (#317). Each row opens
                  the tablet page and carries detection timing + specs. One flat list, plugged-in tablets first
-                 and the remembered ones below them. -->
-            <TextBlock Text="your tablets" Classes="Display" Margin="0,0,0,12" />
+                 and the remembered ones below them. No heading: the list is the whole column, and the
+                 "your tablets" title above it only said so. -->
 
             <!-- Tablets are known but none is plugged in: say so rather than show an empty list. -->
             <StackPanel Spacing="4" Margin="0,0,0,12" IsVisible="{Binding TabletsOverview.ShowNoneConnected}">

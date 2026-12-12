@@ -35,9 +35,10 @@ public class HomeLayoutTests
         Add(health, new HealthIssue("x", worst, "x", "", Remediation: null));
         Dispatcher.UIThread.RunJobs();
 
-        var headings = Headings(page.View, "your tablets", "about", "presets", "daemon");
+        // About has no heading, so its first link stands in for it.
+        var headings = Headings(page.View, "Get help", "presets", "daemon");
 
-        Assert.True(headings["about"].Y < headings["presets"].Y, "about comes before presets");
+        Assert.True(headings["Get help"].Y < headings["presets"].Y, "about comes before presets");
         Assert.True(headings["presets"].Y < headings["daemon"].Y, "presets come before the daemon");
         Assert.DoesNotContain("health", VisibleTexts(page.View));
         page.Close();
@@ -46,12 +47,18 @@ public class HomeLayoutTests
     [AvaloniaFact]
     public void YourTablets_AreTheOnlyThingOnTheLeft()
     {
-        var page = Home(out _, out _, out _);
+        var page = Home(out _, out var tablets, out _);
+        tablets.Tablets = [Tablet("Wacom PTK-670", true)];
+        tablets.HasTablets = true;
+        Dispatcher.UIThread.RunJobs();
 
-        var headings = Headings(page.View, "your tablets", "about", "presets", "daemon");
+        // Neither column has a title any more: the tablet's name and About's first link stand in.
+        var headings = Headings(page.View, "Wacom PTK-670", "Get help", "presets", "daemon");
 
-        foreach (var right in new[] { "about", "presets", "daemon" })
-            Assert.True(headings[right].X > headings["your tablets"].X + 300, $"{right} is in the right-hand column");
+        foreach (var right in new[] { "Get help", "presets", "daemon" })
+            Assert.True(headings[right].X > headings["Wacom PTK-670"].X + 300, $"{right} is in the right-hand column");
+        Assert.DoesNotContain("your tablets", VisibleTexts(page.View));
+        Assert.DoesNotContain("about", VisibleTexts(page.View));
         page.Close();
     }
 

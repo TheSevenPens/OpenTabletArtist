@@ -7,9 +7,8 @@
          right-hand column, so it stretches to fill whatever column hosts it. -->
     <c:Section>
         <StackPanel>
-            <!-- A section heading in Home's right-hand column (#1050): the display layer, lower-case, but at
-                 the section size, since four of them stack there under the page-size "your tablets". -->
-            <TextBlock Text="about" Classes="Display section" Margin="0,0,0,8" />
+            <!-- No "about" heading: this is the first thing in Home's right-hand column, and the blurb
+                 says what it is. The sections below it (presets, daemon) keep theirs. -->
 
             <!-- The blurb across the full width, with the links as one wrapping row beneath it. This was
                  two columns — prose on the left, a vertical list of links on the right — and the column
