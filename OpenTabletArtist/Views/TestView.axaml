@@ -96,15 +96,10 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <Button Content="Clear" Command="{Binding ClearCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="14,6" />
-                        <Button Content="Copy" Click="OnCopy"
-                                Theme="{StaticResource GhostButton}" Padding="14,6" Margin="8,0,0,0"
-                                ToolTip.Tip="Copy the drawing to the clipboard as an image" />
                         <!-- Marks every report that lands ink with a red dot, on a layer above the brush, so
                              a stroke's individual reports are visible at high report rates. -->
                         <CheckBox Content="Mark positions" IsChecked="{Binding ShowReportDots}"
-                                  VerticalAlignment="Center" Margin="20,0,0,0"
+                                  VerticalAlignment="Center"
                                   ToolTip.Tip="Mark each pen report that lands ink with a red dot, to see where reports fall along a stroke" />
 
                         <!-- Record mode: keep every pen report while you draw, then review and save them as a
@@ -185,6 +180,18 @@
                     </StackPanel>
                 </StackPanel>
             </c:ControlPanel>
+        </StackPanel>
+
+        <!-- The canvas's own actions, as icons on its top-right corner: they act on the drawing, so they sit
+             by it rather than among the brush and recording controls. -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right"
+                    Spacing="4" Margin="0,8,0,4">
+            <c:IconButton Icon="{StaticResource IconCopy}" Click="OnCopy"
+                          ToolTip.Tip="Copy the drawing to the clipboard as an image"
+                          AutomationProperties.Name="Copy drawing" />
+            <c:IconButton Icon="{StaticResource IconTrashCanOutline}" Command="{Binding ClearCommand}"
+                          ToolTip.Tip="Clear the canvas"
+                          AutomationProperties.Name="Clear canvas" />
         </StackPanel>
 
         <!-- Paint surface fills the rest. Square corners (override the default card rounding). -->
