@@ -24,6 +24,40 @@ public class CalibrationErrorMapLayoutTests
 
     private static double Length(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
+    /// <summary>Knowing the screen, the map is that screen in its own shape, centred, and each target sits where it
+    /// was on it.</summary>
+    [Fact]
+    public void TheMap_IsTheScreen_InItsOwnShape()
+    {
+        var wide = CalibrationErrorMap.ScreenRect(new Size(560, 420), new Size(1600, 900));
+        Assert.Equal(new Rect(0, 52.5, 560, 315), wide);
+
+        var tall = CalibrationErrorMap.ScreenRect(new Size(560, 420), new Size(1080, 1920));
+        Assert.Equal(420, tall.Height, 3);
+        Assert.Equal(560 / 2.0, tall.Center.X, 3);
+        Assert.Equal(420 * 1080 / 1920.0, tall.Width, 3);
+
+        // The middle of the screen is the middle of the drawn screen; a corner tap is in that corner.
+        var pts = new CalibrationReportPoint[] { new(800, 450, 0, 0, 800, 450, 1), new(0, 0, 0, 0, 0, 0, 1) };
+        var d = CalibrationErrorMap.Layout(pts, new Size(560, 420), 1, false, new Size(1600, 900));
+        Assert.Equal(wide.Center, d[0].Target);
+        Assert.Equal(wide.TopLeft, d[1].Target);
+    }
+
+    /// <summary>One scale both ways: a 10 px miss across draws as long as a 10 px miss down, even on a screen whose
+    /// shape the control doesn't share.</summary>
+    [Fact]
+    public void AMiss_IsAsLongAcrossAsDown()
+    {
+        var pts = new CalibrationReportPoint[]
+        {
+            new(400, 400, 0, 0, 410, 400, 1),
+            new(1200, 600, 0, 0, 1200, 610, 1),
+        };
+        var d = CalibrationErrorMap.Layout(pts, new Size(560, 320), 8, false, new Size(1600, 900));
+        Assert.Equal(Length(d[0].Target, d[0].Measured), Length(d[1].Target, d[1].Measured), 6);
+    }
+
     [Fact]
     public void ActualSize_DrawsTheOffsetEightTimesShorter()
     {
@@ -81,8 +115,9 @@ public class CalibrationErrorMapLayoutTests
         Assert.True(Length(layout[0].Target, layout[0].TiltEnd!.Value) < Length(layout[0].Target, layout[1].Target));
     }
 
+    /// <summary>Magnified by default; unticked, the real size.</summary>
     [Fact]
-    public void TheCaption_SaysWhetherTheOffsetsAreMagnified()
+    public void TheOffsets_AreMagnifiedUntilAskedNotToBe()
     {
         var settings = new OpenTabletDriver.Desktop.Settings
         {
@@ -93,11 +128,10 @@ public class CalibrationErrorMapLayoutTests
         };
         var vm = new TabletDetailViewModel(settings.Profiles[0], settings);
 
+        Assert.True(vm.MagnifyCalibrationOffsets);
         Assert.Equal(8, vm.CalibrationOffsetScale);
-        Assert.Contains("8 times larger", vm.CalibrationOffsetCaption);
 
-        vm.ShowCalibrationActualSize = true;
+        vm.MagnifyCalibrationOffsets = false;
         Assert.Equal(1, vm.CalibrationOffsetScale);
-        Assert.Contains("real size", vm.CalibrationOffsetCaption);
     }
 }

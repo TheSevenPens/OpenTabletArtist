@@ -45,43 +45,9 @@
 
         <StackPanel DockPanel.Dock="Top">
             <!-- No page title — the "scribble" wordmark names the section (Zune). -->
-            <!-- The chips that spell out which dynamics are actually altering the pen (#184). This
-                 was a two-column Grid with the active-tablet switcher on the right; that moved to the
-                 shell top bar (#697), so the chips are the whole row now.
-                 (Edit the pressure curve + smoothing on the Pen page's "pressure" tab.) -->
-            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
-                <!-- The specific-aspect chips spell out exactly what's altering the pen; a generic
-                     "Dynamics on" pill was redundant with them, so it was removed. -->
-                <Border Classes="DynChip" IsVisible="{Binding CurveActive}">
-                    <TextBlock Text="Pressure curve" />
-                </Border>
-                <Border Classes="DynChip" IsVisible="{Binding PressureSmoothingActive}">
-                    <TextBlock Text="Pressure smoothing" />
-                </Border>
-                <Border Classes="DynChip" IsVisible="{Binding PositionSmoothingActive}">
-                    <TextBlock Text="Position smoothing" />
-                </Border>
-                <!-- The way to the settings the chips name (#1044). Always there, unlike the chips, which are
-                     only drawn for what is active: a straight curve with no smoothing has no chip, and is exactly
-                     when you want to open the pressure tab and shape one. -->
-                <Button Command="{Binding OpenPressureCommand}" Background="Transparent" BorderThickness="0"
-                        Padding="0" Cursor="Hand" VerticalAlignment="Center"
-                        AutomationProperties.Name="Adjust pressure curve and smoothing"
-                        ToolTip.Tip="Open the Pen page's pressure tab, where the curve and the smoothing are">
-                    <TextBlock Text="Adjust pressure curve and smoothing"
-                               Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline"
-                               VerticalAlignment="Center" />
-                </Button>
-            </WrapPanel>
-
-            <!-- Pointer-only mode paints nothing, so active dynamics are invisible — warn (#183). -->
-            <TextBlock Text="Pointer-only mode doesn't draw, so you won't see the dynamics above. Pick a pressure Mode to see them."
-                       IsVisible="{Binding PointerOnlyWithDynamics}" Margin="0,6,0,0"
-                       TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-
             <!-- Controls + live readouts, in a ControlPanel (ribbon-style control cluster) — bordered with
                  the Entity glass fill so it reads as a single panel over the themed backdrop. -->
-            <c:ControlPanel Margin="0,12,0,0">
+            <c:ControlPanel Margin="0,8,0,0">
                 <StackPanel>
                     <!-- Controls: the brush picker. The picker chooses a BRUSH,
                          which is what it is bound to (BrushModes/BrushMode) and what the list reads as —
@@ -101,9 +67,41 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <!-- The chips that spell out which dynamics are actually altering the pen (#184), and the way
+                             to the settings they name, on the brush's row: they are about what the brush will draw.
+                             They had a row of their own above the panel. -->
+                        <WrapPanel x:Name="DynamicsChips" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                            <!-- The specific-aspect chips spell out exactly what's altering the pen; a generic
+                                 "Dynamics on" pill was redundant with them, so it was removed. -->
+                            <Border Classes="DynChip" IsVisible="{Binding CurveActive}">
+                                <TextBlock Text="Pressure curve" />
+                            </Border>
+                            <Border Classes="DynChip" IsVisible="{Binding PressureSmoothingActive}">
+                                <TextBlock Text="Pressure smoothing" />
+                            </Border>
+                            <Border Classes="DynChip" IsVisible="{Binding PositionSmoothingActive}">
+                                <TextBlock Text="Position smoothing" />
+                            </Border>
+                            <!-- The way to the settings the chips name (#1044). Always there, unlike the chips, which are
+                                 only drawn for what is active: a straight curve with no smoothing has no chip, and is exactly
+                                 when you want to open the pressure tab and shape one. -->
+                            <Button Command="{Binding OpenPressureCommand}" Background="Transparent" BorderThickness="0"
+                                    Padding="0" Cursor="Hand" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Adjust pressure curve and smoothing"
+                                    ToolTip.Tip="Open the Pen page's pressure tab, where the curve and the smoothing are">
+                                <TextBlock Text="Adjust pressure curve and smoothing"
+                                           Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline"
+                                           VerticalAlignment="Center" />
+                            </Button>
+                        </WrapPanel>
                     </WrapPanel>
                 </StackPanel>
             </c:ControlPanel>
+
+            <!-- Pointer-only mode paints nothing, so active dynamics are invisible — warn (#183). -->
+            <TextBlock Text="Pointer-only mode doesn't draw, so you won't see the dynamics. Pick another brush to see them."
+                       IsVisible="{Binding PointerOnlyWithDynamics}" Margin="0,6,0,0"
+                       TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
         </StackPanel>
 
         <!-- The row above the canvas: recording and the report-marks overlay on the left, the canvas's own

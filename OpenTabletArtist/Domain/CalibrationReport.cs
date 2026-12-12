@@ -67,8 +67,14 @@ public static class TiltMath
 /// which is what makes a bad capture obvious. Post-correction residual is ~0 by construction for the
 /// homography/grid models (they fit their captured points exactly), so this reports the pre-correction
 /// error instead.</summary>
-public readonly record struct CalibrationFit(int PointCount, float AvgErrorPx, float MaxErrorPx, float RmsErrorPx, int OutlierIndex)
+/// <param name="RmsErrorMm">The RMS error as a distance on the tablet's surface; NaN when the report has no physical
+/// scale.</param>
+/// <param name="MaxErrorMm">The largest, likewise.</param>
+public readonly record struct CalibrationFit(int PointCount, float AvgErrorPx, float MaxErrorPx, float RmsErrorPx, int OutlierIndex,
+    float RmsErrorMm = float.NaN, float MaxErrorMm = float.NaN)
 {
+    public bool HasMm => !float.IsNaN(RmsErrorMm) && !float.IsNaN(MaxErrorMm);
+
     public bool HasOutlier => OutlierIndex >= 0;
 }
 
@@ -79,23 +85,78 @@ public readonly record struct CalibrationFit(int PointCount, float AvgErrorPx, f
 /// numbers; the two label fields have the delimiters stripped, which display names / timestamps never
 /// contain). Older points parse as 7 fields (<c>tx,ty,rx,ry,mx,my,n</c>, no tilt — #481) or 5
 /// (<c>tx,ty,rx,ry,n</c>, also no pixel-equivalent).
+/// A fourth field, <c>WxH</c>, is the size of the screen area the targets were spread over (see
+/// <see cref="ScreenWidth"/>), and a fifth, <c>mmX,mmY</c>, how much of the tablet's surface one screen pixel
+/// covers (see <see cref="MmPerPixelX"/>); reports stored before them have three or four fields.
 /// </summary>
-public sealed record CalibrationReport(string DisplayName, string CapturedAt, IReadOnlyList<CalibrationReportPoint> Points)
+/// <param name="ScreenWidth">Width in pixels of the screen area the targets were placed on, the space the points'
+/// target and measured positions are in: the whole pen display, as calibration is set up. 0 when not recorded.</param>
+/// <param name="ScreenHeight">Its height; 0 when not recorded.</param>
+/// <param name="MmPerPixelX">How many millimetres of the tablet's surface one screen pixel across covers, under the
+/// mapping the calibration was captured with, so an offset can be given as a physical distance: a pixel count
+/// alone means a different size at every display resolution. 0 when not recorded.</param>
+/// <param name="MmPerPixelY">The same, down the screen.</param>
+public sealed record CalibrationReport(string DisplayName, string CapturedAt, IReadOnlyList<CalibrationReportPoint> Points,
+    int ScreenWidth = 0, int ScreenHeight = 0, float MmPerPixelX = 0, float MmPerPixelY = 0)
 {
+    /// <summary>Whether the report can give its offsets in millimetres.</summary>
+    public bool HasPhysicalScale => MmPerPixelX > 0 && MmPerPixelY > 0;
+
+    /// <summary>How far, in millimetres on the tablet's surface, a point's pen landed from its target. NaN when the
+    /// report has no physical scale or the point no pixel-equivalent.</summary>
+    public float ErrorMm(CalibrationReportPoint p) => HasPhysicalScale
+        ? MathF.Sqrt(Sq((p.MeasuredX - p.TargetX) * MmPerPixelX) + Sq((p.MeasuredY - p.TargetY) * MmPerPixelY))
+        : float.NaN;
+
+    private static float Sq(float v) => v * v;
+
+    /// <summary>The size of the screen the calibration ran on, so its results can be drawn in that screen's shape.
+    /// Recorded since the field was added; for an older report, read from the "(W×H)" every report's display name
+    /// has always ended with. Null when neither says.</summary>
+    public (int Width, int Height)? ScreenSize
+    {
+        get
+        {
+            if (ScreenWidth > 0 && ScreenHeight > 0) return (ScreenWidth, ScreenHeight);
+            var m = System.Text.RegularExpressions.Regex.Match(DisplayName, @"\((\d+)\s*[×x]\s*(\d+)\)\s*$");
+            return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var w)
+                             && int.TryParse(m.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var h)
+                             && w > 0 && h > 0
+                ? (w, h) : null;
+        }
+    }
+
     public string Serialize()
     {
         string pts = string.Join(";", Points.Select(p => string.Join(",",
             new[] { p.TargetX, p.TargetY, p.RawX, p.RawY, p.MeasuredX, p.MeasuredY, p.TiltX, p.TiltY }
                 .Select(f => f.ToString(CultureInfo.InvariantCulture))
                 .Append(p.Samples.ToString(CultureInfo.InvariantCulture)))));
-        return string.Join("|", Strip(DisplayName), Strip(CapturedAt), pts);
+        var fields = new List<string> { Strip(DisplayName), Strip(CapturedAt), pts };
+        if ((ScreenWidth > 0 && ScreenHeight > 0) || HasPhysicalScale)
+            fields.Add(string.Create(CultureInfo.InvariantCulture, $"{Math.Max(ScreenWidth, 0)}x{Math.Max(ScreenHeight, 0)}"));
+        if (HasPhysicalScale)
+            fields.Add(string.Create(CultureInfo.InvariantCulture, $"{MmPerPixelX},{MmPerPixelY}"));
+        return string.Join("|", fields);
     }
 
     public static CalibrationReport? TryParse(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
         var parts = s.Split('|');
-        if (parts.Length != 3) return null;
+        if (parts.Length is not (3 or 4 or 5)) return null;
+        int screenW = 0, screenH = 0;
+        float mmX = 0, mmY = 0;
+        if (parts.Length >= 4)
+        {
+            var size = parts[3].Split('x');
+            if (size.Length != 2 || !I(size[0], out screenW) || !I(size[1], out screenH)) return null;
+        }
+        if (parts.Length == 5)
+        {
+            var scale = parts[4].Split(',');
+            if (scale.Length != 2 || !F(scale[0], out mmX) || !F(scale[1], out mmY)) return null;
+        }
 
         var points = new List<CalibrationReportPoint>();
         if (parts[2].Length > 0)
@@ -130,7 +191,7 @@ public sealed record CalibrationReport(string DisplayName, string CapturedAt, IR
                 else return null;
             }
         }
-        return new CalibrationReport(parts[0], parts[1], points);
+        return new CalibrationReport(parts[0], parts[1], points, screenW, screenH, mmX, mmY);
     }
 
     /// <summary>Average pen tilt across the taps that reported it (#481): altitude (° above the surface,
@@ -172,7 +233,14 @@ public sealed record CalibrationReport(string DisplayName, string CapturedAt, IR
             if (ordered[0].Err > 10f && ordered[0].Err > 2f * MathF.Max(ordered[1].Err, 0.001f))
                 outlier = ordered[0].Index;
         }
-        return new CalibrationFit(errs.Count, avg, max, rms, outlier);
+        float rmsMm = float.NaN, maxMm = float.NaN;
+        if (HasPhysicalScale)
+        {
+            var mm = errs.Select(e => ErrorMm(Points[e.Index])).ToList();
+            rmsMm = MathF.Sqrt(mm.Average(v => v * v));
+            maxMm = mm.Max();
+        }
+        return new CalibrationFit(errs.Count, avg, max, rms, outlier, rmsMm, maxMm);
     }
 
     private static bool F(string s, out float v) =>

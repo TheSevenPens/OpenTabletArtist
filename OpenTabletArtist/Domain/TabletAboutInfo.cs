@@ -44,6 +44,11 @@ public sealed record TabletAboutInfo
     public static string FormatLength(double mm, MeasurementUnits units) =>
         units == MeasurementUnits.Imperial ? $"{mm / MmPerInch:0.0} in" : $"{mm:0.#} mm";
 
+    /// <summary>A small distance, such as a calibration offset, in the chosen unit and fine enough to compare:
+    /// "1.8 mm", or "0.072 in".</summary>
+    public static string FormatSmallLength(double mm, MeasurementUnits units) =>
+        units == MeasurementUnits.Imperial ? $"{mm / MmPerInch:0.000} in" : $"{mm:0.0} mm";
+
     /// <summary>A width × height pair in the chosen unit, the unit written once: "224 × 148 mm".</summary>
     public static string FormatSize(double widthMm, double heightMm, MeasurementUnits units) =>
         units == MeasurementUnits.Imperial

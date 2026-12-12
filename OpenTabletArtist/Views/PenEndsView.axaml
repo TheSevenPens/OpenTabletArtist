@@ -16,7 +16,8 @@
                                 ButtonCount="0" PointAtEnds="True"
                                 FillBrush="{DynamicResource PenDiagramFillBrush}"
                                 StrokeBrush="{DynamicResource PenDiagramStrokeBrush}"
-                                AccentBrush="{DynamicResource AccentBrush}" />
+                                AccentBrush="{DynamicResource AccentBrush}"
+                                EndFillBrush="{DynamicResource AccentBrush}" />
 
         <ctrl:PenButtonCardsPanel x:Name="Columns">
             <StackPanel>

@@ -31,6 +31,23 @@ public class TabletDetailViewModelTests
         return settings;
     }
 
+    // Two side-by-side displays, the second a pen display, standing in for whatever this machine has connected.
+    private static readonly DisplayInfo[] TwoDisplays =
+    [
+        new(1, "Desk", 3840, 2160, 0, 0, IsPrimary: true),
+        new(3, "Wacom DTH135", 1920, 1080, 3840, 0, IsPrimary: false),
+    ];
+
+    // Maps the profile to the whole of one of those displays, as picking it on the mapping tab does, and gives
+    // the view model those displays.
+    private static void MapToWholeDisplay(TabletDetailViewModel vm, Profile profile, DisplayInfo display)
+    {
+        var (cx, cy) = DisplayMappingApplier.MappedCenter(display, TwoDisplays);
+        profile.AbsoluteModeSettings ??= new AbsoluteModeSettings { Display = new AreaSettings(), Tablet = new AreaSettings() };
+        profile.AbsoluteModeSettings.Display = new AreaSettings { Width = display.Width, Height = display.Height, X = cx, Y = cy };
+        vm.Displays = TwoDisplays;
+    }
+
     // Settings for tablet "T" carrying an absolute mapping of the given width, so two loads can be made
     // to differ (a stand-in for an external editor changing the mapping).
     private static Settings MappedSettings(string tablet, float width)
@@ -195,6 +212,7 @@ public class TabletDetailViewModelTests
             applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
             isDetected: () => detected,
             onCalibrate: _ => Task.CompletedTask); // a host that can run calibration
+        MapToWholeDisplay(vm, settings.Profiles.First(), TwoDisplays[1]);
 
         Assert.False(vm.IsTabletDetected);
         Assert.False(vm.CanRunCalibration);
@@ -278,6 +296,54 @@ public class TabletDetailViewModelTests
 
         vm.ReconcileExternalChange(sameValues, sameValues.Profiles.First());
 
+    }
+
+    // Calibration runs on the display the tablet is mapped to, whole, and the tab names it before you start.
+    [Fact]
+    public void MappedToOneDisplay_CalibratesOnIt_AndSaysWhich()
+    {
+        var settings = AbsoluteSettingsWith("T");
+        var profile = settings.Profiles.First();
+        var vm = new TabletDetailViewModel(profile, settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
+            isDetected: () => true, onCalibrate: _ => Task.CompletedTask);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        MapToWholeDisplay(vm, profile, TwoDisplays[1]);
+
+        Assert.Same(TwoDisplays[1], vm.CalibrationDisplay);
+        Assert.True(vm.CanRunCalibration);
+        Assert.False(vm.ShowMapToCalibrateHint);
+        Assert.Equal("Calibrates on Display 3 (Wacom DTH135), the display this tablet is mapped to.", vm.CalibrationDisplayText);
+        Assert.Contains(nameof(vm.CanRunCalibration), changed);
+        Assert.Contains(nameof(vm.ShowMapToCalibrateHint), changed);
+    }
+
+    // Mapped to part of a display, or across several (a pen display used as a pen tablet, or wherever the display
+    // toggle left it): nothing is wrong, but there is no one display to calibrate on. No Calibrate; a pointer to
+    // the mapping tab instead, and no vague "your tablet's mapped display".
+    [Fact]
+    public void NotMappedToOneDisplay_OffersTheMappingTab_NotCalibrate()
+    {
+        var settings = AbsoluteSettingsWith("T");
+        var profile = settings.Profiles.First();
+        var vm = new TabletDetailViewModel(profile, settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
+            isDetected: () => true, onCalibrate: _ => Task.CompletedTask);
+        MapToWholeDisplay(vm, profile, TwoDisplays[0]);
+        profile.AbsoluteModeSettings!.Display.Y += 4;   // a few pixels off the whole display, as the MovInk was
+        vm.Displays = [.. TwoDisplays];                 // the displays re-read
+
+        Assert.Null(vm.CalibrationDisplay);
+        Assert.False(vm.CanRunCalibration);
+        Assert.True(vm.ShowMapToCalibrateHint);
+        Assert.Equal("", vm.CalibrationDisplayText);
+
+        TabletDetailTab? opened = null;
+        vm.TabRequested += t => opened = t;
+        vm.OpenMappingTabCommand.Execute(null);
+        Assert.Equal(TabletDetailTab.DisplayMapping, opened);
     }
 
     // #177: detection alone isn't enough — a connected tablet in a non-Absolute mode still can't be

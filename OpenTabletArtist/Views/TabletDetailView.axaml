@@ -4,7 +4,8 @@
              xmlns:ctrl="using:OpenTabletArtist.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:otac="using:OpenTabletArtist.Converters"
-             xmlns:views="using:OpenTabletArtist.Views">
+             xmlns:views="using:OpenTabletArtist.Views"
+             xmlns:vm="using:OpenTabletArtist.ViewModels">
 
     <UserControl.Styles>
         <!-- Express-key row lights up while its physical button is held. Only colors change — no size, no
@@ -658,7 +659,8 @@
                     <StackPanel Grid.Column="0" MinWidth="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding CalibrationStateHeadline}" Classes="CardTitle"
                                    Margin="0,0,0,2" TextWrapping="Wrap" />
-                        <TextBlock Classes="Detail" Text="{Binding CalibrationDisplayText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Detail" Text="{Binding CalibrationDisplayText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding CalibrationDisplay, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                         <!-- Said out loud, because an empty state that looks like a problem reads as one. -->
                         <TextBlock Classes="Detail" TextWrapping="Wrap" Margin="0,4,0,0"
                                    IsVisible="{Binding !HasCalibration}"
@@ -672,6 +674,17 @@
                 </Grid>
 
                 <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16" />
+
+                <!-- Not mapped to one whole display. That can be deliberate (a pen display used as a pen tablet, or
+                     where the display toggle left it), so it is said plainly, not as a warning; calibrating just
+                     needs one display, and the mapping tab is where to choose it. -->
+                <StackPanel x:Name="MapToCalibrateHint" Spacing="8" Margin="0,0,0,12"
+                            IsVisible="{Binding ShowMapToCalibrateHint}">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                               Text="This tablet isn't mapped to one whole display, so there's no display to calibrate on. Map it to the display you want to calibrate, usually the pen display's own screen." />
+                    <Button Content="Open mapping" Command="{Binding OpenMappingTabCommand}"
+                            Theme="{StaticResource GhostButton}" Padding="12,6" HorizontalAlignment="Left" />
+                </StackPanel>
 
                 <TextBlock Text="This tablet's calibration was made for a different display mapping — repeat it to keep it accurate."
                            Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
@@ -766,42 +779,56 @@
                  plural, as a caption under it. It wraps below the left column in a narrow window. ── -->
             <StackPanel Width="560" IsVisible="{Binding CanCalibrate}" x:Name="CalibrationErrorColumn">
                 <StackPanel IsVisible="{Binding HasCalibrationErrorMap}" Spacing="12">
-                    <TextBlock Classes="SectionLabel" Text="WHAT IT CORRECTED, PER POINT" />
-                    <ctrl:CalibrationErrorMap Height="320"
+                    <TextBlock Classes="SectionLabel" Text="CALIBRATION RESULTS" />
+                    <!-- In the calibrated screen's own shape: as wide as the column, as tall as that makes it. -->
+                    <ctrl:CalibrationErrorMap MaxHeight="420"
                                               Points="{Binding CalibrationErrorPoints}"
+                                              ScreenSize="{Binding CalibrationScreenSize}"
                                               Exaggeration="{Binding CalibrationOffsetScale}"
                                               ShowTilt="{Binding ShowCalibrationTilt}"
                                               DotBrush="{DynamicResource AccentBrush}"
                                               TiltBrush="{DynamicResource InfoBrush}"
                                               TargetBrush="{DynamicResource TextMutedBrush}" />
+                    <!-- The magnification is named on its own checkbox, which is on by default: unsaid, a magnified
+                         offset reads as a far worse tablet than you actually have. -->
                     <StackPanel Orientation="Horizontal" Spacing="20">
-                        <CheckBox x:Name="CalibrationActualSize" Content="Actual size"
-                                  IsChecked="{Binding ShowCalibrationActualSize}"
-                                  ToolTip.Tip="Draw the offsets at their real size instead of magnified" />
+                        <CheckBox x:Name="CalibrationMagnify" Content="Magnify offsets 8×"
+                                  IsChecked="{Binding MagnifyCalibrationOffsets}"
+                                  ToolTip.Tip="Untick to draw the offsets at their real size, to see how small they really are" />
                         <!-- Only for a capture that recorded tilt: on a tablet without it there is nothing to draw. -->
-                        <CheckBox x:Name="CalibrationShowTilt" Content="Pen tilt"
+                        <CheckBox x:Name="CalibrationShowTilt" Content="Show pen tilt"
                                   IsChecked="{Binding ShowCalibrationTilt}" IsVisible="{Binding HasCalibrationTilt}"
                                   ToolTip.Tip="Draw which way the pen leaned at each point, longer the further it leaned" />
                     </StackPanel>
-                    <StackPanel Spacing="8">
-                        <TextBlock TextWrapping="Wrap"
-                                   Text="Rings are where you aimed; dots are where the uncorrected pen landed." />
-                        <!-- The exaggeration has to be stated. Unlabelled, a magnified offset reads as
-                             a far worse tablet than you actually have. -->
-                        <TextBlock Classes="Detail" TextWrapping="Wrap" x:Name="CalibrationOffsetCaption"
-                                   Text="{Binding CalibrationOffsetCaption}" />
-                        <TextBlock Classes="Detail" TextWrapping="Wrap" IsVisible="{Binding ShowCalibrationTilt}"
+                    <StackPanel Spacing="2" x:Name="CalibrationKey">
+                        <TextBlock TextWrapping="Wrap" Text="•  Rings are where you aimed." />
+                        <TextBlock TextWrapping="Wrap" Text="•  Dots are where your pen landed." />
+                        <TextBlock TextWrapping="Wrap" IsVisible="{Binding ShowCalibrationTilt}"
                                    Foreground="{DynamicResource InfoBrush}"
-                                   Text="Blue arrows show which way the pen leaned at each point. The longer the arrow, the further it leaned from upright." />
-                        <TextBlock Text="{Binding CalibrationErrorSummary}" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Classes="Detail" TextWrapping="Wrap"
-                                   IsVisible="{Binding HasCalibrationFitWarning}"
-                                   Text="{Binding CalibrationFitWarning}" />
-                        <TextBlock Classes="Detail" TextWrapping="Wrap"
-                                   IsVisible="{Binding HasCalibrationTilt}"
-                                   Text="{Binding CalibrationTiltText}" />
+                                   Text="•  Blue arrows point the way the pen leaned, longer the further it leaned." />
                     </StackPanel>
+                    <!-- The figures, all in one form: label and value, each label saying exactly what it measures. -->
+                    <ItemsControl ItemsSource="{Binding CalibrationFigures}" x:Name="CalibrationFigures"
+                                  Grid.IsSharedSizeScope="True">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CalibrationFigure">
+                                <Grid Margin="0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="FigureLabel" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Label}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Value}" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Detail" TextWrapping="Wrap"
+                               IsVisible="{Binding HasCalibrationFitWarning}"
+                               Text="{Binding CalibrationFitWarning}" />
                 </StackPanel>
             </StackPanel>
 

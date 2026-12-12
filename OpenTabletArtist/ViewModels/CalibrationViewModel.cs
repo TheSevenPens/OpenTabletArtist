@@ -72,6 +72,11 @@ public partial class CalibrationViewModel : ObservableObject
     // Grid = a cols×rows lattice, row-major.
     private readonly List<(double X, double Y)> _targets;
 
+    // The order the targets are tapped in, as indexes into _targets. The corners already go round the screen;
+    // a grid goes back and forth along its rows. The taps are recorded in this order and put back into
+    // _targets' order when the capture finishes.
+    private readonly List<int> _order;
+
     // From CalibrationTargets, which the developer page's simulated calibrations use too.
     private static List<(double X, double Y)> BuildTargets(CalibrationMode mode, int cols, int rows) =>
         mode == CalibrationMode.Corners ? CalibrationTargets.Corners() : CalibrationTargets.Grid(cols, rows);
@@ -96,6 +101,10 @@ public partial class CalibrationViewModel : ObservableObject
     {
         _ctx = ctx;
         _targets = BuildTargets(ctx.Mode, ctx.GridCols, ctx.GridRows);
+        _order = ctx.Mode == CalibrationMode.Corners
+            ? Enumerable.Range(0, _targets.Count).ToList()
+            : CalibrationTargets.GridVisitOrder(ctx.GridCols, ctx.GridRows);
+        CurrentTarget = _order[0];
         _input = new DaemonPenInputSource(ctx.Daemon);
         _input.Sample += OnSample;
         _original = CalibrationProfile.ReadProfile(ctx.Settings.Profiles.FirstOrDefault(p => p.Tablet == ctx.TabletName));
@@ -105,7 +114,7 @@ public partial class CalibrationViewModel : ObservableObject
     // --- Observable state for the overlay ---
 
     [ObservableProperty] private Phase _currentPhase = Phase.Capturing;
-    [ObservableProperty] private int _currentTarget;          // 0..3 index being captured
+    [ObservableProperty] private int _currentTarget;          // index into Targets of the one being captured
     [ObservableProperty] private string _instruction = "";
     [ObservableProperty] private double _liveDotX;            // normalized 0..1 within the display
     [ObservableProperty] private double _liveDotY;
@@ -137,14 +146,15 @@ public partial class CalibrationViewModel : ObservableObject
     /// <summary>Undo removes just the last recorded point (#458) — available once at least one is captured.</summary>
     public bool CanUndoPoint => _measuredRaw.Count > 0 && !IsInterrupted;
 
-    /// <summary>Normalized target positions for the view to draw (in capture order).</summary>
+    /// <summary>Normalized target positions for the view to draw, in reading order (numbered 1.. that way); the
+    /// order they are tapped in is <see cref="CurrentTarget"/>'s, see <see cref="IsCaptured"/>.</summary>
     public IReadOnlyList<(double X, double Y)> Targets => _targets;
     /// <summary>How many targets are captured (for ticking them off in the view).</summary>
     public int CapturedCount => _measuredRaw.Count;
 
     /// <summary>Progress readout for the panel — "Point 4 of 9" while capturing, "9 of 9 captured" after.</summary>
     public string ProgressText => IsCapturing
-        ? $"Point {Math.Min(CurrentTarget + 1, _targets.Count)} of {_targets.Count}"
+        ? $"Point {Math.Min(CapturedCount + 1, _targets.Count)} of {_targets.Count}"
         : $"{CapturedCount} of {_targets.Count} captured";
 
     /// <summary>Raised when the overlay should close.</summary>
@@ -392,7 +402,7 @@ public partial class CalibrationViewModel : ObservableObject
             _ = Sequenced(FinishAsync);
         else
         {
-            CurrentTarget = _measuredRaw.Count;
+            CurrentTarget = _order[_measuredRaw.Count];
             UpdateInstruction();
         }
     }
@@ -417,7 +427,7 @@ public partial class CalibrationViewModel : ObservableObject
         // affine fit more robust. The grid/homography solvers stay in the codebase and remain reachable
         // via Developer → Calibration I/O → Re-solve for testing tablets that genuinely need them (#486).
         CalibrationProfile.CalibrationData? data = null;
-        if (CalibrationSolver.Solve(targetsDesktop, _measuredRaw, _ctx.Digitizer, _ctx.Input, _ctx.Output) is { } m)
+        if (CalibrationSolver.Solve(targetsDesktop, InTargetOrder(_measuredRaw), _ctx.Digitizer, _ctx.Input, _ctx.Output) is { } m)
             data = new CalibrationProfile.CalibrationData(m, Enabled: true, Fingerprint: fp);
 
         if (data is null)
@@ -444,26 +454,45 @@ public partial class CalibrationViewModel : ObservableObject
     // carrying that display's desktop offset (#461). Each point also carries the pixel-equivalent of its
     // raw tap — the raw position mapped back to the screen through the (uncorrected) capture-time
     // mapping — so the report can show, and score, how far the pen actually landed from the target.
+    /// <summary>Whether the target at <paramref name="targetIndex"/> (in <see cref="Targets"/>' order) has been
+    /// tapped. Not simply "index below the count": the targets are visited out of their reading order.</summary>
+    public bool IsCaptured(int targetIndex) => _order.IndexOf(targetIndex) is var k && k >= 0 && k < CapturedCount;
+
+    // Taps are recorded in visiting order; everything after the capture pairs them with _targets by index.
+    private List<T> InTargetOrder<T>(List<T> visited)
+    {
+        var byTarget = new T[visited.Count];
+        for (int k = 0; k < visited.Count; k++) byTarget[_order[k]] = visited[k];
+        return byTarget.ToList();
+    }
+
     private CalibrationReport BuildReport(IReadOnlyList<Vector2> targetsDesktop)
     {
+        var measuredRaw = InTargetOrder(_measuredRaw);
+        var measuredTilt = InTargetOrder(_measuredTilt);
+        var sampleCounts = InTargetOrder(_tapSampleCounts);
         float ox = OutputOriginX, oy = OutputOriginY;   // display origin in OTD virtual-desktop space (#140)
-        var points = new List<CalibrationReportPoint>(_measuredRaw.Count);
-        for (int i = 0; i < _measuredRaw.Count && i < targetsDesktop.Count; i++)
+        var points = new List<CalibrationReportPoint>(measuredRaw.Count);
+        for (int i = 0; i < measuredRaw.Count && i < targetsDesktop.Count; i++)
         {
-            var raw = _measuredRaw[i];
+            var raw = measuredRaw[i];
             var measuredPx = AbsolutePositionMapper.MapToDesktop(raw, _ctx.Digitizer, _ctx.Input, _ctx.Output, false, false);
             float mx = float.NaN, my = float.NaN;
             if (measuredPx is { } m) { mx = m.X - ox; my = m.Y - oy; }
-            var tilt = i < _measuredTilt.Count ? _measuredTilt[i] : new Vector2(float.NaN, float.NaN);
+            var tilt = i < measuredTilt.Count ? measuredTilt[i] : new Vector2(float.NaN, float.NaN);
             points.Add(new CalibrationReportPoint(
                 targetsDesktop[i].X - ox, targetsDesktop[i].Y - oy,
                 raw.X, raw.Y,
                 mx, my,
-                i < _tapSampleCounts.Count ? _tapSampleCounts[i] : 0,
+                i < sampleCounts.Count ? sampleCounts[i] : 0,
                 tilt.X, tilt.Y));
         }
         var display = $"{_ctx.Display.DisplayTitle} ({_ctx.Display.Width}×{_ctx.Display.Height})";
-        return new CalibrationReport(display, DateTime.Now.ToString("yyyy-MM-dd HH:mm"), points);
+        // The targets are spread over the output area (relative to its origin), so that is the screen they are in:
+        // on a pen display, as calibration is meant for, the whole display.
+        var (mmX, mmY) = AbsolutePositionMapper.MmPerPixel(_ctx.Input, _ctx.Output);
+        return new CalibrationReport(display, DateTime.Now.ToString("yyyy-MM-dd HH:mm"), points,
+            (int)MathF.Round(_ctx.Output.Width), (int)MathF.Round(_ctx.Output.Height), mmX, mmY);
     }
 
     // --- Commands ---
@@ -497,7 +526,7 @@ public partial class CalibrationViewModel : ObservableObject
         _tapAccum.Clear();
         _tiltAccum.Clear();
         HoldProgress = 0;
-        CurrentTarget = 0;
+        CurrentTarget = _order[0];
         OnPropertyChanged(nameof(CapturedCount));
         OnPropertyChanged(nameof(CanUndoPoint));
         // Clear the preview correction before recapturing -- and if that write is refused there is
@@ -523,7 +552,7 @@ public partial class CalibrationViewModel : ObservableObject
         _tapAccum.Clear();
         _tiltAccum.Clear();
         HoldProgress = 0;
-        CurrentTarget = _measuredRaw.Count;
+        CurrentTarget = _order[_measuredRaw.Count];
         OnPropertyChanged(nameof(CapturedCount));
         OnPropertyChanged(nameof(CanUndoPoint));
 

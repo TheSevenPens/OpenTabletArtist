@@ -41,6 +41,9 @@ public enum TabletDetailTab
 /// are "—" for legacy reports captured before the pixel-equivalent was recorded.</summary>
 public sealed record CalibrationReportRow(string Index, string Target, string Measured, string Delta, string Raw, string Samples);
 
+/// <summary>One figure under the calibration results: a name that says exactly what it measures, and its value.</summary>
+public sealed record CalibrationFigure(string Label, string Value);
+
 /// <summary>One choice in the Display Mapping tab's Rotation dropdown: the angle, and how it reads.
 /// <c>None</c> rather than "0°" because not rotating is the normal state, not a measurement.</summary>
 public sealed record RotationOption(int Degrees, string Label);
@@ -222,6 +225,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanCalibrate));   // calibration needs an Absolute mode (#127)
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
+        OnPropertyChanged(nameof(ShowMapToCalibrateHint));
         if (!_skipOutputModeChange && value)
             _ = SetOutputMode(ModePath(true, DisableWindowsInk));
     }
@@ -236,11 +240,26 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Calibration captures live pen taps, so it additionally needs the tablet connected
     /// (#177) and a host that can open the overlay. Gates the Calibrate button so it can't be clicked
     /// into the "not detected" dead-end, and flips live as the tablet is (un)plugged.</summary>
-    public bool CanRunCalibration => CanCalibrate && IsTabletDetected && _onCalibrate != null;
+    public bool CanRunCalibration => CanCalibrate && IsTabletDetected && _onCalibrate != null && CalibrationDisplay != null;
 
     /// <summary>In an Absolute mode but the tablet isn't connected, so calibration is shown but
     /// disabled — prompt the user to connect it (#177).</summary>
     public bool ShowConnectToCalibrateHint => CanCalibrate && !IsTabletDetected;
+
+    /// <summary>The display a calibration runs on: the one this tablet is mapped to, whole. Null when it isn't mapped
+    /// to exactly one whole display.
+    /// <para>A tablet may be mapped anywhere on purpose (a pen display used as a pen tablet, or wherever the
+    /// display toggle left it), so that is never treated as a mistake. It only means there is no one display to
+    /// calibrate on: calibration is for a pen display mapped to its own screen, and the matching is done on the
+    /// mapping tab, not here.</para></summary>
+    public DisplayInfo? CalibrationDisplay => DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
+
+    /// <summary>In an Absolute mode and connected, but not mapped to one whole display: say so, and offer the
+    /// mapping tab, in place of a Calibrate that would have no display to run on.</summary>
+    public bool ShowMapToCalibrateHint => CanCalibrate && IsTabletDetected && CalibrationDisplay == null;
+
+    [RelayCommand]
+    private void OpenMappingTab() => RequestTab(TabletDetailTab.DisplayMapping);
 
     /// <summary>Which display the calibration overlay opens on — the tablet's currently-mapped display —
     /// so the user knows which screen to watch. Recomputed whenever the mapping/displays change (via
@@ -252,9 +271,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             // Reads under the state line, so it says which display this calibration BELONGS to once one
             // exists, and where the overlay will appear when one doesn't. "Calibration opens on: …" was
             // right beneath a Start button and wrong beneath "Calibrated · 9 points" (#cal-state-first).
-            var mapped = DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
-            var where = mapped != null ? $"Display {mapped.Number} ({mapped.Name})" : "your tablet's mapped display";
-            return HasCalibration ? $"For {where}" : $"The calibration screen opens on {where}";
+            // Unmapped, it says nothing: the hint under the divider says what to do instead.
+            if (CalibrationDisplay is not { } mapped) return "";
+            var where = $"Display {mapped.Number} ({mapped.Name})";
+            return HasCalibration ? $"For {where}" : $"Calibrates on {where}, the display this tablet is mapped to.";
         }
     }
 
@@ -324,11 +344,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// capture, which has no measured position to draw against its target.</summary>
     [ObservableProperty] private IReadOnlyList<CalibrationReportPoint> _calibrationErrorPoints = [];
 
+    /// <summary>The size of the screen the calibration ran on, so the map is drawn in that screen's shape. Empty for
+    /// a report that recorded none.</summary>
+    [ObservableProperty] private Avalonia.Size _calibrationScreenSize;
+
     /// <summary>There are points to draw — gates the whole map block.</summary>
     [ObservableProperty] private bool _hasCalibrationErrorMap;
-
-    /// <summary>The map's caption: typical and worst, never one figure on its own.</summary>
-    [ObservableProperty] private string _calibrationErrorSummary = "";
 
     /// <summary>Flip the stored correction on or off. Was a two-way-bound ToggleSwitch; it is a button
     /// now so the state line can say what pressing it does ("Turn off" / "Turn on") rather than leaving
@@ -408,22 +429,20 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>How much the calibration drawing magnifies each offset so it can be seen at all.</summary>
     public const double CalibrationOffsetExaggeration = 8;
 
-    /// <summary>Draw the offsets at their real size instead of magnified, to see how small they really are.</summary>
+    /// <summary>Magnify the offsets so they can be seen (on by default). Off, they are drawn at their real size, to
+    /// see how small they really are. The checkbox names the factor, so the magnification is never unsaid.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
-    [NotifyPropertyChangedFor(nameof(CalibrationOffsetCaption))]
-    private bool _showCalibrationActualSize;
+    private bool _magnifyCalibrationOffsets = true;
 
     /// <summary>Draw each tap's pen tilt as an arrow on the calibration drawing.</summary>
     [ObservableProperty] private bool _showCalibrationTilt;
 
-    public double CalibrationOffsetScale => ShowCalibrationActualSize ? 1 : CalibrationOffsetExaggeration;
+    public double CalibrationOffsetScale => MagnifyCalibrationOffsets ? CalibrationOffsetExaggeration : 1;
 
-    /// <summary>Says whether the offsets are magnified. Unsaid, a magnified offset reads as a far worse tablet
-    /// than you actually have.</summary>
-    public string CalibrationOffsetCaption => ShowCalibrationActualSize
-        ? "Offsets drawn at their real size, to scale with the screen."
-        : $"Offsets drawn {CalibrationOffsetExaggeration:0} times larger than they are, so you can see them. Tick Actual size to see how small they really are.";
+    /// <summary>The figures under the calibration results, all in one form: how far off the pen was, then how it
+    /// was held.</summary>
+    public ObservableCollection<CalibrationFigure> CalibrationFigures { get; } = new();
     public ObservableCollection<CalibrationReportRow> CalibrationReportRows { get; } = new();
 
     private void RefreshCalibrationStatus()
@@ -455,9 +474,19 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         finally { _refreshingCalibration = false; }
     }
 
+    // The report shown, kept so a change of units can print its figures again.
+    private CalibrationReport? _shownCalibrationReport;
+
+    // An offset as a distance on the tablet's surface, in the chosen unit, with its pixels after: pixels alone mean
+    // a different size at every display resolution. Pixels only, for a report that didn't record the scale.
+    private static string FormatOffset(float px, float mm) => float.IsNaN(mm)
+        ? $"{px:0} px"
+        : $"{TabletAboutInfo.FormatSmallLength(mm, UnitsSettings.Current)} ({px:0} px)";
+
     // Rebuild the report rows from the calibration's stored points (#460), or clear them if none.
     private void UpdateCalibrationReport(CalibrationReport? report)
     {
+        _shownCalibrationReport = report;
         CalibrationReportRows.Clear();
         CalibrationFitText = "";
         CalibrationFitWarning = "";
@@ -466,8 +495,9 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         CalibrationTiltText = "";
         HasCalibrationTilt = false;
         CalibrationErrorPoints = System.Array.Empty<CalibrationReportPoint>();
+        CalibrationScreenSize = default;
         HasCalibrationErrorMap = false;
-        CalibrationErrorSummary = "";
+        CalibrationFigures.Clear();
         if (report is null || report.Points.Count == 0)
         {
             HasCalibrationReport = false;
@@ -478,6 +508,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // The map draws target -> measured per point, so it needs the points that recorded a
         // pixel-equivalent; legacy captures stored NaN there and simply have no map.
         var mappable = report.Points.Where(p => !float.IsNaN(p.MeasuredX) && !float.IsNaN(p.MeasuredY)).ToList();
+        CalibrationScreenSize = report.ScreenSize is var (sw, sh) ? new Avalonia.Size(sw, sh) : default;
         CalibrationErrorPoints = mappable;
         HasCalibrationErrorMap = mappable.Count > 0;
         for (int i = 0; i < report.Points.Count; i++)
@@ -503,15 +534,16 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // is flagged as a likely misfire — the practical "this capture looks off" signal.
         if (report.ComputeFit() is { } fit)
         {
-            CalibrationFitText = $"Pointing error corrected: {fit.RmsErrorPx:0} px RMS · up to {fit.MaxErrorPx:0} px";
-            // The map's caption, deliberately in the plural. A single average is the thing the map exists
-            // to replace — the drift usually grows toward one corner, and "typical" alone hides that.
-            CalibrationErrorSummary = $"Typical {fit.RmsErrorPx:0} px · worst {fit.MaxErrorPx:0} px";
+            CalibrationFitText = $"Pointing error corrected: {FormatOffset(fit.RmsErrorPx, fit.RmsErrorMm)} RMS · up to {FormatOffset(fit.MaxErrorPx, fit.MaxErrorMm)}";
+            // Both, deliberately. A single average is the thing the map exists to replace: the drift usually
+            // grows toward one corner, and "typical" alone hides that.
+            CalibrationFigures.Add(new("Typical offset", FormatOffset(fit.RmsErrorPx, fit.RmsErrorMm)));
+            CalibrationFigures.Add(new("Worst offset", FormatOffset(fit.MaxErrorPx, fit.MaxErrorMm)));
             HasCalibrationFit = true;
             if (fit.HasOutlier && fit.OutlierIndex < report.Points.Count)
             {
                 CalibrationFitWarning =
-                    $"Point {fit.OutlierIndex + 1} stands out ({report.Points[fit.OutlierIndex].ErrorPx:0} px) — " +
+                    $"Point {fit.OutlierIndex + 1} stands out ({FormatOffset(report.Points[fit.OutlierIndex].ErrorPx, report.ErrorMm(report.Points[fit.OutlierIndex]))}) — " +
                     "that tap may have missed the target; consider redoing the calibration.";
                 HasCalibrationFitWarning = true;
             }
@@ -523,6 +555,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             CalibrationTiltText =
                 $"Pen tilt while calibrating: {tilt.AltitudeDeg:0}° from the surface, leaning {Compass(tilt.AzimuthDeg)}.";
             HasCalibrationTilt = true;
+            // Numbers, with the direction in words beside the azimuth: 0° points right and the angle grows
+            // clockwise, which few people can picture from the number alone.
+            CalibrationFigures.Add(new("Typical pen tilt azimuth", $"{tilt.AzimuthDeg:0}°, leaning {Compass(tilt.AzimuthDeg)}"));
+            CalibrationFigures.Add(new("Typical pen tilt altitude", $"{tilt.AltitudeDeg:0}° above the surface"));
         }
     }
 
@@ -927,6 +963,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Tablet-dependent actions follow the live detection state (#177).
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
+        OnPropertyChanged(nameof(ShowMapToCalibrateHint));
     }
 
     /// <summary>Re-evaluate the detection banner + tablet-dependent actions from the current session
@@ -1950,8 +1987,17 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(DisplayToggleCurrentStop));
     }
 
+    private void NotifyCalibrationDisplay()
+    {
+        OnPropertyChanged(nameof(CalibrationDisplay));
+        OnPropertyChanged(nameof(CalibrationDisplayText));
+        OnPropertyChanged(nameof(CanRunCalibration));
+        OnPropertyChanged(nameof(ShowMapToCalibrateHint));
+    }
+
     partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
     {
+        NotifyCalibrationDisplay();
         OnPropertyChanged(nameof(DisplayToggleCycleText));
         OnPropertyChanged(nameof(DisplayToggleHasStops));
         OnPropertyChanged(nameof(DisplayToggleCurrentStop));
@@ -2391,8 +2437,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         MappedOutput = disp is { Width: > 0, Height: > 0 }
             ? new MappedOutputArea(disp.X - disp.Width / 2f, disp.Y - disp.Height / 2f, disp.Width, disp.Height)
             : null;
-        // The mapped display drives where the calibration overlay pops up (Calibration tab hint).
-        OnPropertyChanged(nameof(CalibrationDisplayText));
+        // The mapped display is the one calibration runs on, and gates it.
+        NotifyCalibrationDisplay();
         // The stored mapping's validity drives the Display Mapping tab's warning/note.
         OnPropertyChanged(nameof(MappingValidity));
         OnPropertyChanged(nameof(ShowMappingOffScreen));
@@ -2517,6 +2563,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private void OnUnitsChanged()
     {
         RefreshAbout();
+        UpdateCalibrationReport(_shownCalibrationReport);   // its offsets are lengths too
         OnPropertyChanged(nameof(ActiveAreaFullText));
         OnPropertyChanged(nameof(ActiveAreaUsedText));
         OnPropertyChanged(nameof(FullDiagonalText));

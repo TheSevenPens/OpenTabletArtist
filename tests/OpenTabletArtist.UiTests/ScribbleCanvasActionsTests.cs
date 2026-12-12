@@ -114,6 +114,23 @@ public class ScribbleCanvasActionsTests
         window.Close();
     }
 
+    /// <summary>The dynamics chips and the link to their settings are on the brush's row, after the brush picker,
+    /// not on a row of their own above it.</summary>
+    [AvaloniaFact]
+    public void TheDynamicsLink_IsOnTheBrushRow()
+    {
+        var (window, view, _) = Show();
+        var brush = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.ItemsSource is System.Collections.Generic.IEnumerable<PenBrushMode>);
+        var link = view.GetVisualDescendants().OfType<Button>()
+            .Single(b => AutomationProperties.GetName(b) == "Adjust pressure curve and smoothing");
+
+        double Middle(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), view)!.Value.Y;
+        Assert.Equal(Middle(brush), Middle(link), 2.0);
+        Assert.True(link.TranslatePoint(default, view)!.Value.X > brush.TranslatePoint(new Point(brush.Bounds.Width, 0), view)!.Value.X,
+            "after the brush picker");
+        window.Close();
+    }
+
     /// <summary>The debug "Reports" counters, when switched on, are the line under the readouts; off, they take
     /// no room.</summary>
     [AvaloniaFact]

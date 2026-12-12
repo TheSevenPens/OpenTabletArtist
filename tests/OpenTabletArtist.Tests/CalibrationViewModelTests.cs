@@ -211,12 +211,76 @@ public class CalibrationViewModelTests
         var vm = new CalibrationViewModel(ctx);
 
         Assert.Equal(9, vm.Targets.Count);
-        for (int i = 0; i < 9; i++) Tap(vm, i);
+        for (int i = 0; i < 9; i++) Tap(vm, vm.CurrentTarget);
 
         Assert.True(vm.IsConfirming);
         var cal = CalibrationProfile.Read(settings, "T");
         Assert.Equal(CalibrationProfile.CalibrationModel.Affine, cal!.Model);
         Assert.Equal(9, cal.Report!.Points.Count);   // still captured every node
+    }
+
+    /// <summary>A grid is visited back and forth (the second row right to left), so each target is beside the last.
+    /// The targets keep their reading order and numbers, and every tap is still paired with its own target: here
+    /// each tap lands a different distance right of its target, and the report must show each target's own.</summary>
+    [Fact]
+    public void GridMode_VisitsTheRowsBackAndForth_AndPairsEachTapWithItsTarget()
+    {
+        var settings = new Settings { Profiles = new ProfileCollection { new Profile { OutputMode = TestOtd.Output(), Tablet = "T" } } };
+        var ctx = new CalibrationViewModel.Context(
+            "T", Digi, Input, Output, Display, settings,
+            _ => Applied, new NoopDebugSession(),
+            CalibrationMode.Grid, GridCols: 3, GridRows: 3);
+        var vm = new CalibrationViewModel(ctx);
+
+        var visited = new List<int>();
+        for (int k = 0; k < 9; k++)
+        {
+            int target = vm.CurrentTarget;
+            visited.Add(target);
+            Assert.Equal($"Point {k + 1} of 9", vm.ProgressText);
+            TapOffBy(vm, target, dx: 2 + target);   // 2 px right for target 0, 10 px for target 8
+            if (k < 8)
+                Assert.All(Enumerable.Range(0, 9), i => Assert.Equal(visited.Contains(i), vm.IsCaptured(i)));
+        }
+
+        Assert.Equal([0, 1, 2, 5, 4, 3, 6, 7, 8], visited);
+        // A live capture records how much of the tablet a pixel covers, for its offsets in millimetres.
+        var recorded = CalibrationProfile.Read(settings, "T")!.Report!;
+        Assert.Equal(Input.Width / Output.Width, recorded.MmPerPixelX, 6);
+        Assert.Equal(Input.Height / Output.Height, recorded.MmPerPixelY, 6);
+        Assert.True(vm.IsConfirming);
+        var points = CalibrationProfile.Read(settings, "T")!.Report!.Points;
+        for (int i = 0; i < 9; i++)
+        {
+            Assert.Equal(vm.Targets[i].X * Display.Width, points[i].TargetX, 0.5);
+            Assert.Equal(2 + i, points[i].MeasuredX - points[i].TargetX, 0.5);
+        }
+
+        // And the correction is fitted from those same pairs: the one the capture wrote is the one a fit of each
+        // target with its own tap gives.
+        var targets = Enumerable.Range(0, 9).Select(i => TargetOnDesktop(vm, i)).ToList();
+        var taps = Enumerable.Range(0, 9).Select(i => RawOffBy(vm, i, 2 + i)).ToList();
+        var expected = CalibrationSolver.Solve(targets, taps, Digi, Input, Output)!.Value;
+        var written = CalibrationProfile.Read(settings, "T")!.Transform;
+        Assert.Equal(expected.M11, written.M11, 4);
+        Assert.Equal(expected.M21, written.M21, 4);
+        Assert.Equal(expected.M31, written.M31, 4);
+        Assert.Equal(expected.M22, written.M22, 4);
+        Assert.Equal(expected.M32, written.M32, 4);
+    }
+
+    private static Vector2 TargetOnDesktop(CalibrationViewModel vm, int i) =>
+        new((float)(Display.X + vm.Targets[i].X * Display.Width), (float)(Display.Y + vm.Targets[i].Y * Display.Height));
+
+    private static Vector2 RawOffBy(CalibrationViewModel vm, int i, float dx) =>
+        AbsolutePositionMapper.MapFromDesktop(TargetOnDesktop(vm, i) + new Vector2(dx, 0), Digi, Input, Output)!.Value;
+
+    // A full hold that lands dx screen pixels right of target i.
+    private static void TapOffBy(CalibrationViewModel vm, int targetIndex, float dx)
+    {
+        var raw = RawOffBy(vm, targetIndex, dx);
+        for (int k = 0; k < CalibrationViewModel.HoldSamplesTarget; k++)
+            vm.OnSample(new PenSample(0, 0, raw.X, raw.Y, 0.5, 0, 0, 0, IsDown: true));
     }
 
     [Fact]

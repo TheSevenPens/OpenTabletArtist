@@ -57,6 +57,9 @@
          and #30 (device.pen) are all additive and optional, so what Record mode writes was valid before and
          after. The next version of the schema that matters is the next commit that touches schema/. -->
     <None Include="Fixtures\take.schema.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Two real 9-point calibrations on a Wacom MovInk 13, the same afternoon (2026-12-12), exported from the
+         calibration tab: real offsets and real tilt, for tests that should see what a real pen display does. -->
+    <None Include="Fixtures\calibration-movink13-9point-real-*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
