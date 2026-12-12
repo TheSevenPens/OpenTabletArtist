@@ -164,8 +164,16 @@ public sealed class DisplayToggleFilmstrip : Control
     /// <summary>Frames to draw: the stops, or while arranging an empty cycle, the one "nothing here yet" frame.</summary>
     private int Slots(int stops) => Editing ? Math.Max(1, stops) : stops;
 
-    private Geometry CurrentLayout(IReadOnlyList<DisplayInfo> displays, int stops, double width) =>
-        Layout(displays, Slots(stops), width, Editing ? true : null);
+    /// <remarks>While arranging, the frames are sized as if every possible stop (All displays and each
+    /// display) were in the cycle, and only the first few are drawn. So the strip keeps one height as stops
+    /// go in and out: otherwise fewer stops meant bigger frames, the tray under the strip jumped up or down
+    /// mid-drag, and the page could scroll under the pointer.</remarks>
+    private Geometry CurrentLayout(IReadOnlyList<DisplayInfo> displays, int stops, double width)
+    {
+        if (!Editing) return Layout(displays, stops, width);
+        var full = Layout(displays, DisplayToggleTray.Cards(displays).Count, width, loop: true);
+        return full with { Frames = full.Frames.Take(Slots(stops)).ToArray() };
+    }
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -244,8 +252,17 @@ public sealed class DisplayToggleFilmstrip : Control
         }
         _pointer = p;
         var tray = Tray;
-        _overTray = tray != null && this.TranslatePoint(p, tray) is { } t && new Rect(tray.Bounds.Size).Contains(t);
+        var inTray = tray == null ? null : this.TranslatePoint(p, tray);
+        _overTray = inTray is { } t && new Rect(tray!.Bounds.Size).Contains(t);
         tray?.SetHot(_overTray);
+        // The copy under the pointer is drawn by the tray, which comes after the strip and so paints over
+        // it: drawn here, it would vanish under the tray as it was dragged down there.
+        if (tray != null && inTray is { } at && Displays is { Count: > 0 } displays
+            && CurrentStops().FirstOrDefault(s => s.Number == _dragStop) is { } dragged)
+        {
+            var g = CurrentLayout(displays, CurrentStops().Count, Bounds.Width);
+            tray.ShowGhost(dragged, at, g.Frames[0].Size, g.FramePad, g.TextScale);
+        }
         UpdateDrop(_overTray ? null : p);
     }
 
@@ -276,6 +293,7 @@ public sealed class DisplayToggleFilmstrip : Control
         _dropIndex = null;
         _dragFromTray = false;
         if (_overTray) Tray?.SetHot(false);
+        Tray?.HideGhost();
         _overTray = false;
         Cursor = null;
         InvalidateVisual();
@@ -436,7 +454,7 @@ public sealed class DisplayToggleFilmstrip : Control
         }
 
         if (_dropIndex is { } at && _dragStop != null) DrawDropMark(ctx, g, stops.Count, at, accentBrush);
-        if (_dragStop is { } dragged && !_dragFromTray && !_overTray)
+        if (_dragStop is { } dragged && !_dragFromTray && Tray == null)
             DrawGhost(ctx, displays, dragged, g, accent, ink, frameFill);
     }
 

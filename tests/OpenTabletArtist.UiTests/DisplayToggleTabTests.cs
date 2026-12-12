@@ -134,12 +134,15 @@ public class DisplayToggleTabTests
         DisplayToggleSettings.Reset(Tablet);
         var (window, view, _) = Show();
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        double height = strip.Bounds.Height;
 
         view.FindControl<Button>("DisplayToggleClear")!.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(strip.StopNumbers!);
         Assert.True(view.FindControl<TextBlock>("DisplayToggleEmpty")!.IsEffectivelyVisible);
         Assert.True(strip.Bounds.Height > 0, "the empty strip still draws its placeholder frame and loop");
+        // The strip keeps one height as stops go in and out, so the tray under it does not move mid-drag.
+        Assert.Equal(height, strip.Bounds.Height);
 
         view.FindControl<Button>("DisplayToggleReset")!.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();

@@ -113,6 +113,28 @@ public sealed class DisplayToggleTray : Control
         InvalidateVisual();
     }
 
+    // A frame being dragged out of the strip: the strip hands its copy to the tray to draw, so it stays on
+    // top on its way down here (see DisplayToggleFilmstrip.OnPointerMoved).
+    private DisplayInfo? _ghostStop;
+    private Rect _ghostRect;
+    private double _ghostPad, _ghostScale;
+
+    internal void ShowGhost(DisplayInfo stop, Point center, Size size, double pad, double textScale)
+    {
+        _ghostStop = stop;
+        _ghostRect = new Rect(center.X - size.Width / 2, center.Y - size.Height / 2, size.Width, size.Height);
+        _ghostPad = pad;
+        _ghostScale = textScale;
+        InvalidateVisual();
+    }
+
+    internal void HideGhost()
+    {
+        if (_ghostStop == null) return;
+        _ghostStop = null;
+        InvalidateVisual();
+    }
+
     private int? CardAt(Point p)
     {
         if (Displays is not { Count: > 0 } displays) return null;
@@ -276,6 +298,13 @@ public sealed class DisplayToggleTray : Control
                     new RoundedRect(r.Inflate(4), 11));
         }
 
+        if (_ghostStop is { } frame)
+            using (ctx.PushOpacity(0.8))
+            {
+                ctx.DrawRectangle(fill, new Pen(accentBrush, 1.5), new RoundedRect(_ghostRect, 8 * _ghostScale));
+                DisplayToggleFilmstrip.DrawDesktop(ctx, displays, frame, _ghostRect.Deflate(_ghostPad), accent, ink, _ghostScale);
+            }
+
         // The card being dragged follows the pointer, out of the tray and up over the strip.
         if (_dragging && _pressIndex is { } held)
         {
@@ -312,7 +341,7 @@ public sealed class DisplayToggleTray : Control
     private static string Detail(DisplayInfo card)
     {
         if (card.Number == DisplayToggleStops.AllDisplaysNumber)
-            return $"the whole desktop · {card.Width} × {card.Height}";
+            return "the whole desktop";
         var name = string.IsNullOrWhiteSpace(card.Name) ? $"{card.Width} × {card.Height}" : card.Name;
         return card.IsPrimary ? $"{name} · primary" : name;
     }
