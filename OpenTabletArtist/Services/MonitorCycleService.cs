@@ -19,19 +19,20 @@ public sealed class MonitorCycleService
     private readonly ISettingsCoordinator _settings;
     private readonly IDeviceData _device;
     private readonly Func<IReadOnlyList<DisplayInfo>> _displays;
-    private readonly Func<string, bool> _includesAllDisplays;
+    private readonly Func<string, IReadOnlyList<DisplayInfo>, IReadOnlyList<DisplayInfo>> _stops;
 
     /// <summary>Fired after each cycle attempt with a short user-facing message for the toast — either the
     /// new mapping ("Wacom … → Display 2") or why nothing changed ("Only one display connected").</summary>
     public event Action<string>? Cycled;
 
     public MonitorCycleService(ISettingsCoordinator settings, IDeviceData device,
-        Func<IReadOnlyList<DisplayInfo>>? displays = null, Func<string, bool>? includesAllDisplays = null)
+        Func<IReadOnlyList<DisplayInfo>>? displays = null,
+        Func<string, IReadOnlyList<DisplayInfo>, IReadOnlyList<DisplayInfo>>? stops = null)
     {
         _settings = settings;
         _device = device;
         _displays = displays ?? DisplayEnumerator.Enumerate;
-        _includesAllDisplays = includesAllDisplays ?? DisplayToggleSettings.IncludesAllDisplays;
+        _stops = stops ?? DisplayToggleSettings.Stops;
     }
 
     /// <summary>Remap the active tablet to the next monitor, or with <paramref name="backwards"/> the previous one.
@@ -56,10 +57,11 @@ public sealed class MonitorCycleService
         var displays = _displays();
         if (displays.Count < 2) { Cycled?.Invoke("Only one display connected"); return; }
 
-        // The stop after (or before) the current one, wrapping. The stops are the displays, with "All
-        // displays" first when this tablet includes it (the Display toggle tab). If the mapping isn't on
-        // any stop, forwards starts at the first and backwards at the last.
-        var stops = DisplayToggleStops.Stops(displays, _includesAllDisplays(tabletName));
+        // The stop after (or before) the current one, wrapping. The stops are the ones arranged on the
+        // Display toggle tab for this tablet (by default each display). If the mapping isn't on any stop,
+        // forwards starts at the first and backwards at the last.
+        var stops = _stops(tabletName, displays);
+        if (stops.Count == 0) { Cycled?.Invoke($"The display toggle has no stops for {tabletName}"); return; }
         var current = DisplayMappingApplier.CurrentlyMapped(profile, stops);
         int idx = current == null ? -1 : IndexOf(stops, current.Number);
         int n = stops.Count;

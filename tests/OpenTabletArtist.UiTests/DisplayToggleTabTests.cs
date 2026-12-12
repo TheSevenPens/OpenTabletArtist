@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OpenTabletArtist.Controls;
@@ -19,8 +21,8 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The tablet page's Display toggle tab: where it sits, its default, and that choosing "All displays"
-/// is saved for this tablet and shows in the cycle. The cycle is drawn as a filmstrip; its written form
+/// The tablet page's Display toggle tab: where it sits, its default, and that arranging the cycle (from
+/// the tray, the keyboard, Clear and Reset) is saved for this tablet and shows in the strip. The cycle is drawn as a filmstrip; its written form
 /// ("Display 1 → Display 2 → Display 1") is the strip's accessible name, which is what these read.
 /// </summary>
 [Collection("AppSettingsFile")]
@@ -63,7 +65,7 @@ public class DisplayToggleTabTests
     [AvaloniaFact]
     public void TheTab_SitsRightAfterMapping()
     {
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, false);
+        DisplayToggleSettings.Reset(Tablet);
         var (window, view, _) = Show();
 
         var names = view.FindControl<WrapPanel>("TabRail")!.Children.Select(c => c.Name).ToList();
@@ -75,43 +77,84 @@ public class DisplayToggleTabTests
     [AvaloniaFact]
     public void ByDefault_TheToggleStepsThroughEachDisplay()
     {
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, false);
-        var (window, view, _) = Show();
+        DisplayToggleSettings.Reset(Tablet);
+        var (window, view, vm) = Show();
 
-        Assert.True(view.FindControl<RadioButton>("EachDisplayOption")!.IsChecked);
-        Assert.False(view.FindControl<RadioButton>("AllDisplaysOption")!.IsChecked);
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
-        Assert.False(strip.IncludesAllDisplays);
+        Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
+        Assert.Equal(new[] { 1, 2 }, view.FindControl<DisplayToggleTray>("DisplayToggleTray")!.StopNumbers);
         Assert.Equal("Display 1 → Display 2 → Display 1", AutomationProperties.GetName(strip));
+        Assert.Null(DisplayToggleSettings.StopOrder(Tablet)); // follows the connected displays until arranged
         window.Close();
     }
 
     [AvaloniaFact]
-    public void ChoosingAllDisplays_IsSavedForThisTablet_AndShowsInTheCycle()
+    public void PressingAllDisplaysInTheTray_PutsItOnTheEnd_AndPressingAgainTakesItOut()
     {
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, false);
-        var (window, view, _) = Show();
-
-        view.FindControl<RadioButton>("AllDisplaysOption")!.IsChecked = true;
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.True(DisplayToggleSettings.IncludesAllDisplays(Tablet));
-        Assert.False(view.FindControl<RadioButton>("EachDisplayOption")!.IsChecked);
+        DisplayToggleSettings.Reset(Tablet);
+        var (window, view, vm) = Show();
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
-        Assert.True(strip.IncludesAllDisplays);
-        Assert.Equal("All displays → Display 1 → Display 2 → All displays", AutomationProperties.GetName(strip));
 
-        // And back again.
-        view.FindControl<RadioButton>("EachDisplayOption")!.IsChecked = true;
+        vm.ToggleDisplayToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
         Dispatcher.UIThread.RunJobs();
-        Assert.False(DisplayToggleSettings.IncludesAllDisplays(Tablet));
+        Assert.Equal(new[] { 1, 2, 0 }, DisplayToggleSettings.StopOrder(Tablet));
+        Assert.Equal("Display 1 → Display 2 → All displays → Display 1", AutomationProperties.GetName(strip));
+
+        vm.ToggleDisplayToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
+        DisplayToggleSettings.Reset(Tablet);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheKeyboard_MovesAStop_AndTakesItOut()
+    {
+        DisplayToggleSettings.Reset(Tablet);
+        var (window, view, _) = Show();
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        strip.Focus();
+        Dispatcher.UIThread.RunJobs();
+
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Control); // Display 1 one place on
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new[] { 2, 1 }, strip.StopNumbers);
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None); // the focus followed Display 1
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new[] { 2 }, strip.StopNumbers);
+        Assert.True(view.FindControl<TextBlock>("DisplayToggleOneStop")!.IsEffectivelyVisible);
+        DisplayToggleSettings.Reset(Tablet);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Clear_EmptiesTheCycle_AndSaysTheShortcutDoesNothing_ResetBringsBackEachDisplay()
+    {
+        DisplayToggleSettings.Reset(Tablet);
+        var (window, view, _) = Show();
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        double height = strip.Bounds.Height;
+
+        view.FindControl<Button>("DisplayToggleClear")!.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(strip.StopNumbers!);
+        Assert.True(view.FindControl<TextBlock>("DisplayToggleEmpty")!.IsEffectivelyVisible);
+        Assert.True(strip.Bounds.Height > 0, "the empty strip still draws its placeholder frame and loop");
+        // The strip keeps one height as stops go in and out, so the tray under it does not move mid-drag.
+        Assert.Equal(height, strip.Bounds.Height);
+
+        view.FindControl<Button>("DisplayToggleReset")!.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
+        Assert.Null(DisplayToggleSettings.StopOrder(Tablet));
         window.Close();
     }
 
     [AvaloniaFact]
     public void TheStrip_MarksTheDisplayTheTabletIsOn_AndFollowsAPickOnTheMappingTab()
     {
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, false);
+        DisplayToggleSettings.Reset(Tablet);
         var (window, view, vm) = Show();
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
 
@@ -128,7 +171,8 @@ public class DisplayToggleTabTests
     [AvaloniaFact]
     public void MappedToAllDisplays_TheStripMarksThatStop_OnlyWhileTheToggleStopsThere()
     {
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, true);
+        DisplayToggleSettings.Reset(Tablet);
+        DisplayToggleSettings.SetStopOrder(Tablet, [0, 1, 2]);
         var (window, view, vm) = Show(p => DisplayMappingApplier.ApplyToProfile(
             p, (200f, 120f), DisplayToggleStops.AllDisplays(TwoDisplays), TwoDisplays));
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
@@ -136,26 +180,26 @@ public class DisplayToggleTabTests
 
         Assert.Equal(DisplayToggleStops.AllDisplaysNumber, strip.CurrentStop);
 
-        // Each display on its own has no All displays stop, so the tablet is on none of the stops.
-        view.FindControl<RadioButton>("EachDisplayOption")!.IsChecked = true;
+        // Taking All displays out leaves the tablet on none of the stops.
+        vm.RemoveDisplayToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
         Dispatcher.UIThread.RunJobs();
         Assert.Null(strip.CurrentStop);
 
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, false);
+        DisplayToggleSettings.Reset(Tablet);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void OneDisplay_SaysThereIsNothingToToggle_AndGreysOutTheChoices()
+    public void OneDisplay_SaysThereIsNothingToToggle_AndGreysOutTheStrip()
     {
-        DisplayToggleSettings.SetIncludesAllDisplays(Tablet, false);
+        DisplayToggleSettings.Reset(Tablet);
         var (window, view, vm) = Show();
 
         vm.Displays = [TwoDisplays[0]];
         Dispatcher.UIThread.RunJobs();
 
-        Assert.False(view.FindControl<RadioButton>("EachDisplayOption")!.IsEffectivelyEnabled);
-        Assert.False(view.FindControl<RadioButton>("AllDisplaysOption")!.IsEffectivelyEnabled);
+        Assert.False(view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!.IsEffectivelyEnabled);
+        Assert.False(view.FindControl<DisplayToggleTray>("DisplayToggleTray")!.IsEffectivelyVisible);
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
         Assert.StartsWith("Only one display is connected", AutomationProperties.GetName(strip));
         Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),

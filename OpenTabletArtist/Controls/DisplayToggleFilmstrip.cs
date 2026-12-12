@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using OpenTabletArtist.Domain;
 
@@ -21,6 +23,14 @@ namespace OpenTabletArtist.Controls;
 /// routed round an awkward layout. A portrait display or one stacked above another just shows up in
 /// every frame where it really is.
 ///
+/// It is also where the cycle is arranged (#1084). A frame can be dragged along the strip to move that
+/// stop, or down onto the <see cref="DisplayToggleTray"/> to take it out; cards dragged up from the tray
+/// drop in between frames. Without a mouse: Left/Right picks a frame, Ctrl+Left/Right (or Alt) moves it,
+/// Delete takes it out. The strip only says what should change, through <see cref="PlaceCommand"/> and
+/// <see cref="RemoveCommand"/>; the view model saves it and hands back <see cref="StopNumbers"/>.
+/// While arranging, an empty cycle still draws one frame — a dashed "nothing here yet" — with the loop
+/// round it, so the strip keeps its shape; one stop draws the loop back into itself.
+///
 /// Drawn from the same palette as <see cref="ScreenMappingDiagram"/>: displays are the ink at a low
 /// alpha, the lit area is the accent at the active-area weight, and the stop the tablet is on now gets
 /// the selected display's accent border and glow, plus a "now" tag.
@@ -29,8 +39,10 @@ public sealed class DisplayToggleFilmstrip : Control
 {
     public static readonly StyledProperty<IReadOnlyList<DisplayInfo>?> DisplaysProperty =
         AvaloniaProperty.Register<DisplayToggleFilmstrip, IReadOnlyList<DisplayInfo>?>(nameof(Displays));
-    public static readonly StyledProperty<bool> IncludesAllDisplaysProperty =
-        AvaloniaProperty.Register<DisplayToggleFilmstrip, bool>(nameof(IncludesAllDisplays));
+    /// <summary>The stops in order, as display numbers (<see cref="DisplayToggleStops.AllDisplaysNumber"/> for
+    /// All displays). Null: each display, in order.</summary>
+    public static readonly StyledProperty<IReadOnlyList<int>?> StopNumbersProperty =
+        AvaloniaProperty.Register<DisplayToggleFilmstrip, IReadOnlyList<int>?>(nameof(StopNumbers));
     /// <summary>The <see cref="DisplayInfo.Number"/> of the stop the tablet is mapped to now —
     /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays — or null when it is on none.</summary>
     public static readonly StyledProperty<int?> CurrentStopProperty =
@@ -42,19 +54,32 @@ public sealed class DisplayToggleFilmstrip : Control
     /// <summary>What each frame is filled with: the theme's surface, so a frame reads as a card.</summary>
     public static readonly StyledProperty<IBrush?> FrameBrushProperty =
         AvaloniaProperty.Register<DisplayToggleFilmstrip, IBrush?>(nameof(FrameBrush));
+    /// <summary>Run with a <see cref="DisplayTogglePlacement"/> when a stop is dropped or moved.</summary>
+    public static readonly StyledProperty<ICommand?> PlaceCommandProperty =
+        AvaloniaProperty.Register<DisplayToggleFilmstrip, ICommand?>(nameof(PlaceCommand));
+    /// <summary>Run with a stop's number when it is taken out.</summary>
+    public static readonly StyledProperty<ICommand?> RemoveCommandProperty =
+        AvaloniaProperty.Register<DisplayToggleFilmstrip, ICommand?>(nameof(RemoveCommand));
+    /// <summary>The tray under the strip: a frame dropped on it is taken out of the cycle.</summary>
+    public static readonly StyledProperty<DisplayToggleTray?> TrayProperty =
+        AvaloniaProperty.Register<DisplayToggleFilmstrip, DisplayToggleTray?>(nameof(Tray));
 
     public IReadOnlyList<DisplayInfo>? Displays { get => GetValue(DisplaysProperty); set => SetValue(DisplaysProperty, value); }
-    public bool IncludesAllDisplays { get => GetValue(IncludesAllDisplaysProperty); set => SetValue(IncludesAllDisplaysProperty, value); }
+    public IReadOnlyList<int>? StopNumbers { get => GetValue(StopNumbersProperty); set => SetValue(StopNumbersProperty, value); }
     public int? CurrentStop { get => GetValue(CurrentStopProperty); set => SetValue(CurrentStopProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
     public IBrush? InkBrush { get => GetValue(InkBrushProperty); set => SetValue(InkBrushProperty, value); }
     public IBrush? FrameBrush { get => GetValue(FrameBrushProperty); set => SetValue(FrameBrushProperty, value); }
+    public ICommand? PlaceCommand { get => GetValue(PlaceCommandProperty); set => SetValue(PlaceCommandProperty, value); }
+    public ICommand? RemoveCommand { get => GetValue(RemoveCommandProperty); set => SetValue(RemoveCommandProperty, value); }
+    public DisplayToggleTray? Tray { get => GetValue(TrayProperty); set => SetValue(TrayProperty, value); }
 
     static DisplayToggleFilmstrip()
     {
-        AffectsRender<DisplayToggleFilmstrip>(DisplaysProperty, IncludesAllDisplaysProperty, CurrentStopProperty,
+        AffectsRender<DisplayToggleFilmstrip>(DisplaysProperty, StopNumbersProperty, CurrentStopProperty,
             AccentBrushProperty, InkBrushProperty, FrameBrushProperty);
-        AffectsMeasure<DisplayToggleFilmstrip>(DisplaysProperty, IncludesAllDisplaysProperty);
+        AffectsMeasure<DisplayToggleFilmstrip>(DisplaysProperty, StopNumbersProperty, IsEffectivelyEnabledProperty);
+        FocusableProperty.OverrideDefaultValue<DisplayToggleFilmstrip>(true);
     }
 
     // ── Layout ──────────────────────────────────────────────────────────────────────────────────────
@@ -74,7 +99,7 @@ public sealed class DisplayToggleFilmstrip : Control
     private const double BaseFramePad = 6;         // inside a frame, round the miniature desktop
     private const double CaptionGap = 6, CaptionHeight = 16, LoopBelowCaption = 8, LabelHeight = 16;
 
-    /// <summary>Where everything goes for <paramref name="stopCount"/> stops in a strip <paramref name="width"/>
+    /// <summary>Where everything goes for <paramref name="stopCount"/> frames in a strip <paramref name="width"/>
     /// wide. Frames share one size; its height follows the desktop's shape. <see cref="Scale"/> sizes the
     /// gaps, padding and lines; <see cref="TextScale"/>, which grows more slowly, sizes the text.</summary>
     internal readonly record struct Geometry(IReadOnlyList<Rect> Frames, double CaptionY, double LoopY, double Height,
@@ -84,12 +109,15 @@ public sealed class DisplayToggleFilmstrip : Control
         public double FramePad => BaseFramePad * Scale;
     }
 
-    internal static Geometry Layout(IReadOnlyList<DisplayInfo> displays, int stopCount, double width)
+    /// <param name="loop">Keep room for the loop under the frames. By default only two or more stops have
+    /// one; while the cycle is being arranged, one stop (or the empty frame) loops back into itself.</param>
+    internal static Geometry Layout(IReadOnlyList<DisplayInfo> displays, int stopCount, double width, bool? loop = null)
     {
         if (displays.Count == 0 || stopCount == 0) return new Geometry([], 0, 0, 0, 1, 1);
         int n = stopCount;
-        // One stop (a single display) has nothing to toggle between, so it stays at the base size rather
-        // than filling the width: a big picture would give the page's least useful state its most space.
+        bool hasLoop = loop ?? n >= 2;
+        // One stop stays at the base size rather than filling the width: a big picture would give the
+        // page's least useful state its most space.
         if (n == 1) width = Math.Min(width, BaseFrameWidth + 2 * BaseSide);
 
         // The width the row takes at scale u is u·(n·frame + (n−1)·gap + 2·side), so solve for u.
@@ -116,11 +144,11 @@ public sealed class DisplayToggleFilmstrip : Control
 
         double captionY = top + fh + CaptionGap * t;
         double loopY = captionY + (CaptionHeight + LoopBelowCaption) * t;
-        double height = n >= 2 ? loopY + (4 + LabelHeight) * t : captionY + CaptionHeight * t;
+        double height = hasLoop ? loopY + (4 + LabelHeight) * t : captionY + CaptionHeight * t;
         return new Geometry(frames, captionY, loopY, height, u, t);
     }
 
-    private static (double W, double H) DesktopSize(IReadOnlyList<DisplayInfo> displays)
+    internal static (double W, double H) DesktopSize(IReadOnlyList<DisplayInfo> displays)
     {
         double w = displays.Max(d => d.X + d.Width) - displays.Min(d => d.X);
         double h = displays.Max(d => d.Y + d.Height) - displays.Min(d => d.Y);
@@ -128,14 +156,235 @@ public sealed class DisplayToggleFilmstrip : Control
     }
 
     private IReadOnlyList<DisplayInfo> CurrentStops() =>
-        Displays is { Count: > 0 } d ? DisplayToggleStops.Stops(d, IncludesAllDisplays) : [];
+        Displays is { Count: > 0 } d ? DisplayToggleStops.Resolve(d, StopNumbers, false) : [];
+
+    /// <summary>The cycle can be arranged: enabled, and two or more displays to arrange.</summary>
+    private bool Editing => IsEffectivelyEnabled && Displays is { Count: >= 2 };
+
+    /// <summary>Frames to draw: the stops, or while arranging an empty cycle, the one "nothing here yet" frame.</summary>
+    private int Slots(int stops) => Editing ? Math.Max(1, stops) : stops;
+
+    /// <remarks>While arranging, the frames are sized as if every possible stop (All displays and each
+    /// display) were in the cycle, and only the first few are drawn. So the strip keeps one height as stops
+    /// go in and out: otherwise fewer stops meant bigger frames, the tray under the strip jumped up or down
+    /// mid-drag, and the page could scroll under the pointer.</remarks>
+    private Geometry CurrentLayout(IReadOnlyList<DisplayInfo> displays, int stops, double width)
+    {
+        if (!Editing) return Layout(displays, stops, width);
+        var full = Layout(displays, DisplayToggleTray.Cards(displays).Count, width, loop: true);
+        return full with { Frames = full.Frames.Take(Slots(stops)).ToArray() };
+    }
 
     protected override Size MeasureOverride(Size availableSize)
     {
         double w = double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width;
         var displays = Displays;
         if (displays is not { Count: > 0 }) return new Size(w, 0);
-        return new Size(w, Layout(displays, CurrentStops().Count, w).Height);
+        return new Size(w, CurrentLayout(displays, CurrentStops().Count, w).Height);
+    }
+
+    // ── Arranging: pointer ──────────────────────────────────────────────────────────────────────────
+
+    private const double DragThreshold = 4;
+    private int? _pressIndex;          // the frame under the pointer when it went down
+    private Point _pressPoint, _pointer;
+    private int? _dragStop;            // the stop being dragged, from this strip or (external) from the tray
+    private bool _dragFromTray;
+    private int? _dropIndex;           // where it would land, among the stops as they are now
+    private bool _overTray;
+    private int _focusIndex;
+    private bool _showFocus;
+
+    /// <summary>The stop being dragged, while a drag is on (for tests and the tray).</summary>
+    internal int? DraggingStop => _dragStop;
+    internal int? DropIndex => _dropIndex;
+
+    /// <summary>The place among <paramref name="g"/>'s frames that <paramref name="x"/> falls before.</summary>
+    private static int DropIndexAt(Geometry g, int stops, double x)
+    {
+        for (int i = 0; i < stops; i++)
+            if (x < g.Frames[i].Center.X) return i;
+        return stops;
+    }
+
+    /// <summary>Close enough to the strip to drop on it: its own box, a little to either side and above.</summary>
+    private bool NearStrip(Point p) => new Rect(Bounds.Size).Inflate(new Thickness(24, 24, 24, 8)).Contains(p);
+
+    private int? FrameAt(Point p)
+    {
+        var displays = Displays;
+        if (displays is not { Count: > 0 }) return null;
+        int n = CurrentStops().Count;
+        var g = CurrentLayout(displays, n, Bounds.Width);
+        for (int i = 0; i < n; i++)
+            if (g.Frames[i].Inflate(2).Contains(p)) return i;
+        return null;
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (!Editing || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        _showFocus = false;
+        var p = e.GetPosition(this);
+        if (FrameAt(p) is not { } i) return;
+        _pressIndex = i;
+        _focusIndex = i;
+        _pressPoint = p;
+        Focus();
+        e.Pointer.Capture(this);
+        e.Handled = true;
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (_pressIndex is not { } i || _dragFromTray) return;
+        var p = e.GetPosition(this);
+        if (_dragStop == null)
+        {
+            if (Math.Abs(p.X - _pressPoint.X) < DragThreshold && Math.Abs(p.Y - _pressPoint.Y) < DragThreshold) return;
+            var stops = CurrentStops();
+            if (i >= stops.Count) { _pressIndex = null; return; }
+            _dragStop = stops[i].Number;
+            Cursor = new Cursor(StandardCursorType.DragMove);
+        }
+        _pointer = p;
+        var tray = Tray;
+        var inTray = tray == null ? null : this.TranslatePoint(p, tray);
+        _overTray = inTray is { } t && new Rect(tray!.Bounds.Size).Contains(t);
+        tray?.SetHot(_overTray);
+        // The copy under the pointer is drawn by the tray, which comes after the strip and so paints over
+        // it: drawn here, it would vanish under the tray as it was dragged down there.
+        if (tray != null && inTray is { } at && Displays is { Count: > 0 } displays
+            && CurrentStops().FirstOrDefault(s => s.Number == _dragStop) is { } dragged)
+        {
+            var g = CurrentLayout(displays, CurrentStops().Count, Bounds.Width);
+            tray.ShowGhost(dragged, at, g.Frames[0].Size, g.FramePad, g.TextScale);
+        }
+        UpdateDrop(_overTray ? null : p);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (_pressIndex == null || _dragFromTray) return;
+        if (_dragStop is { } stop)
+        {
+            if (_overTray) Run(RemoveCommand, stop);
+            else if (_dropIndex is { } at) Run(PlaceCommand, new DisplayTogglePlacement(stop, at));
+        }
+        EndDrag();
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (!_dragFromTray) EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        _pressIndex = null;
+        _dragStop = null;
+        _dropIndex = null;
+        _dragFromTray = false;
+        if (_overTray) Tray?.SetHot(false);
+        Tray?.HideGhost();
+        _overTray = false;
+        Cursor = null;
+        InvalidateVisual();
+    }
+
+    private void UpdateDrop(Point? p)
+    {
+        int? at = null;
+        if (p is { } q && NearStrip(q) && Displays is { Count: > 0 } displays)
+        {
+            int n = CurrentStops().Count;
+            at = DropIndexAt(CurrentLayout(displays, n, Bounds.Width), n, q.X);
+        }
+        _dropIndex = at;
+        InvalidateVisual();
+    }
+
+    /// <summary>A card from the tray is being dragged; <paramref name="p"/> is the pointer in this strip's
+    /// coordinates. True when it would land on the strip.</summary>
+    internal bool DragFromTray(int stop, Point p)
+    {
+        if (!Editing) return false;
+        _dragFromTray = true;
+        _dragStop = stop;
+        _pressIndex = -1;
+        _pointer = p;
+        UpdateDrop(p);
+        return _dropIndex != null;
+    }
+
+    /// <summary>The tray's drag ended: where it would land (null for nowhere). The strip forgets the drag.</summary>
+    internal int? EndDragFromTray()
+    {
+        var at = _dragFromTray ? _dropIndex : null;
+        EndDrag();
+        return at;
+    }
+
+    private static void Run(ICommand? command, object parameter)
+    {
+        if (command?.CanExecute(parameter) == true) command.Execute(parameter);
+    }
+
+    // ── Arranging: keyboard ─────────────────────────────────────────────────────────────────────────
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!Editing || e.Handled) return;
+        var stops = CurrentStops();
+        int n = stops.Count;
+        if (n == 0) return;
+        _focusIndex = Math.Clamp(_focusIndex, 0, n - 1);
+        int i = _focusIndex;
+        bool move = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
+        switch (e.Key)
+        {
+            case Key.Left when move:
+                if (i > 0) { Run(PlaceCommand, new DisplayTogglePlacement(stops[i].Number, i - 1)); _focusIndex = i - 1; }
+                break;
+            case Key.Right when move:
+                // Placing counts the stop's old place, so one step right is two places on.
+                if (i < n - 1) { Run(PlaceCommand, new DisplayTogglePlacement(stops[i].Number, i + 2)); _focusIndex = i + 1; }
+                break;
+            case Key.Left: _focusIndex = Math.Max(0, i - 1); break;
+            case Key.Right: _focusIndex = Math.Min(n - 1, i + 1); break;
+            case Key.Home: _focusIndex = 0; break;
+            case Key.End: _focusIndex = n - 1; break;
+            case Key.Delete or Key.Back:
+                Run(RemoveCommand, stops[i].Number);
+                _focusIndex = Math.Max(0, i - 1);
+                break;
+            default: return;
+        }
+        _showFocus = true;
+        e.Handled = true;
+        InvalidateVisual();
+    }
+
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        if (_pressIndex == null) _showFocus = true;
+        InvalidateVisual();
+    }
+
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        _showFocus = false;
+        InvalidateVisual();
     }
 
     // ── Drawing ─────────────────────────────────────────────────────────────────────────────────────
@@ -145,9 +394,9 @@ public sealed class DisplayToggleFilmstrip : Control
         var displays = Displays;
         if (displays is not { Count: > 0 }) return;
         var stops = CurrentStops();
-        var g = Layout(displays, stops.Count, Bounds.Width);
+        var g = CurrentLayout(displays, stops.Count, Bounds.Width);
         if (g.Frames.Count == 0) return;
-        double u = g.Scale, t = g.TextScale;
+        double t = g.TextScale;
 
         var accent = (AccentBrush as ISolidColorBrush)?.Color ?? DiagramDrawing.FallbackAccent;
         var ink = (InkBrush as ISolidColorBrush)?.Color ?? DiagramDrawing.FallbackInk;
@@ -158,20 +407,34 @@ public sealed class DisplayToggleFilmstrip : Control
         double radius = 8 * t;
 
         // The loop first, so the frames sit on top of where it meets them.
-        if (stops.Count >= 2) DrawLoop(ctx, g, accent, ink);
+        if (stops.Count >= 2 || Editing) DrawLoop(ctx, g, accent, ink, LoopLabel(stops));
+
+        if (stops.Count == 0)
+        {
+            DrawEmptyFrame(ctx, g.Frames[0], g, accent, ink, frameFill);
+            return;
+        }
 
         for (int i = 0; i < stops.Count; i++)
         {
             var frame = g.Frames[i];
             var stop = stops[i];
             bool isNow = CurrentStop == stop.Number;
+            bool lifted = _dragStop == stop.Number && !_dragFromTray;
 
-            if (isNow)
-                ctx.DrawRectangle(frameFill, new Pen(accentBrush, 2), new RoundedRect(frame, radius), Glow(accent, t));
-            else
-                ctx.DrawRectangle(frameFill, frameBorder, new RoundedRect(frame, radius));
+            using (ctx.PushOpacity(lifted ? 0.35 : 1))
+            {
+                if (isNow)
+                    ctx.DrawRectangle(frameFill, new Pen(accentBrush, 2), new RoundedRect(frame, radius), Glow(accent, t));
+                else
+                    ctx.DrawRectangle(frameFill, frameBorder, new RoundedRect(frame, radius));
 
-            DrawDesktop(ctx, displays, stop, frame.Deflate(g.FramePad), accent, ink, t);
+                DrawDesktop(ctx, displays, stop, frame.Deflate(g.FramePad), accent, ink, t);
+            }
+
+            if (_showFocus && IsFocused && i == _focusIndex)
+                ctx.DrawRectangle(null, new Pen(accentBrush, 2) { DashStyle = new DashStyle([2, 2], 0) },
+                    new RoundedRect(frame.Inflate(4), radius + 3));
 
             var caption = DiagramDrawing.Text(DisplayToggleStops.StopName(stop), 11.5 * t,
                 DiagramDrawing.Neutral(ink, isNow ? (byte)0xF0 : (byte)0xC4));
@@ -189,6 +452,64 @@ public sealed class DisplayToggleFilmstrip : Control
                 Arrowhead(ctx, new Point(x1, y), new Vector(1, 0), head, accentBrush);
             }
         }
+
+        if (_dropIndex is { } at && _dragStop != null) DrawDropMark(ctx, g, stops.Count, at, accentBrush);
+        if (_dragStop is { } dragged && !_dragFromTray && Tray == null)
+            DrawGhost(ctx, displays, dragged, g, accent, ink, frameFill);
+    }
+
+    private string LoopLabel(IReadOnlyList<DisplayInfo> stops) => stops.Count switch
+    {
+        0 => "the shortcut has nowhere to go yet",
+        1 => "then back to the same stop",
+        _ => "then back to the start",
+    };
+
+    /// <summary>The dashed frame that stands for an empty cycle, lit up while something is dragged over it.</summary>
+    private void DrawEmptyFrame(DrawingContext ctx, Rect frame, Geometry g, Color accent, Color ink, IBrush fill)
+    {
+        double t = g.TextScale;
+        bool hot = _dropIndex != null && _dragStop != null;
+        var pen = new Pen(hot ? new SolidColorBrush(accent) : DiagramDrawing.Neutral(ink, 0x55), 1.5)
+            { DashStyle = new DashStyle([4, 3], 0) };
+        var back = hot ? new SolidColorBrush(accent, 0.10) : fill;
+        ctx.DrawRectangle(back, pen, new RoundedRect(frame, 8 * t));
+        var title = DiagramDrawing.Text("nothing here yet", 12 * t, DiagramDrawing.Neutral(ink, 0xD0));
+        title.SetFontWeight(FontWeight.SemiBold);
+        var hint = DiagramDrawing.Text("drag a display in", 10.5 * t, DiagramDrawing.Neutral(ink, 0xA6));
+        double y = frame.Center.Y - (title.Height + hint.Height) / 2;
+        ctx.DrawText(title, new Point(frame.Center.X - title.Width / 2, y));
+        ctx.DrawText(hint, new Point(frame.Center.X - hint.Width / 2, y + title.Height));
+        var caption = DiagramDrawing.Text("empty", 11.5 * t, DiagramDrawing.Neutral(ink, 0xA6));
+        caption.SetFontStyle(FontStyle.Italic);
+        ctx.DrawText(caption, new Point(frame.Center.X - caption.Width / 2, g.CaptionY));
+    }
+
+    /// <summary>An upright accent bar in the gap where a dragged stop would land.</summary>
+    private static void DrawDropMark(DrawingContext ctx, Geometry g, int stops, int at, IBrush accent)
+    {
+        if (stops == 0) return; // the empty frame lights up instead
+        var f = g.Frames;
+        double x = at == 0 ? f[0].Left - g.Gap / 2
+            : at >= stops ? f[stops - 1].Right + g.Gap / 2
+            : (f[at - 1].Right + f[at].Left) / 2;
+        double w = 3 * g.TextScale;
+        ctx.DrawRectangle(accent, null, new RoundedRect(new Rect(x - w / 2, f[0].Top - 4, w, f[0].Height + 8), w / 2));
+    }
+
+    /// <summary>A see-through copy of the dragged frame under the pointer.</summary>
+    private void DrawGhost(DrawingContext ctx, IReadOnlyList<DisplayInfo> displays, int stop, Geometry g, Color accent,
+        Color ink, IBrush fill)
+    {
+        var stopInfo = CurrentStops().FirstOrDefault(s => s.Number == stop);
+        if (stopInfo == null) return;
+        var size = g.Frames[0].Size;
+        var r = new Rect(_pointer.X - size.Width / 2, _pointer.Y - size.Height / 2, size.Width, size.Height);
+        using (ctx.PushOpacity(0.8))
+        {
+            ctx.DrawRectangle(fill, new Pen(new SolidColorBrush(accent), 1.5), new RoundedRect(r, 8 * g.TextScale));
+            DrawDesktop(ctx, displays, stopInfo, r.Deflate(g.FramePad), accent, ink, g.TextScale);
+        }
     }
 
     private static BoxShadows Glow(Color accent, double t) => new(new BoxShadow
@@ -199,7 +520,7 @@ public sealed class DisplayToggleFilmstrip : Control
     });
 
     /// <summary>The miniature desktop in one frame, with <paramref name="stop"/>'s area lit.</summary>
-    private static void DrawDesktop(DrawingContext ctx, IReadOnlyList<DisplayInfo> displays, DisplayInfo stop,
+    internal static void DrawDesktop(DrawingContext ctx, IReadOnlyList<DisplayInfo> displays, DisplayInfo stop,
         Rect box, Color accent, Color ink, double t)
     {
         double minX = displays.Min(d => d.X), minY = displays.Min(d => d.Y);
@@ -251,8 +572,8 @@ public sealed class DisplayToggleFilmstrip : Control
     }
 
     /// <summary>Out of the last frame's right side, down under the captions, back along under the strip and up
-    /// into the first frame's left side — "and then round again".</summary>
-    private static void DrawLoop(DrawingContext ctx, Geometry g, Color accent, Color ink)
+    /// into the first frame's left side — "and then round again". With one frame it is the same frame.</summary>
+    private static void DrawLoop(DrawingContext ctx, Geometry g, Color accent, Color ink, string text)
     {
         double u = g.Scale, t = g.TextScale;
         var first = g.Frames[0];
@@ -281,9 +602,9 @@ public sealed class DisplayToggleFilmstrip : Control
         ctx.DrawGeometry(null, pen, geo);
         Arrowhead(ctx, new Point(first.Left - 2, ym), new Vector(1, 0), head, new SolidColorBrush(color));
 
-        var label = DiagramDrawing.Text("then back to the start", 10.5 * t, DiagramDrawing.Neutral(ink, 0xA6));
+        var label = DiagramDrawing.Text(text, 10.5 * t, DiagramDrawing.Neutral(ink, 0xA6));
         double cx = (first.Left + last.Right) / 2;
-        ctx.DrawText(label, new Point(cx - label.Width / 2, yl + 4 * t));
+        ctx.DrawText(label, new Point(Math.Max(0, cx - label.Width / 2), yl + 4 * t));
     }
 
     private static void Arrowhead(DrawingContext ctx, Point tip, Vector dir, double size, IBrush brush)
