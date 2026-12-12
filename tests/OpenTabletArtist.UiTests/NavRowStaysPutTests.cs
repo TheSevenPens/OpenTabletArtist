@@ -67,7 +67,8 @@ public class NavRowStaysPutTests
             $"the switcher is {measured} tall but only {reserved} is reserved, so it will push the nav down");
     }
 
-    /// <summary>The switcher is the dropdown alone: its refresh icon went to the settings footer as Reload.</summary>
+    /// <summary>The switcher is the dropdown alone: its refresh icon is gone. The app follows the daemon's settings
+    /// on its own, and when it cannot it pauses, with a Reload on the pause screen.</summary>
     [AvaloniaFact]
     public void TheSwitcher_HasNoButtonOfItsOwn()
     {

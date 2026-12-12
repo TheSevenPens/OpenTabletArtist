@@ -12,14 +12,14 @@
              button, because a value set directly on the button would beat these style setters. -->
         <Style Selector="c|IconButton.save">
             <Setter Property="ToolTip.Tip"
-                    Value="Save settings so they survive an OTD daemon restart (Ctrl+S)." />
+                    Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S)." />
             <Setter Property="AutomationProperties.Name" Value="Save" />
         </Style>
         <Style Selector="c|IconButton.save.unsaved">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
             <Setter Property="ToolTip.Tip"
-                    Value="You have unsaved changes. Save settings so they survive an OTD daemon restart (Ctrl+S)." />
+                    Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S)." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
         </Style>
     </UserControl.Styles>
@@ -59,20 +59,24 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Three icon buttons, so they sit quietly at the edge of every page rather than as three
-                 words competing for attention; each says what it does in its tooltip and accessible name.
-                 Save reads first (affirmative first/left, #502) and is the only one that ever asks to be
-                 noticed, when there is something to save. Revert and Reload are occasional.
+            <!-- Two icon buttons, so they sit quietly at the edge of every page rather than as words
+                 competing for attention; each says what it does in its tooltip and accessible name. Save
+                 reads first (affirmative first/left, #502) and is the only one that ever asks to be
+                 noticed, when there is something to save. Revert is occasional.
 
-                 Reload reads the OTD daemon's current live settings again, for every tablet, asking first
-                 when there are edits it would discard. It used to be a refresh icon beside the tablet
-                 switcher at the top, which reloaded only the tablet on show; it sits here now because all
-                 three of these are about the settings the daemon holds.
+                 Every edit reaches the OTD daemon as it is made, so the two move settings in opposite
+                 directions between its live settings and its saved file: Save writes live to the file,
+                 Revert writes the file back to live. The tooltips say it that way.
 
-                 All three go away entirely while paused: Save is refused by the coordinator, Revert needs
-                 an editable session, and the way out of a pause is SettingsPausedView's own Reload, beside
-                 the explanation of what reloading costs. Leaving these greyed would be dead controls
-                 competing with the one live one above.
+                 Reload is not here. It reads the daemon's live settings into the app and changes nothing
+                 in the daemon, which matters only when something else changed them, and then the app
+                 follows on its own or pauses. So it lives with the explanation of the pause, in
+                 SettingsPausedView, where there is room to say what reloading costs. It was briefly here
+                 as a third icon, and read as a second Revert.
+
+                 Both go away entirely while paused: Save is refused by the coordinator and Revert needs an
+                 editable session, so leaving them greyed would be dead controls competing with the one
+                 live one above.
 
                  A SplitButton was tried and withdrawn. Binding a SplitButton's IsEnabled takes the
                  chevron with it, and so does letting its command report it cannot execute; disabling
@@ -88,13 +92,8 @@
                 <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}" IconSize="18"
                               Command="{Binding RevertSettingsCommand}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}"
-                              ToolTip.Tip="Revert to saved: replace live settings with the OTD daemon’s saved file, discarding unsaved changes."
+                              ToolTip.Tip="Revert to saved: put the OTD daemon back to the settings in its settings file, undoing every change since you last saved."
                               AutomationProperties.Name="Revert to saved" />
-                <c:IconButton x:Name="ReloadButton" Icon="{StaticResource IconRefresh}" IconSize="18"
-                              Command="{Binding ReloadSettingsCommand}"
-                              IsEnabled="{Binding SettingsSession.CanEditSettings}"
-                              ToolTip.Tip="Reload: read the OTD daemon’s current live settings again. Nothing is saved or restored."
-                              AutomationProperties.Name="Reload" />
             </StackPanel>
         </Grid>
     </Border>

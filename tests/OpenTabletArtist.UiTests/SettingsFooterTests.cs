@@ -145,8 +145,8 @@ public class SettingsFooterTests
     }
 
     /// <summary>
-    /// The three are icons, not words: a floppy disk, the undo arrow and the refresh arrow. Each still
-    /// says what it does in its tooltip and accessible name.
+    /// The two are icons, not words: a floppy disk and the undo arrow. Each still says what it does in
+    /// its tooltip and accessible name.
     /// </summary>
     [AvaloniaFact]
     public void TheActionsAreIcons_EachNamedInItsTooltipAndAccessibleName()
@@ -155,11 +155,29 @@ public class SettingsFooterTests
 
         Assert.All(buttons, b => Assert.IsType<OpenTabletArtist.Controls.IconButton>(b));
         Assert.All(buttons, b => Assert.Empty(b.GetVisualDescendants().OfType<TextBlock>()));
-        Assert.Equal(new[] { "IconContentSave", "IconUndo", "IconRefresh" }.Select(Resource),
+        Assert.Equal(new[] { "IconContentSave", "IconUndo" }.Select(Resource),
             buttons.Select(b => (object?)((OpenTabletArtist.Controls.IconButton)b).Icon));
         Assert.All(buttons, b => Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(b) as string)));
         Assert.Contains("Revert to saved", (string)ToolTip.GetTip(Named(buttons, "Revert to saved"))!);
-        Assert.Contains("Reload", (string)ToolTip.GetTip(Named(buttons, "Reload"))!);
+        window.Close();
+    }
+
+    /// <summary>
+    /// The tooltips say which way each one moves settings. Every edit reaches the daemon as it is made,
+    /// so Save writes what is in use to the settings file, and Revert puts the daemon back to that file.
+    /// Said as "replace live settings" and "read the live settings again", Revert and a third button,
+    /// Reload, read as the same thing; Reload left the footer for that reason.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheTooltipsSayWhichWayTheSettingsGo()
+    {
+        var (window, _, buttons) = Footer(canEdit: true);
+
+        var save = (string)ToolTip.GetTip(Named(buttons, "Save"))!;
+        var revert = (string)ToolTip.GetTip(Named(buttons, "Revert to saved"))!;
+        Assert.Contains("write the settings you are using now to the OTD daemon’s settings file", save);
+        Assert.Contains("put the OTD daemon back to the settings in its settings file", revert);
+        Assert.Contains("undoing every change since you last saved", revert);
         window.Close();
     }
 
@@ -178,7 +196,7 @@ public class SettingsFooterTests
         window.Close();
     }
 
-    /// <summary>With nothing to save, Save is as quiet as Revert and Reload.</summary>
+    /// <summary>With nothing to save, Save is as quiet as Revert.</summary>
     [AvaloniaFact]
     public void WithNothingToSave_SaveLooksLikeItsNeighbours()
     {
@@ -220,7 +238,7 @@ public class SettingsFooterTests
         var (w1, state, buttons) = Footer(canEdit: true, unsaved: false);
         var save = Named(buttons, "Save");
 
-        Assert.Equal("Save settings so they survive an OTD daemon restart (Ctrl+S).", ToolTip.GetTip(save));
+        Assert.DoesNotContain("unsaved changes", (string)ToolTip.GetTip(save)!);
         Assert.Equal("Save", Avalonia.Automation.AutomationProperties.GetName(save));
 
         state.SettingsSession.HasUnsavedChanges = true;
@@ -231,7 +249,7 @@ public class SettingsFooterTests
 
         state.SettingsSession.HasUnsavedChanges = false;      // and it goes back
         Settle();
-        Assert.Equal("Save settings so they survive an OTD daemon restart (Ctrl+S).", ToolTip.GetTip(save));
+        Assert.DoesNotContain("unsaved changes", (string)ToolTip.GetTip(save)!);
         Assert.Equal("Save", Avalonia.Automation.AutomationProperties.GetName(save));
         w1.Close();
     }
@@ -242,34 +260,21 @@ public class SettingsFooterTests
         var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
         var accent = ResourceColor(buttons[0], "AccentBrush");
         Assert.NotEqual(accent, BrushColor(Named(buttons, "Revert to saved").Background));
-        Assert.NotEqual(accent, BrushColor(Named(buttons, "Reload").Background));
         window.Close();
     }
 
     /// <summary>Ranked, and in the order the app uses everywhere else: affirmative first (#502).</summary>
     /// <remarks>
-    /// Reload left the footer once for <c>SettingsPausedView</c>, as the way out of a pause, and came back
-    /// when the refresh icon beside the tablet switcher went: Save, Revert and Reload are all about the
-    /// settings the daemon holds. The pause keeps its own Reload; this one is hidden then, as the others are.
+    /// Two, not three. Reload lives in <c>SettingsPausedView</c>, where the pause it answers is explained.
+    /// It reads the daemon's settings into the app and changes nothing in the daemon, so outside a pause
+    /// there is nothing for it to do; in the footer, beside Revert, it read as a second Revert.
     /// </remarks>
     [AvaloniaFact]
-    public void TheThreeActionsReadInOrderOfHowOftenTheyAreWanted()
+    public void TheTwoActionsReadInOrderOfHowOftenTheyAreWanted()
     {
         var (_, _, buttons) = Footer(canEdit: true);
 
-        Assert.Equal(["Save", "Revert to saved", "Reload"], buttons.Select(Label));
-    }
-
-    /// <summary>Reload runs the app's reload, the one that reads every tablet's settings from the daemon.</summary>
-    [AvaloniaFact]
-    public void Reload_RunsTheReloadCommand_AndNothingElse()
-    {
-        var (_, state, buttons) = Footer(canEdit: true);
-
-        Named(buttons, "Reload").Command!.Execute(null);
-
-        Assert.Equal(1, state.Reload.Ran);
-        Assert.Equal(0, state.Save.Ran);
+        Assert.Equal(["Save", "Revert to saved"], buttons.Select(Label));
     }
 
     /// <summary>
@@ -339,10 +344,10 @@ public class SettingsFooterTests
         Assert.Equal(0, state.Save.Ran);
     }
 
-    /// <summary>Everything stops while an operation is in flight, Reload included.</summary>
+    /// <summary>Everything stops while an operation is in flight.</summary>
     /// <remarks>
     /// The busy gate is a different thing from a pause: it means an operation of ours is running, and
-    /// starting a second one would race it. Reload is no exception to that, and is to this.
+    /// starting a second one would race it.
     /// </remarks>
     [AvaloniaFact]
     public void WhileBusy_NothingIsOffered()

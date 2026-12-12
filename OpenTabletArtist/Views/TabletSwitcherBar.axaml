@@ -5,8 +5,9 @@
              x:Name="Root">
 
     <!-- The switcher at the right of the top bar (#switcher-right/#580). Detection status reads off the
-         per-row link/link-off icon in the dropdown, so the separate chip was removed; the refresh icon went
-         to the settings footer as Reload. -->
+         per-row link/link-off icon in the dropdown, so the separate chip was removed. The refresh icon that
+         sat here went too: the app follows the daemon's settings on its own, and when it cannot it pauses,
+         with a Reload on the pause screen. -->
     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <!-- MinWidth is the floor for the selector AND its dropdown popup (Avalonia floors the popup at
              the ComboBox width), sized to fit long tablet names without clipping in the list; the popup
