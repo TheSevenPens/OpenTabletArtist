@@ -9,7 +9,6 @@
         <c:Section Title="Auto-run" IsVisible="{Binding StartupSupported}">
             <StackPanel Spacing="10">
                 <c:ToggleSetting Label="Start OpenTabletArtist when Windows starts"
-                                 Description="Launches minimized to the tray at sign-in, so hotkeys are ready without opening it yourself."
                                  IsChecked="{Binding StartWithWindows}" />
                 <TextBlock Text="{Binding RegistryMessage}" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextPrimaryBrush}"
