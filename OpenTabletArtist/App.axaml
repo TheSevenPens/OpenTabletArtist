@@ -164,7 +164,7 @@
         <DataTemplate DataType="{x:Type vm:PenPluginViewModel}"><views:PenPluginView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:VMultiViewModel}"><views:VMultiView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:PluginsViewModel}"><views:PluginsView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:PenOutputStatusViewModel}"><views:OutputView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PenOutputStatusViewModel}"><views:PenOutputStatusView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AdvancedViewModel}"><views:AdvancedView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CompositeSectionViewModel}"><views:CompositeSectionView /></DataTemplate>

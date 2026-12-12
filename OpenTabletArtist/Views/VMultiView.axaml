@@ -35,7 +35,7 @@
                          good reasons — VMulti is a driver, Windows Ink is a plugin — so each card now says
                          where the other is, rather than leaving you to guess which top-level page holds
                          the next step. -->
-                    <TextBlock Text="Pairs with the Windows Ink plugin, on Advanced → Output."
+                    <TextBlock Text="Pairs with the Windows Ink plugin, on Advanced → Plugins."
                                Foreground="{DynamicResource TextMutedBrush}"
                                TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>

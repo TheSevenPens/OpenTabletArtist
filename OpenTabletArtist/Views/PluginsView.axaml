@@ -5,9 +5,9 @@
 
     <!-- DataContext is the PluginsViewModel, supplied by the typed-nav DataTemplate (#15).
 
-         The installed-plugin list, in the left column. The pen-output section (the pen-output status and
-         its two plugins) used to fill the right column; it moved to its own OUTPUT tab, so which method is
-         in use is easy to find and to point someone at. -->
+         The installed-plugin list on the left; on Windows, the pen-output status on the right: whether each
+         pen method is ready, and its plugin's card. That section had its own OUTPUT tab for a while, but it is
+         read-only and is about these same plugins, so it sits beside them. -->
     <!-- Neither MaxWidth nor HorizontalAlignment, matching the tablet About tab and the Developer panes.
          Both attributes worked against even columns here:
            - "Left" sizes a Grid to its CONTENT, so the star columns divided only what the content needed.
@@ -66,5 +66,9 @@
         </ItemsControl>
         </StackPanel>
 
+
+        <!-- Null off Windows, where both pen-output plugins don't apply. -->
+        <ContentControl Grid.Column="2" VerticalAlignment="Top"
+                        Content="{Binding PenOutput}" IsVisible="{Binding HasPenOutput}" />
     </Grid>
 </UserControl>

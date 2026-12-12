@@ -97,7 +97,8 @@ its own method.
 ### Other pages
 
 - VMulti card: drop "Not needed on this PC". It reads the same on every PC.
-- Drivers and plugin cards: their cross-links stay ("Pairs with the Windows Ink plugin, on Advanced → Output").
+- Drivers and plugin cards: their cross-links stay ("Pairs with the Windows Ink plugin, on Advanced → Plugins"). The read-only status later
+  moved from its own Output tab into the right column of Advanced → Plugins.
 
 ### What existing users see
 

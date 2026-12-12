@@ -8,7 +8,7 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// The ADVANCED → OUTPUT tab (Windows only): read-only status of both pen-output methods, each with whether
+/// The pen-output column of ADVANCED → PLUGINS (Windows only): read-only status of both pen-output methods, each with whether
 /// it is ready, the facts behind that and the connected tablets on it, then both plugin cards so either can
 /// be installed, updated or removed. Each tablet picks its own method on its About tab; nothing here
 /// changes a tablet (docs/design/per-tablet-pen-output.md, decision 3).

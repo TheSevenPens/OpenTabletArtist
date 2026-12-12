@@ -260,7 +260,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // navigate, so it takes the shell's navigation as callbacks.
         HealthPage = new HealthPageViewModel(_session, _daemonStatus, _health, NavigateToTabletByName,
             () => OpenAdvancedTab(AdvancedTab.Drivers),  // Driver Cleanup → ADVANCED → DRIVERS
-            () => OpenAdvancedTab(AdvancedTab.Output),   // pen-output status + both plugins → OUTPUT pivot
+            () => OpenAdvancedTab(AdvancedTab.Plugins),  // pen-output status + both plugins → PLUGINS, right column
             () => OpenAdvancedTab(AdvancedTab.Drivers),  // VMulti → ADVANCED → DRIVERS, beside driver cleanup
             () => OpenAdvancedTab(AdvancedTab.CustomTabletConfigs),
             NavigateToPenByName);                        // pen-behaviour "Fix" → PEN page (#pen-split)
@@ -274,7 +274,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),
             openPen: (name, tab) => NavigateToPenByName(name, tab));   // the link to the pressure settings (#1044)
         Log = new LogViewModel(_session.Daemon, _session);
-        Plugins = new PluginsViewModel(_session, _session);
+        // The pen-output status (both methods + their plugins) is the right column of PLUGINS, on Windows only:
+        // both plugins are Windows plugins.
+        Plugins = new PluginsViewModel(_session, _session, OperatingSystem.IsWindows() ? PenOutput : null);
         Daemon = new DaemonViewModel(_daemonStatus, _health, dialogs.ShowMessageAsync);
         // Developer page: its "introduce a real config error" commands act on the live tablet settings.
         Developer = new DeveloperViewModel(_session, _session);
@@ -282,12 +284,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The ADVANCED page groups OpenTabletDriver's own surfaces behind one page-menu entry, with
         // its own tab menu, like the tablet page. It shares the sub-view models built above.
         Filters = new FiltersViewModel(_session);
-        // The pen-output section (method + plugins) is ADVANCED → OUTPUT, on Windows only: both plugins are
-        // Windows plugins, and the tab is left out of the rail when this is null.
         // DRIVERS (Windows only): what is wrong with the machine's existing drivers on the left, the virtual
         // pen driver OTD needs on the right. Moved here from SETTINGS.
         Advanced = new AdvancedViewModel(Daemon, Configs, Diagnostics, Log, Plugins, Filters,
-            OperatingSystem.IsWindows() ? PenOutput : null,
             OperatingSystem.IsWindows()
                 ? new TwoColumnSectionViewModel(new object[] { DriverCleanup }, new object[] { VMulti })
                 : null);

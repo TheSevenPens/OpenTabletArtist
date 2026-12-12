@@ -190,8 +190,8 @@ which supersedes the PC-wide method in `docs/design/windows-pen-pointer.md`):
     already on a pen method.
   - **Health** judges each tablet by its own method, checks both stacks, and always asks for VMulti
     (see `docs/design/317-remediation-model.md`).
-  - **Advanced → Output** is read-only: whether each method is ready, why, the tablets on it, and both
-    plugin cards.
+  - **Advanced → Plugins** shows it read-only in its right column: whether each method is ready, why,
+    the tablets on it, and both plugin cards.
   - **Pen buttons** warn about bindings the tablet's method can't perform. Neither method can scroll. A
     mouse click can interrupt a stroke under Windows Ink and does nothing under Windows Pen Pointer.
 - **Release bundle:** both plugins are bundled for offline install (`BundledPlugins/WindowsPenPointer`,

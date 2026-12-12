@@ -28,8 +28,17 @@ public partial class PluginsViewModel : ObservableObject, IDisposable
     public bool HasPlugins => Plugins.Count > 0;
     partial void OnPluginsChanged(List<PluginInfo> value) => OnPropertyChanged(nameof(HasPlugins));
 
-    public PluginsViewModel(IDeviceData deviceData, ISettingsCoordinator settings)
+    /// <summary>The pen-output status (both methods, each with its plugin's card), shown in the right column.
+    /// Null off Windows: both plugins are Windows plugins, and the composition root makes that call so the OS
+    /// check stays in one place.</summary>
+    public PenOutputStatusViewModel? PenOutput { get; }
+
+    public bool HasPenOutput => PenOutput != null;
+
+    public PluginsViewModel(IDeviceData deviceData, ISettingsCoordinator settings,
+                            PenOutputStatusViewModel? penOutput = null)
     {
+        PenOutput = penOutput;
         _deviceData = deviceData;
         _settings = settings;
         _deviceData.DataLoaded += Refresh;

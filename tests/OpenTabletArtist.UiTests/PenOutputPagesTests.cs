@@ -14,7 +14,7 @@ using Xunit;
 
 namespace OpenTabletArtist.UiTests;
 
-/// <summary>The read-only ADVANCED → OUTPUT tab and the VMulti page (docs/design/per-tablet-pen-output.md),
+/// <summary>The read-only pen-output column of ADVANCED → PLUGINS and the VMulti page (docs/design/per-tablet-pen-output.md),
 /// built on the real App with real view models, checked for binding errors and content.</summary>
 public class PenOutputPagesTests
 {
@@ -39,7 +39,7 @@ public class PenOutputPagesTests
     };
 
     [AvaloniaFact]
-    public void TheOutputTab_ShowsBothMethodsStatus_AndBothPluginCards_WithNoPicker()
+    public void ThePenOutputColumn_ShowsBothMethodsStatus_AndBothPluginCards_WithNoPicker()
     {
         var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
         var health = Health();
@@ -48,9 +48,9 @@ public class PenOutputPagesTests
             new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.VMultiWindowsInk),
             snapshot: () => VMultiMissing);
         using var errors = BindingErrors.Capture();
-        var view = new OutputView { DataContext = section };
+        var view = new PenOutputStatusView { DataContext = section };
         HarnessTests.Show(view);
-        errors.AssertNone(nameof(OutputView));
+        errors.AssertNone(nameof(PenOutputStatusView));
 
         var texts = Visible(view);
         Assert.Contains("windows ink (vmulti)", texts);
@@ -66,7 +66,33 @@ public class PenOutputPagesTests
     }
 
     [AvaloniaFact]
-    public void ThePluginsTab_ListsPlugins_WithoutThePenOutputSection()
+    public void ThePluginsTab_ListsPlugins_AndShowsThePenOutputColumn_OnTheRight()
+    {
+        var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
+        var health = Health();
+        using var section = new PenOutputStatusViewModel(
+            new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.PenPointer),
+            new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.VMultiWindowsInk),
+            snapshot: () => VMultiMissing);
+
+        using var errors = BindingErrors.Capture();
+        var view = new PluginsView { DataContext = new PluginsViewModel(session, session, section) };
+        HarnessTests.Show(view);
+        errors.AssertNone(nameof(PluginsView));
+
+        var texts = Visible(view);
+        Assert.Contains("installed plugins", texts);
+        Assert.Contains("windows ink (vmulti)", texts);
+        Assert.Contains("windows pen pointer", texts);
+
+        // The status sits in the right column, beside the list.
+        Assert.Single(view.GetVisualDescendants().OfType<PenOutputStatusView>());
+        var host = view.GetVisualDescendants().OfType<ContentControl>().Single(c => ReferenceEquals(c.Content, section));
+        Assert.Equal(2, Grid.GetColumn(host));
+    }
+
+    [AvaloniaFact]
+    public void ThePluginsTab_HasNoPenOutputColumn_WithoutASection()
     {
         var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
 
@@ -93,6 +119,6 @@ public class PenOutputPagesTests
 
         var visible = Visible(view);
         Assert.DoesNotContain(visible, t => t.StartsWith("Not needed on this PC"));
-        Assert.Contains("Pairs with the Windows Ink plugin, on Advanced → Output.", visible);
+        Assert.Contains("Pairs with the Windows Ink plugin, on Advanced → Plugins.", visible);
     }
 }

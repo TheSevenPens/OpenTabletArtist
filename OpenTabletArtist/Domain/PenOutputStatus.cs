@@ -13,7 +13,7 @@ public sealed record PenOutputStatusLine(string Label, string Value, bool? Ok)
 }
 
 /// <summary>
-/// What the ADVANCED → OUTPUT tab says about one pen-output method: whether it is ready to use, the facts
+/// What ADVANCED → PLUGINS (its pen-output column) says about one pen-output method: whether it is ready to use, the facts
 /// behind that, and which connected tablets use it. Read-only: each tablet picks its method on its own About
 /// tab, so this page only reports (docs/design/per-tablet-pen-output.md, decision 3).
 /// </summary>

@@ -73,7 +73,7 @@ public enum RemediationArea
     /// <summary>One-click fix for a non-cardinal active-area rotation (#629): snap it to the nearest standard
     /// angle (0/90/180/270) and re-fit. Paired with a "Review" secondary that opens the Display Mapping tab.</summary>
     TabletResetRotation,
-    /// <summary>The Windows Pen Pointer plugin (install / update), on the Output tab under Advanced.</summary>
+    /// <summary>The Windows Pen Pointer plugin (install / update), on the Plugins tab under Advanced.</summary>
     PenPointer,
     /// <summary>One-click fix: move a tablet on Windows Pen Pointer, which this Windows can't run, to Windows
     /// Ink. Changes the output mode only; pressure, tilt and the pen tip are left as they are.</summary>

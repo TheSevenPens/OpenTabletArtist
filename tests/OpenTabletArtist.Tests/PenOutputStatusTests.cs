@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-/// <summary>The read-only ADVANCED → OUTPUT tab (docs/design/per-tablet-pen-output.md, decision 3): each
+/// <summary>The read-only pen-output column of ADVANCED → PLUGINS (docs/design/per-tablet-pen-output.md, decision 3): each
 /// method's readiness, the facts behind it and the tablets on it, read from the health snapshot.</summary>
 public class PenOutputStatusTests
 {

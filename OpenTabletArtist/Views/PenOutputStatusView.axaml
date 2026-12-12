@@ -1,17 +1,19 @@
-<UserControl x:Class="OpenTabletArtist.Views.OutputView"
+<UserControl x:Class="OpenTabletArtist.Views.PenOutputStatusView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:OpenTabletArtist.Controls"
              xmlns:d="using:OpenTabletArtist.Domain"
              xmlns:conv="using:OpenTabletArtist.Converters">
 
-    <!-- ADVANCED → OUTPUT (Windows only). DataContext is the PenOutputStatusViewModel, supplied by the
-         typed-nav DataTemplate. Read-only: whether each pen-output method is ready on this PC, the facts
-         behind that and the connected tablets on it, then both plugin cards. Each tablet picks its method on
-         its own About tab (docs/design/per-tablet-pen-output.md, decision 3), so nothing here moves a tablet.
+    <!-- The right column of ADVANCED → PLUGINS (Windows only). DataContext is the PenOutputStatusViewModel,
+         supplied by the typed-nav DataTemplate. Read-only: whether each pen-output method is ready on this PC,
+         the facts behind that and the connected tablets on it, each followed by its plugin's card. Each tablet
+         picks its method on its own About tab (docs/design/per-tablet-pen-output.md, decision 3), so nothing
+         here moves a tablet.
 
-         The same two-column grid as PLUGINS, so the sections keep their width and line up with the tab menu
-         above. Windows Ink is on the left because it is the default and the proven method. -->
+         It had its own OUTPUT tab for a while; being read-only, it now sits beside the installed-plugin list
+         it describes. One column: each method's status, then the card for its plugin. Windows Ink first,
+         because it is the default and the proven method. -->
     <UserControl.Resources>
         <DataTemplate x:Key="MethodStatus" x:DataType="d:PenOutputStatus">
             <c:Section>
@@ -42,19 +44,17 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="*,32,*" RowDefinitions="Auto,Auto,Auto">
-        <TextBlock Grid.ColumnSpan="3" Margin="0,0,0,12" TextWrapping="Wrap"
+    <StackPanel>
+        <TextBlock Margin="0,0,0,12" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextMutedBrush}"
                    Text="How pressure and tilt reach Windows. Each tablet picks its method on its About tab." />
 
-        <ContentControl Grid.Row="1" Grid.Column="0" Content="{Binding WindowsInk}"
-                        ContentTemplate="{StaticResource MethodStatus}" />
-        <ContentControl Grid.Row="1" Grid.Column="2" Content="{Binding PenPointer}"
-                        ContentTemplate="{StaticResource MethodStatus}" />
-
         <!-- Both plugins, open: installing both is the default (decision 1), and either can be updated or
              removed here. -->
-        <ContentControl Grid.Row="2" Grid.Column="0" Content="{Binding WindowsInkPlugin}" />
-        <ContentControl Grid.Row="2" Grid.Column="2" Content="{Binding PenPointerPlugin}" />
-    </Grid>
+        <ContentControl Content="{Binding WindowsInk}" ContentTemplate="{StaticResource MethodStatus}" />
+        <ContentControl Content="{Binding WindowsInkPlugin}" />
+        <ContentControl Content="{Binding PenPointer}" ContentTemplate="{StaticResource MethodStatus}"
+                        Margin="0,20,0,0" />
+        <ContentControl Content="{Binding PenPointerPlugin}" />
+    </StackPanel>
 </UserControl>

@@ -20,7 +20,7 @@ namespace OpenTabletArtist.Services;
 ///
 /// Respects per-tablet opt-outs when the user deliberately chose another output mode (#380). Runs only on a
 /// connected, app-owned daemon; everything is best-effort so a failure just leaves the manual controls
-/// (Advanced → Output, the tablet's Fix button) in play.
+/// (Advanced → Plugins, the tablet's Fix button) in play.
 /// </summary>
 public sealed class PenOutputAutoSetup : IDisposable
 {

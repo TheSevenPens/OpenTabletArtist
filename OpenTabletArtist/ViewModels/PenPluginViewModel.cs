@@ -15,10 +15,10 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// One pen-output plugin's card on the Output tab (Advanced group): install / update / uninstall
+/// One pen-output plugin's card on the Plugins tab (Advanced group): install / update / uninstall
 /// Kuuube's "Windows Pen Pointer" or "Windows Ink" plugin and show whether it's installed, compatible with
 /// the running driver, and actually in use by a profile. Moved off the Home page (#317) so Home just flags
-/// the issue and directs here. The Output tab shows one card per method (docs/design/windows-pen-pointer.md).
+/// the issue and directs here. The Plugins tab shows one card per method (docs/design/windows-pen-pointer.md).
 /// </summary>
 public partial class PenPluginViewModel : ObservableObject, IDisposable
 {
