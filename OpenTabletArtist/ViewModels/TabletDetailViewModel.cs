@@ -225,6 +225,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanCalibrate));   // calibration needs an Absolute mode (#127)
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
+        OnPropertyChanged(nameof(ShowMapToCalibrateHint));
         if (!_skipOutputModeChange && value)
             _ = SetOutputMode(ModePath(true, DisableWindowsInk));
     }
@@ -239,11 +240,26 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Calibration captures live pen taps, so it additionally needs the tablet connected
     /// (#177) and a host that can open the overlay. Gates the Calibrate button so it can't be clicked
     /// into the "not detected" dead-end, and flips live as the tablet is (un)plugged.</summary>
-    public bool CanRunCalibration => CanCalibrate && IsTabletDetected && _onCalibrate != null;
+    public bool CanRunCalibration => CanCalibrate && IsTabletDetected && _onCalibrate != null && CalibrationDisplay != null;
 
     /// <summary>In an Absolute mode but the tablet isn't connected, so calibration is shown but
     /// disabled — prompt the user to connect it (#177).</summary>
     public bool ShowConnectToCalibrateHint => CanCalibrate && !IsTabletDetected;
+
+    /// <summary>The display a calibration runs on: the one this tablet is mapped to, whole. Null when it isn't mapped
+    /// to exactly one whole display.
+    /// <para>A tablet may be mapped anywhere on purpose (a pen display used as a pen tablet, or wherever the
+    /// display toggle left it), so that is never treated as a mistake. It only means there is no one display to
+    /// calibrate on: calibration is for a pen display mapped to its own screen, and the matching is done on the
+    /// mapping tab, not here.</para></summary>
+    public DisplayInfo? CalibrationDisplay => DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
+
+    /// <summary>In an Absolute mode and connected, but not mapped to one whole display: say so, and offer the
+    /// mapping tab, in place of a Calibrate that would have no display to run on.</summary>
+    public bool ShowMapToCalibrateHint => CanCalibrate && IsTabletDetected && CalibrationDisplay == null;
+
+    [RelayCommand]
+    private void OpenMappingTab() => RequestTab(TabletDetailTab.DisplayMapping);
 
     /// <summary>Which display the calibration overlay opens on — the tablet's currently-mapped display —
     /// so the user knows which screen to watch. Recomputed whenever the mapping/displays change (via
@@ -255,9 +271,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             // Reads under the state line, so it says which display this calibration BELONGS to once one
             // exists, and where the overlay will appear when one doesn't. "Calibration opens on: …" was
             // right beneath a Start button and wrong beneath "Calibrated · 9 points" (#cal-state-first).
-            var mapped = DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
-            var where = mapped != null ? $"Display {mapped.Number} ({mapped.Name})" : "your tablet's mapped display";
-            return HasCalibration ? $"For {where}" : $"The calibration screen opens on {where}";
+            // Unmapped, it says nothing: the hint under the divider says what to do instead.
+            if (CalibrationDisplay is not { } mapped) return "";
+            var where = $"Display {mapped.Number} ({mapped.Name})";
+            return HasCalibration ? $"For {where}" : $"Calibrates on {where}, the display this tablet is mapped to.";
         }
     }
 
@@ -936,6 +953,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Tablet-dependent actions follow the live detection state (#177).
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
+        OnPropertyChanged(nameof(ShowMapToCalibrateHint));
     }
 
     /// <summary>Re-evaluate the detection banner + tablet-dependent actions from the current session
@@ -1959,8 +1977,17 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(DisplayToggleCurrentStop));
     }
 
+    private void NotifyCalibrationDisplay()
+    {
+        OnPropertyChanged(nameof(CalibrationDisplay));
+        OnPropertyChanged(nameof(CalibrationDisplayText));
+        OnPropertyChanged(nameof(CanRunCalibration));
+        OnPropertyChanged(nameof(ShowMapToCalibrateHint));
+    }
+
     partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
     {
+        NotifyCalibrationDisplay();
         OnPropertyChanged(nameof(DisplayToggleCycleText));
         OnPropertyChanged(nameof(DisplayToggleHasStops));
         OnPropertyChanged(nameof(DisplayToggleCurrentStop));
@@ -2400,8 +2427,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         MappedOutput = disp is { Width: > 0, Height: > 0 }
             ? new MappedOutputArea(disp.X - disp.Width / 2f, disp.Y - disp.Height / 2f, disp.Width, disp.Height)
             : null;
-        // The mapped display drives where the calibration overlay pops up (Calibration tab hint).
-        OnPropertyChanged(nameof(CalibrationDisplayText));
+        // The mapped display is the one calibration runs on, and gates it.
+        NotifyCalibrationDisplay();
         // The stored mapping's validity drives the Display Mapping tab's warning/note.
         OnPropertyChanged(nameof(MappingValidity));
         OnPropertyChanged(nameof(ShowMappingOffScreen));

@@ -659,7 +659,8 @@
                     <StackPanel Grid.Column="0" MinWidth="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding CalibrationStateHeadline}" Classes="CardTitle"
                                    Margin="0,0,0,2" TextWrapping="Wrap" />
-                        <TextBlock Classes="Detail" Text="{Binding CalibrationDisplayText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Detail" Text="{Binding CalibrationDisplayText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding CalibrationDisplay, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                         <!-- Said out loud, because an empty state that looks like a problem reads as one. -->
                         <TextBlock Classes="Detail" TextWrapping="Wrap" Margin="0,4,0,0"
                                    IsVisible="{Binding !HasCalibration}"
@@ -673,6 +674,17 @@
                 </Grid>
 
                 <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16" />
+
+                <!-- Not mapped to one whole display. That can be deliberate (a pen display used as a pen tablet, or
+                     where the display toggle left it), so it is said plainly, not as a warning; calibrating just
+                     needs one display, and the mapping tab is where to choose it. -->
+                <StackPanel x:Name="MapToCalibrateHint" Spacing="8" Margin="0,0,0,12"
+                            IsVisible="{Binding ShowMapToCalibrateHint}">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                               Text="This tablet isn't mapped to one whole display, so there's no display to calibrate on. Map it to the display you want to calibrate, usually the pen display's own screen." />
+                    <Button Content="Open mapping" Command="{Binding OpenMappingTabCommand}"
+                            Theme="{StaticResource GhostButton}" Padding="12,6" HorizontalAlignment="Left" />
+                </StackPanel>
 
                 <TextBlock Text="This tablet's calibration was made for a different display mapping — repeat it to keep it accurate."
                            Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
