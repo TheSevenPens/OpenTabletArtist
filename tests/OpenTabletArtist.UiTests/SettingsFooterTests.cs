@@ -219,16 +219,28 @@ public class SettingsFooterTests
 
     /// <summary>Ranked, and in the order the app uses everywhere else: affirmative first (#502).</summary>
     /// <remarks>
-    /// Two, not three. Reload moved to <c>SettingsPausedView</c>, where the pause it answers is
-    /// explained — it is the way out of a pause and nothing else, and it was taking a third of the
-    /// footer to say so in the state where it does nothing.
+    /// Reload left the footer once for <c>SettingsPausedView</c>, as the way out of a pause, and came back
+    /// when the refresh icon beside the tablet switcher went: Save, Revert and Reload are all about the
+    /// settings the daemon holds. The pause keeps its own Reload; this one is hidden then, as the others are.
     /// </remarks>
     [AvaloniaFact]
-    public void TheTwoActionsReadInOrderOfHowOftenTheyAreWanted()
+    public void TheThreeActionsReadInOrderOfHowOftenTheyAreWanted()
     {
         var (_, _, buttons) = Footer(canEdit: true);
 
-        Assert.Equal(["Save", "Revert to saved"], buttons.Select(b => b.Content as string));
+        Assert.Equal(["Save", "Revert to saved", "Reload"], buttons.Select(b => b.Content as string));
+    }
+
+    /// <summary>Reload runs the app's reload, the one that reads every tablet's settings from the daemon.</summary>
+    [AvaloniaFact]
+    public void Reload_RunsTheReloadCommand_AndNothingElse()
+    {
+        var (_, state, buttons) = Footer(canEdit: true);
+
+        Named(buttons, "Reload").Command!.Execute(null);
+
+        Assert.Equal(1, state.Reload.Ran);
+        Assert.Equal(0, state.Save.Ran);
     }
 
     /// <summary>

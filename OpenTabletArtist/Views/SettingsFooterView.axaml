@@ -55,16 +55,18 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Two buttons, ranked rather than equal. Save is wanted almost every time and reads
-                 first (affirmative first/left, #502); Revert is occasional and recedes.
+            <!-- Three buttons, ranked rather than equal. Save is wanted almost every time and reads
+                 first (affirmative first/left, #502); Revert and Reload are occasional and recede.
 
-                 Reload is not here. It is the way out of a pause and nothing else, so it belongs with
-                 the explanation of the pause, in SettingsPausedView, where there is room to say what
-                 reloading costs. A footer with one unexplained button is the state this replaces.
+                 Reload reads the OTD daemon's current live settings again, for every tablet, asking first
+                 when there are edits it would discard. It used to be a refresh icon beside the tablet
+                 switcher at the top, which reloaded only the tablet on show; it sits here now because all
+                 three of these are about the settings the daemon holds.
 
-                 And these two go away entirely while paused: neither can run then — Save is refused
-                 by the coordinator, Revert needs an editable session — so leaving them greyed would
-                 be two dead controls competing with the one live one above.
+                 All three go away entirely while paused: Save is refused by the coordinator, Revert needs
+                 an editable session, and the way out of a pause is SettingsPausedView's own Reload, beside
+                 the explanation of what reloading costs. Leaving these greyed would be dead controls
+                 competing with the one live one above.
 
                  A SplitButton was tried and withdrawn. Binding a SplitButton's IsEnabled takes the
                  chevron with it, and so does letting its command report it cannot execute; disabling
@@ -81,6 +83,11 @@
                         Theme="{StaticResource GhostButton}" Padding="16,5"
                         IsEnabled="{Binding SettingsSession.CanEditSettings}"
                         ToolTip.Tip="Replace live settings with the OTD daemon’s saved file, discarding unsaved changes." />
+                <Button Content="Reload" Command="{Binding ReloadSettingsCommand}"
+                        Theme="{StaticResource GhostButton}" Padding="16,5"
+                        IsEnabled="{Binding SettingsSession.CanEditSettings}"
+                        ToolTip.Tip="Read the OTD daemon’s current live settings again. Nothing is saved or restored."
+                        AutomationProperties.Name="Reload settings from the OTD daemon" />
             </StackPanel>
         </Grid>
     </Border>

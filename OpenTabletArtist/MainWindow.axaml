@@ -114,8 +114,7 @@
                     <views:TabletSwitcherBar VerticalAlignment="Center"
                         IsVisible="{Binding ShowTabletSwitcher}"
                         Tablets="{Binding TabletPage.Tablets}"
-                        SelectedTablet="{Binding TabletPage.SelectedTablet, Mode=TwoWay}"
-                        RefreshCommand="{Binding TabletPage.Content.RefreshCommand}" />
+                        SelectedTablet="{Binding TabletPage.SelectedTablet, Mode=TwoWay}" />
                     <!-- On-page screenshot control (#437): a developer aid, shown only when enabled on the
                          Developer tab. Captures whatever page you're currently viewing. -->
                     <Button x:Name="CapturePageButton" Click="OnCapturePage"
