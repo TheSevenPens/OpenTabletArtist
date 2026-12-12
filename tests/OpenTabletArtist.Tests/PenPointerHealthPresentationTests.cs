@@ -53,7 +53,7 @@ public class PenPointerHealthPresentationTests
         var card = Card(HealthCheckCodes.TabletLegacyInk, "Tablet A");
         Assert.Equal(new Remediation("Switch", RemediationArea.SwitchTabletToPenPointer, "Tablet A"), card.Remediation);
         Assert.Contains("mouse click", card.Detail);
-        Assert.Equal(RemediationArea.PenPointer, card.Secondary!.Area);   // ADVANCED → OUTPUT
+        Assert.Equal(RemediationArea.TabletPenBehavior, card.Secondary!.Area);   // the tablet's own mode
     }
 
     [Fact]
