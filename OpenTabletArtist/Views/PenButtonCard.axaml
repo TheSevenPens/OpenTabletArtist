@@ -37,11 +37,9 @@
         <StackPanel Spacing="14">
 
             <!-- Which button: the number on the pen diagram, its name, and where it sits on the pen. -->
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <Panel Width="26" Height="26" VerticalAlignment="Center">
-                    <!-- The accent, or the shared colour when other buttons do the same thing (#1045). -->
-                    <Ellipse Fill="{DynamicResource AccentBrush}" IsVisible="{Binding !IsSharedBarrel}" />
-                    <Ellipse Fill="{DynamicResource PenSharedBrush}" IsVisible="{Binding IsSharedBarrel}" />
+                    <Ellipse Fill="{DynamicResource AccentBrush}" />
                     <TextBlock Text="{Binding Number}" FontSize="13" FontWeight="Bold"
                                Foreground="{DynamicResource TextInverseBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -52,14 +50,6 @@
                                Foreground="{DynamicResource TextMutedBrush}"
                                IsVisible="{Binding PositionHint, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
                 </StackPanel>
-                <!-- Which other buttons this one matches, in words as well as colour (#1045). -->
-                <Border Grid.Column="2" VerticalAlignment="Center" Padding="8,2" BorderThickness="1.5"
-                        BorderBrush="{DynamicResource PenSharedBrush}"
-                        IsVisible="{Binding IsSharedBarrel}"
-                        ToolTip.Tip="These buttons do the same thing in this pen mode">
-                    <TextBlock Text="{Binding SameAsLabel}" FontSize="12" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                </Border>
             </Grid>
 
             <!-- The three choices, always in view. No GroupName on purpose: the segments of one card share a
@@ -141,14 +131,6 @@
                 <Button Content="Switch to Barrel Switch" Command="{Binding SwitchToBarrelCommand}"
                         IsVisible="{Binding CanSwitchToBarrel}"
                         Theme="{StaticResource AccentButton}" Padding="12,5" HorizontalAlignment="Left" />
-            </StackPanel>
-
-            <!-- Two or more buttons are the Barrel Switch: say they do the same thing. -->
-            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSharedBarrelHint}">
-                <PathIcon Data="{StaticResource IconInformationOutline}" Width="15" Height="15" VerticalAlignment="Top"
-                          Margin="0,2,0,0" Foreground="{DynamicResource TextMutedBrush}" />
-                <TextBlock Text="{Binding SharedBarrelHint}" TextWrapping="Wrap" MaxWidth="300"
-                           Foreground="{DynamicResource TextMutedBrush}" />
             </StackPanel>
         </StackPanel>
     </c:Section>

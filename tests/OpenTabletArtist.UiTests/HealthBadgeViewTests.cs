@@ -279,9 +279,8 @@ public class HealthBadgeViewTests
             var connection = new FakeConnectionState { IsConnected = true };
             var health = new HealthService(connection, new FakeDeviceData(), new DriverConflictMonitor(),
                 _ => new TaskCompletionSource<OtdHealth.Collector.HealthAnalysisReport>().Task);
-            var daemon = new DaemonStatusViewModel(connection);
             var home = new DashboardViewModel(new FakeDialogService(), new TabletsOverviewViewModel(), presets,
-                daemon, () => { });
+                () => { });
             var view = new DashboardView { DataContext = home };
             var window = HarnessTests.Show(view);
 

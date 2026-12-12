@@ -6,8 +6,11 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using OpenTabletArtist.Tests;
+using OpenTabletArtist.ViewModels;
 using OpenTabletArtist.Views;
 using Xunit;
 
@@ -51,6 +54,8 @@ public class SettingsFooterTests
     {
         public SessionState SettingsSession { get; init; } = new();
         public ConnectionState Connection { get; init; } = new();
+        public DaemonStatusViewModel DaemonStatus { get; init; } = null!;
+        public int DaemonPageOpened;
         public Recording Save { get; } = new();
         public Recording Reload { get; } = new();
         public Recording Revert { get; } = new();
@@ -93,10 +98,13 @@ public class SettingsFooterTests
 
     private static (Window Window, FooterState State, Button[] Buttons) Footer(
         bool canEdit, bool busy = false, bool paused = false, string status = "", double width = 1100,
-        bool unsaved = false, string notice = "", string refreshed = "")
+        bool unsaved = false, string notice = "", string refreshed = "", FakeConnectionState? daemon = null)
     {
+        FooterState? opened = null;
         var state = new FooterState
         {
+            DaemonStatus = new DaemonStatusViewModel(daemon ?? new FakeConnectionState { IsConnected = true },
+                () => opened!.DaemonPageOpened++),
             SettingsSession = new SessionState
             {
                 CanEditSettings = canEdit,
@@ -107,6 +115,7 @@ public class SettingsFooterTests
             },
             Connection = new ConnectionState { DiscardedChangeNotice = notice, SettingsRefreshedNotice = refreshed },
         };
+        opened = state;
         var footer = new SettingsFooterView();
         var window = new Window { Content = footer, DataContext = state, Width = width };
         window.Show();
@@ -114,74 +123,119 @@ public class SettingsFooterTests
         window.Arrange(new Rect(0, 0, width, 600));
         Dispatcher.UIThread.RunJobs();
 
-        // The two actions. The notices' Dismiss link is a Button too, and has its own tests below.
-        var buttons = footer.GetVisualDescendants().OfType<Button>().Where(b => b.Name != "DismissNotices").ToArray();
+        // The two actions. The notices' Dismiss link and the daemon's state are Buttons too, and have their own
+        // tests below.
+        var buttons = footer.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Name is not ("DismissNotices" or "DaemonStatus")).ToArray();
         return (window, state, buttons);
     }
 
     private static Button DismissOf(Window window) =>
         window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DismissNotices");
 
-    private static Button Named(Button[] buttons, string content) =>
-        buttons.Single(b => (b.Content as string) == content);
+    /// <summary>What a footer button is called: its accessible name, without the ", unsaved changes" Save adds.
+    /// The buttons are icons, so the name is the only label they carry.</summary>
+    private static string Label(Button b) =>
+        (Avalonia.Automation.AutomationProperties.GetName(b) ?? "").Split(',')[0];
 
-    // ── the unsaved-changes signal on Save ───────────────────────────────────────────────────────
+    private static Button Named(Button[] buttons, string label) => buttons.Single(b => Label(b) == label);
 
-    private static PathIcon? IconOf(Button b) => b.GetVisualDescendants().OfType<PathIcon>().SingleOrDefault();
-    private static TextBlock TextOf(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single();
+    // ── icons, and the unsaved-changes signal on Save ────────────────────────────────────────────
 
     private static void Settle() => Dispatcher.UIThread.RunJobs();
 
+    private static object? Resource(string key) => Application.Current!.FindResource(key);
+
+    private static Color BrushColor(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+
+    private static Color ResourceColor(Control c, string key)
+    {
+        Assert.True(c.TryFindResource(key, c.ActualThemeVariant, out var found));
+        return Assert.IsAssignableFrom<ISolidColorBrush>(found).Color;
+    }
+
     /// <summary>
-    /// With something to save, Save carries an alert icon after its text.
+    /// The two are icons, not words: a floppy disk and the undo arrow. Each still says what it does in
+    /// its tooltip and accessible name.
     /// </summary>
-    /// <remarks>
-    /// The text is still "Save" (the theme upper-cases it): the content stays a string so tests and
-    /// automation keep finding the button by it, and the icon is a style, not new content.
-    /// </remarks>
     [AvaloniaFact]
-    public void WithUnsavedChanges_SaveShowsAnAlertIconAfterItsText()
+    public void TheActionsAreIcons_EachNamedInItsTooltipAndAccessibleName()
+    {
+        var (window, _, buttons) = Footer(canEdit: true);
+
+        Assert.All(buttons, b => Assert.IsType<OpenTabletArtist.Controls.IconButton>(b));
+        Assert.All(buttons, b => Assert.Empty(b.GetVisualDescendants().OfType<TextBlock>()));
+        Assert.Equal(new[] { "IconContentSave", "IconUndo" }.Select(Resource),
+            buttons.Select(b => (object?)((OpenTabletArtist.Controls.IconButton)b).Icon));
+        Assert.All(buttons, b => Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(b) as string)));
+        Assert.Contains("Revert to saved", (string)ToolTip.GetTip(Named(buttons, "Revert to saved"))!);
+        window.Close();
+    }
+
+    /// <summary>
+    /// The tooltips say which way each one moves settings. Every edit reaches the daemon as it is made,
+    /// so Save writes what is in use to the settings file, and Revert puts the daemon back to that file.
+    /// Said as "replace live settings" and "read the live settings again", Revert and a third button,
+    /// Reload, read as the same thing; Reload left the footer for that reason.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheTooltipsSayWhichWayTheSettingsGo()
+    {
+        var (window, _, buttons) = Footer(canEdit: true);
+
+        var save = (string)ToolTip.GetTip(Named(buttons, "Save"))!;
+        var revert = (string)ToolTip.GetTip(Named(buttons, "Revert to saved"))!;
+        Assert.Contains("write the settings you are using now to the OTD daemon’s settings file", save);
+        Assert.Contains("put the OTD daemon back to the settings in its settings file", revert);
+        Assert.Contains("undoing every change since you last saved", revert);
+        window.Close();
+    }
+
+    /// <summary>
+    /// With something to save, Save fills with the accent and its icon turns white. Solid, because the
+    /// icon buttons' hover is a light tint, and an unsaved Save must not look merely hovered.
+    /// </summary>
+    [AvaloniaFact]
+    public void WithUnsavedChanges_SaveFillsWithTheAccent()
     {
         var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
         var save = Named(buttons, "Save");
 
-        var icon = Assert.IsType<PathIcon>(IconOf(save));
-        Assert.True(icon.IsVisible);
-        Assert.Same(Application.Current!.FindResource("IconAlertCircle"), icon.Data);
-        Assert.Equal("SAVE", TextOf(save).Text);                     // "SAVE (!)": the text, then the icon
-        Assert.True(icon.Bounds.X > TextOf(save).Bounds.X);
+        Assert.Equal(ResourceColor(save, "AccentBrush"), BrushColor(save.Background));
+        Assert.Equal(ResourceColor(save, "TextInverseBrush"), BrushColor(save.Foreground));
         window.Close();
     }
 
+    /// <summary>With nothing to save, Save is as quiet as Revert.</summary>
     [AvaloniaFact]
-    public void WithNothingToSave_SaveHasNoIcon_AndTakesNoRoomForOne()
+    public void WithNothingToSave_SaveLooksLikeItsNeighbours()
     {
-        var (w1, _, saved) = Footer(canEdit: true, unsaved: false);
-        var (w2, _, unsaved) = Footer(canEdit: true, unsaved: true);
-        var plain = Named(saved, "Save");
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: false);
+        var save = Named(buttons, "Save");
+        var revert = Named(buttons, "Revert to saved");
 
-        Assert.False(IconOf(plain)!.IsVisible);
-        Assert.Equal("SAVE", TextOf(plain).Text);
-        Assert.True(Named(unsaved, "Save").Bounds.Width > plain.Bounds.Width);   // the icon takes room only when shown
-        w1.Close(); w2.Close();
+        Assert.Equal(BrushColor(revert.Foreground), BrushColor(save.Foreground));
+        Assert.Equal(BrushColor(revert.Background), BrushColor(save.Background));
+        window.Close();
     }
 
     /// <summary>
-    /// The icon follows the state while the footer is on screen, not only when it is built.
+    /// The fill follows the state while the footer is on screen, not only when it is built.
     /// </summary>
     [AvaloniaFact]
-    public void TheIconAppearsAndGoesAsChangesAreMadeAndSaved()
+    public void TheFillAppearsAndGoesAsChangesAreMadeAndSaved()
     {
         var (window, state, buttons) = Footer(canEdit: true, unsaved: false);
         var save = Named(buttons, "Save");
+        var accent = ResourceColor(save, "AccentBrush");
 
-        Assert.False(IconOf(save)!.IsVisible);
+        Assert.NotEqual(accent, BrushColor(save.Background));
         state.SettingsSession.HasUnsavedChanges = true;
         Settle();
-        Assert.True(IconOf(save)!.IsVisible);
+        Assert.Equal(accent, BrushColor(save.Background));
         state.SettingsSession.HasUnsavedChanges = false;
         Settle();
-        Assert.False(IconOf(save)!.IsVisible);
+        Assert.NotEqual(accent, BrushColor(save.Background));
         window.Close();
     }
 
@@ -194,8 +248,8 @@ public class SettingsFooterTests
         var (w1, state, buttons) = Footer(canEdit: true, unsaved: false);
         var save = Named(buttons, "Save");
 
-        Assert.Equal("Save settings so they survive an OTD daemon restart (Ctrl+S).", ToolTip.GetTip(save));
-        Assert.True(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(save)));
+        Assert.DoesNotContain("unsaved changes", (string)ToolTip.GetTip(save)!);
+        Assert.Equal("Save", Avalonia.Automation.AutomationProperties.GetName(save));
 
         state.SettingsSession.HasUnsavedChanges = true;
         Settle();
@@ -205,7 +259,8 @@ public class SettingsFooterTests
 
         state.SettingsSession.HasUnsavedChanges = false;      // and it goes back
         Settle();
-        Assert.Equal("Save settings so they survive an OTD daemon restart (Ctrl+S).", ToolTip.GetTip(save));
+        Assert.DoesNotContain("unsaved changes", (string)ToolTip.GetTip(save)!);
+        Assert.Equal("Save", Avalonia.Automation.AutomationProperties.GetName(save));
         w1.Close();
     }
 
@@ -213,22 +268,23 @@ public class SettingsFooterTests
     public void OnlySaveCarriesTheSignal()
     {
         var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
-        Assert.Empty(Named(buttons, "Revert to saved").GetVisualDescendants().OfType<PathIcon>());
+        var accent = ResourceColor(buttons[0], "AccentBrush");
+        Assert.NotEqual(accent, BrushColor(Named(buttons, "Revert to saved").Background));
         window.Close();
     }
 
     /// <summary>Ranked, and in the order the app uses everywhere else: affirmative first (#502).</summary>
     /// <remarks>
-    /// Two, not three. Reload moved to <c>SettingsPausedView</c>, where the pause it answers is
-    /// explained — it is the way out of a pause and nothing else, and it was taking a third of the
-    /// footer to say so in the state where it does nothing.
+    /// Two, not three. Reload lives in <c>SettingsPausedView</c>, where the pause it answers is explained.
+    /// It reads the daemon's settings into the app and changes nothing in the daemon, so outside a pause
+    /// there is nothing for it to do; in the footer, beside Revert, it read as a second Revert.
     /// </remarks>
     [AvaloniaFact]
     public void TheTwoActionsReadInOrderOfHowOftenTheyAreWanted()
     {
         var (_, _, buttons) = Footer(canEdit: true);
 
-        Assert.Equal(["Save", "Revert to saved"], buttons.Select(b => b.Content as string));
+        Assert.Equal(["Save", "Revert to saved"], buttons.Select(Label));
     }
 
     /// <summary>
@@ -298,10 +354,10 @@ public class SettingsFooterTests
         Assert.Equal(0, state.Save.Ran);
     }
 
-    /// <summary>Everything stops while an operation is in flight, Reload included.</summary>
+    /// <summary>Everything stops while an operation is in flight.</summary>
     /// <remarks>
     /// The busy gate is a different thing from a pause: it means an operation of ours is running, and
-    /// starting a second one would race it. Reload is no exception to that, and is to this.
+    /// starting a second one would race it.
     /// </remarks>
     [AvaloniaFact]
     public void WhileBusy_NothingIsOffered()
@@ -319,7 +375,7 @@ public class SettingsFooterTests
     {
         var (window, _, _) = Footer(canEdit: true, status: status);
 
-        var line = window.GetVisualDescendants().OfType<TextBlock>().First();
+        var line = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "SaveStatus");
         Assert.Equal(status, line.Text);
     }
 
@@ -348,10 +404,10 @@ public class SettingsFooterTests
 
         foreach (var button in buttons)
         {
-            Assert.True(button.Bounds.Width > 0, $"'{button.Content}' was squeezed to nothing");
+            Assert.True(button.Bounds.Width > 0, $"'{Label(button)}' was squeezed to nothing");
             var right = button.TranslatePoint(new Point(button.Bounds.Width, 0), window);
             Assert.True(right is { } p && p.X <= window.Width,
-                $"'{button.Content}' runs past the window edge at 800px");
+                $"'{Label(button)}' runs past the window edge at 800px");
         }
     }
 
@@ -390,6 +446,73 @@ public class SettingsFooterTests
         Assert.Equal(1, state.Connection.Dismiss.Ran);
         Assert.Equal(0, state.Save.Ran);
         Assert.Equal(0, state.Revert.Ran);
+        window.Close();
+    }
+
+    // --- The daemon, first in the status bar ------------------------------------------------------------
+
+    private static (Window Window, SettingsFooterView View, FooterState State, FakeConnectionState Daemon) FooterWithDaemon(
+        bool connected, string status = "")
+    {
+        var daemon = new FakeConnectionState { IsConnected = connected, DaemonVersion = "0.6.8.1" };
+        var (window, state, _) = Footer(canEdit: connected, status: status, daemon: daemon);
+        return (window, (SettingsFooterView)window.Content!, state, daemon);
+    }
+
+    private static T Named<T>(Control root, string name) where T : Control =>
+        root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
+    /// <summary>
+    /// The status bar starts with the daemon, always: a dot and the state in a word. It was a card at the end of
+    /// Home, which could be seen only from Home; the connection matters on every page.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheDaemonComesFirst_AndFollowsTheConnection()
+    {
+        var (window, view, _, daemon) = FooterWithDaemon(connected: true, status: "Unsaved changes");
+
+        var state = Named<TextBlock>(view, "DaemonState");
+        var saveStatus = Named<TextBlock>(view, "SaveStatus");
+        Assert.Equal("Connected", state.Text);
+        Assert.True(state.IsEffectivelyVisible);
+        Assert.True(state.TranslatePoint(default, view)!.Value.X < saveStatus.TranslatePoint(default, view)!.Value.X,
+            "the daemon comes before the settings state");
+        Assert.Equal("OTD daemon: Connected",
+            Avalonia.Automation.AutomationProperties.GetName(Named<Button>(view, "DaemonStatus")));
+
+        daemon.IsConnected = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Not connected", state.Text);
+        window.Close();
+    }
+
+    /// <summary>The dot carries the state too: green connected, red not, as Home's card had it.</summary>
+    [AvaloniaFact]
+    public void TheDot_IsGreenConnected_AndRedNot()
+    {
+        var (window, view, _, daemon) = FooterWithDaemon(connected: true);
+        Color Dot() => BrushColor(Named<Button>(view, "DaemonStatus").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>()
+            .Single(e => e.IsEffectivelyVisible).Fill);
+
+        Assert.Equal(ResourceColor(view, "SuccessBrush"), Dot());
+
+        daemon.IsConnected = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(ResourceColor(view, "ErrorBrush"), Dot());
+        window.Close();
+    }
+
+    /// <summary>It leads to the Daemon page, as the card's Details link did.</summary>
+    [AvaloniaFact]
+    public void TheDaemon_OpensTheDaemonPage()
+    {
+        var (window, view, state, _) = FooterWithDaemon(connected: false);
+
+        Named<Button>(view, "DaemonStatus").Command!.Execute(null);
+
+        Assert.Equal(1, state.DaemonPageOpened);
         window.Close();
     }
 }

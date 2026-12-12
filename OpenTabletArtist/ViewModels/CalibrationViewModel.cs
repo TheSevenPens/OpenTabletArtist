@@ -72,21 +72,9 @@ public partial class CalibrationViewModel : ObservableObject
     // Grid = a cols×rows lattice, row-major.
     private readonly List<(double X, double Y)> _targets;
 
-    private static List<(double X, double Y)> BuildTargets(CalibrationMode mode, int cols, int rows)
-    {
-        if (mode == CalibrationMode.Corners)
-            return new() { (0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9) };
-
-        var list = new List<(double X, double Y)>(cols * rows);
-        for (int r = 0; r < rows; r++)
-            for (int c = 0; c < cols; c++)
-            {
-                double x = cols <= 1 ? 0.5 : 0.08 + 0.84 * c / (cols - 1);
-                double y = rows <= 1 ? 0.5 : 0.08 + 0.84 * r / (rows - 1);
-                list.Add((x, y));
-            }
-        return list;
-    }
+    // From CalibrationTargets, which the developer page's simulated calibrations use too.
+    private static List<(double X, double Y)> BuildTargets(CalibrationMode mode, int cols, int rows) =>
+        mode == CalibrationMode.Corners ? CalibrationTargets.Corners() : CalibrationTargets.Grid(cols, rows);
 
     private const double HitRadiusN = 0.06;   // accept samples only this close to the active target
     /// <summary>Hold-to-average (#457): the pen must rest on the target long enough to gather this many

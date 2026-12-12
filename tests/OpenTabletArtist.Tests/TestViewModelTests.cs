@@ -214,7 +214,7 @@ public class TestViewModelTests
     // --- Readout refresh + out-of-range ---
 
     private static PenSample Sample(long timestamp, int? hover = 12) =>
-        new(0.5, 0.5, 4200, 3100, 0.5, 20, -10, 0, IsDown: true, HoverDistance: hover, Timestamp: timestamp);
+        new(0.5, 0.5, 4200, 3100, 0.5, 20, -10, 0, IsDown: true, HoverDistance: hover, Timestamp: timestamp, RawPressure: 4096);
 
     [Fact]
     public void Readouts_OnlyChangeWhenPublished()
@@ -225,6 +225,7 @@ public class TestViewModelTests
 
         vm.PublishReadouts();
         Assert.Equal("0.500", vm.PressureText);
+        Assert.Equal("4096", vm.RawPressureText); // the tablet's own count, as a whole number
         Assert.Equal("4200, 3100", vm.RawText);
         Assert.Equal("12", vm.HoverText);
         Assert.Equal("334.2°, 68.0°", vm.AzAltText); // tilt (20, -10): azimuth, altitude in one cell
@@ -265,6 +266,7 @@ public class TestViewModelTests
         Assert.Equal("—", vm.RawText);
         Assert.Equal("—", vm.TiltText);
         Assert.Equal("—", vm.PressureText);
+        Assert.Equal("—", vm.RawPressureText);
         Assert.Equal("—", vm.AzimuthText);
         Assert.Equal("—", vm.AltitudeText);
         Assert.Equal("—", vm.TwistText);

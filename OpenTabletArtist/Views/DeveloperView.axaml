@@ -6,7 +6,7 @@
 
     <!-- DataContext is the DeveloperViewModel; controls bind to the shared DeveloperSettings singleton
          (Settings.*). Tabbed layout — a tab per topic — so the page stays short as options grow. Hosted as
-         a gated SETTINGS tab (#572), so the page title is the Settings tab title — no PageTitle here. -->
+         the ADVANCED page's last tab (it was a SETTINGS tab, #572), so the page title is the tab title — no PageTitle here. -->
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
 
         <!-- Subtab rail — one subtab per topic. Dev and Theme are the two tabs that divide a third time
@@ -114,51 +114,108 @@
                       IsVisible="{Binding #ConfigErrorsSubtab.IsChecked}">
             <c:Section MaxWidth="640" HorizontalAlignment="Left" Title="Introduce config errors"
                        Description="These make a real, persisted settings change on the active tablet, so the matching warning appears for genuine bad state. Undo each from the tablet's own tabs.">
-                <StackPanel Spacing="14">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Map active area partly off-screen" FontWeight="SemiBold" />
-                        <Button Content="Push active area off-screen"
-                                Command="{Binding PushMappingOffScreenCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="12,6"
-                                HorizontalAlignment="Left" Margin="0,4,0,0" />
-                    </StackPanel>
+                <!-- One row per error: what it does on the left, in words, and on the right the same small
+                     Apply button every time. The buttons used to carry their own sentence ("Push active
+                     area off-screen" under "Map active area partly off-screen"), which said everything
+                     twice and made the page a column of large, different buttons. The pause is a state you
+                     turn on and off, not something applied once, so it gets a switch in the same place. -->
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Map active area partly off-screen" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Moves the active area so part of it is past the screen edge." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Apply" Command="{Binding PushMappingOffScreenCommand}"
+                                AutomationProperties.Name="Apply: map active area partly off-screen"
+                                Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
 
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Rotate active area to a non-standard angle" FontWeight="SemiBold" />
-                        <Button Content="Set rotation to 20°"
-                                Command="{Binding PushMappingRotationCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="12,6"
-                                HorizontalAlignment="Left" Margin="0,4,0,0" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Rotate active area to 20°" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="A non-standard angle, rather than 0°, 90°, 180° or 270°." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Apply" Command="{Binding PushMappingRotationCommand}"
+                                AutomationProperties.Name="Apply: rotate active area to 20°"
+                                Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
 
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Create a slightly-wrong calibration" FontWeight="SemiBold" />
-                        <Button Content="Create off calibration"
-                                Command="{Binding CreateBadCalibrationCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="12,6"
-                                HorizontalAlignment="Left" Margin="0,4,0,0" />
-                    </StackPanel>
+                    <!-- Not errors: calibrations made without a pen, to see the Calibration tab as it is after a
+                         real capture. Each saves over any calibration the tablet has; Clear calibration undoes it. -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Create a slightly-wrong calibration" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Saves a calibration that is a little off." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding CalibrationPointChoices}"
+                                  SelectedItem="{Binding BadCalibrationPoints}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                  AutomationProperties.Name="Points for the slightly-wrong calibration">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <TextBlock Text="{Binding StringFormat='{}{0} point'}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Apply" Command="{Binding CreateBadCalibrationCommand}"
+                                AutomationProperties.Name="Apply: create a slightly-wrong calibration"
+                                Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
 
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Break the pen for drawing (artist health check)" FontWeight="SemiBold" />
-                        <Button Content="Turn off pen mode + tip + pressure + tilt"
-                                Command="{Binding BreakPenForDrawingCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="12,6"
-                                HorizontalAlignment="Left" Margin="0,4,0,0" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Create a perfect calibration" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Saves a calibration that changes nothing, as for a tablet that did not need one." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding CalibrationPointChoices}"
+                                  SelectedItem="{Binding PerfectCalibrationPoints}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                  AutomationProperties.Name="Points for the perfect calibration">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32">
+                                    <TextBlock Text="{Binding StringFormat='{}{0} point'}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Apply" Command="{Binding CreatePerfectCalibrationCommand}"
+                                AutomationProperties.Name="Apply: create a perfect calibration"
+                                Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Break the pen for drawing" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Turns off pen mode, the tip, pressure and tilt (the artist health check)." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Apply" Command="{Binding BreakPenForDrawingCommand}"
+                                AutomationProperties.Name="Apply: break the pen for drawing"
+                                Theme="{StaticResource GhostButton}" Padding="12,6" MinWidth="88"
+                                HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
 
                     <!-- Asserted, not caused, unlike everything above it: a pause needs the driver's
                          settings to differ from what the app is showing, and the interop boundary is
                          there to stop OTA writing settings behind its own workspace. What it reaches is
                          the real paused state, so the panel, the emptied footer and the inert pages are
                          all genuine. Reload clears it. -->
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Pause settings editing (asserted)" FontWeight="SemiBold" />
-                        <ToggleButton Content="Pause settings editing"
-                                      IsChecked="{Binding Settings.ForcePaused}"
-                                      Padding="12,6"
-                                      HorizontalAlignment="Left" Margin="0,4,0,0" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Classes="configError">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Pause settings editing" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Shows the real pause screen without changing the OTD daemon. Reload settings turns it off."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding Settings.ForcePaused}"
+                                      AutomationProperties.Name="Pause settings editing"
+                                      OnContent="" OffContent="" MinWidth="0"
+                                      VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
 
                     <TextBlock Text="{Binding ConfigErrorStatus}" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextMutedBrush}"

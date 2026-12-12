@@ -209,6 +209,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Picking a display applies immediately — consistent with every other edit on this tab, so there's
         // no separate Apply step. No-op when it's already the mapped display, so re-selecting the current
         // monitor doesn't needlessly re-fit the active area.
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
         if (_suppressMappingApply || _applyAction == null || value == null || value == CurrentlyMappedNumber())
             return;
         _ = _mappingApplyGate.RunAsync(ApplyDisplayAsync);
@@ -403,6 +404,26 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // Average pen tilt across the taps (#481) — surfaced so the natural drawing angle is visible.
     [ObservableProperty] private bool _hasCalibrationTilt;
     [ObservableProperty] private string _calibrationTiltText = "";
+
+    /// <summary>How much the calibration drawing magnifies each offset so it can be seen at all.</summary>
+    public const double CalibrationOffsetExaggeration = 8;
+
+    /// <summary>Draw the offsets at their real size instead of magnified, to see how small they really are.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
+    [NotifyPropertyChangedFor(nameof(CalibrationOffsetCaption))]
+    private bool _showCalibrationActualSize;
+
+    /// <summary>Draw each tap's pen tilt as an arrow on the calibration drawing.</summary>
+    [ObservableProperty] private bool _showCalibrationTilt;
+
+    public double CalibrationOffsetScale => ShowCalibrationActualSize ? 1 : CalibrationOffsetExaggeration;
+
+    /// <summary>Says whether the offsets are magnified. Unsaid, a magnified offset reads as a far worse tablet
+    /// than you actually have.</summary>
+    public string CalibrationOffsetCaption => ShowCalibrationActualSize
+        ? "Offsets drawn at their real size, to scale with the screen."
+        : $"Offsets drawn {CalibrationOffsetExaggeration:0} times larger than they are, so you can see them. Tick Actual size to see how small they really are.";
     public ObservableCollection<CalibrationReportRow> CalibrationReportRows { get; } = new();
 
     private void RefreshCalibrationStatus()
@@ -415,28 +436,19 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             CalibrationStale = CalibrationProfile.IsStale(cal, CurrentMappingFingerprint());
             CalibrationEnabled = cal is { Enabled: true };
 
-            static string ModeLabel(CalibrationProfile.CalibrationData c) => c.Model switch
-            {
-                CalibrationProfile.CalibrationModel.Homography => "4 point (perspective)", // older stores
-                CalibrationProfile.CalibrationModel.Grid => $"{(c.Grid?.Cols ?? 0) * (c.Grid?.Rows ?? 0)} point",
-                _ => "4 point", // least-squares affine — the current 4-point model (#483)
-            };
+            static string ModeLabel(CalibrationProfile.CalibrationData c) =>
+                c.Model == CalibrationProfile.CalibrationModel.Homography
+                    ? "4 point (perspective)" // older stores
+                    : $"{CalibrationProfile.PointCount(c)} point";
             CalibrationStatusText = cal == null ? "Not calibrated"
                 : CalibrationEnabled ? $"Calibrated — {ModeLabel(cal)}"
                 : $"Calibration off — {ModeLabel(cal)}";
 
             // "In use" badges reflect the active correction, so nothing is "in use" while it's off.
-            CurrentCalibrationPoints = !CalibrationEnabled || cal == null ? 0 : PointsOf(cal);
+            CurrentCalibrationPoints = !CalibrationEnabled || cal == null ? 0 : CalibrationProfile.PointCount(cal);
             // The state line and the named action describe what is STORED, which survives turning the
             // correction off — that is the whole point of being able to turn it off.
-            StoredCalibrationPoints = cal == null ? 0 : PointsOf(cal);
-
-            static int PointsOf(CalibrationProfile.CalibrationData c) => c.Model switch
-            {
-                CalibrationProfile.CalibrationModel.Homography => 4,
-                CalibrationProfile.CalibrationModel.Grid => (c.Grid?.Cols ?? 0) * (c.Grid?.Rows ?? 0),
-                _ => 4,
-            };
+            StoredCalibrationPoints = cal == null ? 0 : CalibrationProfile.PointCount(cal);
             // The report describes the stored capture — show it whether the correction is on or off.
             UpdateCalibrationReport(cal?.Report);
         }
@@ -1065,6 +1077,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _suppressMappingApply = true;
         SelectedDisplayNumber = DefaultSelectedDisplay();
         _suppressMappingApply = false;
+        // The display toggle may have moved the mapping to All displays, which leaves no display selected.
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
         RefreshDetectionStatus();
     }
 
@@ -1450,10 +1464,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         for (int i = 0; i < bindings.PenButtons.Count; i++)
             buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], outputIsWindowsInk, canEdit,
                 ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, outputIsPenPointer));
-        NoteSharedBarrel(buttons, outputIsWindowsInk || outputIsPenPointer,
-            outputIsPenPointer ? "Windows Pen Pointer" : "Windows Ink");
         PenButtonRows = buttons;
-        PenSharedButtons = buttons.Where(b => b.IsSharedBarrel).Select(b => b.Number).ToList();
 
         // Expose each switch by slot so the visual pen diagram can bind tip/eraser/buttons (#pen-switch-diagram).
         PenTipRow = tip;
@@ -1461,32 +1472,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         PenButton1Row = buttons.ElementAtOrDefault(0);
         PenButton2Row = buttons.ElementAtOrDefault(1);
         PenButton3Row = buttons.ElementAtOrDefault(2);
-    }
-
-    /// <summary>Under a pen mode every barrel button is the same Barrel bit, so two buttons both set to the
-    /// Default action do the same thing. Say so on those cards (informational; nothing is changed). True of
-    /// Windows Pen Pointer too: its handler maps all three barrel actions to the one barrel flag.</summary>
-    /// <param name="outputIsWindowsInk">The tablet is on a pen mode, Windows Ink or Windows Pen Pointer.</param>
-    /// <param name="modeName">The pen mode's name, for the hint.</param>
-    internal static void NoteSharedBarrel(IReadOnlyList<PenButtonRowViewModel> buttons, bool outputIsWindowsInk,
-        string modeName = "Windows Ink")
-    {
-        var barrel = outputIsWindowsInk ? buttons.Where(b => b.IsDefaultAction).ToList() : [];
-        foreach (var b in buttons)
-        {
-            b.SharedBarrelHint = null;
-            b.SameAsLabel = null;
-        }
-        if (barrel.Count < 2) return;
-
-        foreach (var b in barrel)
-        {
-            var others = barrel.Where(o => o != b).Select(o => o.SectionLabel["BUTTON ".Length..]).ToList();
-            var names = others.Count == 1 ? $"button {others[0]}" : $"buttons {string.Join(", ", others)}";
-            b.SameAsLabel = "same as " + string.Join(" and ", others);
-            b.SharedBarrelHint = $"Does the same thing as {names} in {modeName} mode. " +
-                                 "Give one a keyboard shortcut if you want a different action.";
-        }
     }
 
     /// <summary>The binding editor for ExpressKeys and wheel rows, told what this tablet's output mode allows.
@@ -1929,21 +1914,48 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The cycle with the displays connected now, e.g. "Display 1 → Display 2 → Display 1".</summary>
+    /// <summary>The cycle with the displays connected now, e.g. "Display 1 → Display 2 → Display 1".
+    /// It is no longer shown as text: the filmstrip draws it, and carries this as its accessible name.</summary>
     public string DisplayToggleCycleText =>
         Displays.Count < 2
-            ? "Only one display is connected, so there is nothing to toggle between."
+            ? "Only one display is connected, so the display toggle has nowhere else to go. Connect another display to use it."
             : DisplayToggleStops.CycleText(DisplayToggleStops.Stops(Displays, DisplayToggleIncludesAllDisplays));
+
+    /// <summary>Two or more displays, so the toggle has somewhere to go. With one, the page says why not.</summary>
+    public bool DisplayToggleHasStops => Displays.Count >= 2;
+
+    /// <summary>The stop the tablet is on now, for the filmstrip to mark: a display's number,
+    /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays, or null when the mapping is on
+    /// none of the stops (a custom area, or All displays while the toggle doesn't stop there).</summary>
+    /// <remarks>A single display comes from <see cref="SelectedDisplayNumber"/>, not the profile: picking one
+    /// on the Mapping tab sets that first and writes the profile after an await, and the strip should move
+    /// with the pick.</remarks>
+    public int? DisplayToggleCurrentStop
+    {
+        get
+        {
+            if (SelectedDisplayNumber is { } n && Displays.Any(d => d.Number == n)) return n;
+            if (DisplayToggleIncludesAllDisplays && Displays.Count >= 2
+                && DisplayMappingApplier.CurrentlyMapped(_profile, [DisplayToggleStops.AllDisplays(Displays)]) != null)
+                return DisplayToggleStops.AllDisplaysNumber;
+            return null;
+        }
+    }
 
     private void OnDisplayToggleChanged()
     {
         OnPropertyChanged(nameof(DisplayToggleIncludesAllDisplays));
         OnPropertyChanged(nameof(DisplayToggleEachDisplay));
         OnPropertyChanged(nameof(DisplayToggleCycleText));
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
     }
 
-    partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value) =>
+    partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
+    {
         OnPropertyChanged(nameof(DisplayToggleCycleText));
+        OnPropertyChanged(nameof(DisplayToggleHasStops));
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
+    }
 
     /// <summary>A tab the page should open on, set by a health-issue "Fix" deep-link (e.g. Display Mapping
     /// for an off-screen mapping) so the fix lands on the tab that carries it rather than the default
@@ -1982,10 +1994,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>The pen's barrel buttons in order, button 1 first (nearest the tip). The buttons tab lays out one
     /// card per entry, so it works for a pen with one, two or three buttons alike.</summary>
     [ObservableProperty] private IReadOnlyList<PenButtonRowViewModel> _penButtonRows = [];
-
-    /// <summary>The numbers of the buttons that share one action (the Barrel Switch under Windows Ink), for the pen
-    /// picture to draw them in a matching colour (#1045). Empty when no two buttons do the same thing.</summary>
-    [ObservableProperty] private IReadOnlyList<int> _penSharedButtons = [];
 
     /// <summary>True when the pen has at least one barrel button — gates the PEN BUTTONS tab (#494), so
     /// pens with none don't show an empty tab.</summary>

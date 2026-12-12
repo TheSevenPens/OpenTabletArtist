@@ -107,13 +107,16 @@
         </StackPanel>
 
         <!-- The row above the canvas: recording and the report-marks overlay on the left, the canvas's own
-             actions (Copy, Clear) as icons on the right, flush with its right edge. These act on the drawing,
+             actions (Copy, Export as PNG, Clear) as icons on the right, flush with its right edge. These act on the drawing,
              so they sit by it rather than among the brush controls. -->
         <DockPanel DockPanel.Dock="Top" Margin="0,8,0,4" x:Name="CanvasActions">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                 <c:IconButton Icon="{StaticResource IconCopy}" Click="OnCopy"
                               ToolTip.Tip="Copy the drawing to the clipboard as an image"
                               AutomationProperties.Name="Copy drawing" />
+                <c:IconButton Icon="{StaticResource IconDownload}" Click="OnExportPng"
+                              ToolTip.Tip="Save the drawing as a PNG file"
+                              AutomationProperties.Name="Export drawing as PNG" />
                 <c:IconButton Icon="{StaticResource IconTrashCanOutline}" Command="{Binding ClearCommand}"
                               ToolTip.Tip="Clear the canvas"
                               AutomationProperties.Name="Clear canvas" />
@@ -170,6 +173,10 @@
             <StackPanel ToolTip.Tip="Pen pressure, 0 to 1.">
                 <TextBlock Text="Pressure" />
                 <TextBlock Text="{Binding PressureText}" Classes="ReadoutValue" Width="32" />
+            </StackPanel>
+            <StackPanel ToolTip.Tip="Pen pressure as the tablet reports it: a whole number from 0 up to the tablet's maximum.">
+                <TextBlock Text="Raw pressure" />
+                <TextBlock Text="{Binding RawPressureText}" Classes="ReadoutValue" Width="36" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Barrel rotation, for pens that report it.">
                 <TextBlock Text="Twist" />

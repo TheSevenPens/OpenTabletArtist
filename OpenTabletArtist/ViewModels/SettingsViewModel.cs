@@ -34,7 +34,7 @@ public partial class SettingsTabItem : ObservableObject
 /// <b>flat</b> tab rail hosting OpenTabletArtist's preference subpages. Split out of the ADVANCED page so
 /// those OTA-owned settings live under their own node. Mirrors <see cref="AdvancedViewModel"/> (data-driven
 /// rail + shared subpage VMs, deep-linkable via <see cref="SelectedTab"/>), but flat — there are no owner
-/// sections here. Presets and Developer live here (#571/#572). See docs/design/ux-terminology.md.
+/// sections here. Presets lives here (#571); Developer did too (#572) until it moved to ADVANCED. See docs/design/ux-terminology.md.
 /// </summary>
 public partial class SettingsViewModel : ObservableObject
 {
@@ -44,7 +44,7 @@ public partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(StartupViewModel startup, HotkeysViewModel hotkeys, ThemeViewModel theme,
         ShortcutViewModel shortcut, DesktopEntryViewModel desktopEntry,
-        PresetsViewModel presets, DeveloperViewModel developer)
+        PresetsViewModel presets)
     {
         _hotkeys = hotkeys;
         // The "System" pivot holds each OS's own integration capabilities, kept deliberately separate so
@@ -65,7 +65,6 @@ public partial class SettingsViewModel : ObservableObject
             new("HOTKEYS", SettingsTab.Hotkeys, hotkeys),
             new("THEME", SettingsTab.Theme, theme),
             new("SYSTEM", SettingsTab.System, system),
-            new("DEV", SettingsTab.Developer, developer),
         }.Where(t => TabAppliesToOs(t.Tab, OperatingSystem.IsWindows(), OperatingSystem.IsLinux())).ToArray();
         Tabs = tabs;
         _allTabs = tabs;

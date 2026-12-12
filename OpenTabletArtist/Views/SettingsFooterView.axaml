@@ -4,18 +4,22 @@
              xmlns:c="using:OpenTabletArtist.Controls">
 
     <UserControl.Styles>
-        <!-- Save says so when there is something to save: an alert icon after the text, and the tooltip and
-             accessible name say it in words, so the signal is not only a picture. The class is toggled from
-             HasUnsavedChanges on the button below. The tooltip lives here, not on the button, because a
-             value set directly on the button would beat these style setters. -->
-        <Style Selector="Button.save">
+        <!-- Save says so when there is something to save: it fills with the accent and its icon turns white,
+             and the tooltip and accessible name say it in words, so the signal is not only a picture. With
+             nothing to save it is as quiet as its neighbours. The fill is solid because the icon buttons'
+             hover is already a light accent tint, which an unsaved Save must not look like. The class is
+             toggled from HasUnsavedChanges on the button below. The tooltip and name live here, not on the
+             button, because a value set directly on the button would beat these style setters. -->
+        <Style Selector="c|IconButton.save">
             <Setter Property="ToolTip.Tip"
-                    Value="Save settings so they survive an OTD daemon restart (Ctrl+S)." />
+                    Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S)." />
+            <Setter Property="AutomationProperties.Name" Value="Save" />
         </Style>
-        <Style Selector="Button.save.unsaved">
-            <Setter Property="c:ButtonIcon.Data" Value="{StaticResource IconAlertCircle}" />
+        <Style Selector="c|IconButton.save.unsaved">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
             <Setter Property="ToolTip.Tip"
-                    Value="You have unsaved changes. Save settings so they survive an OTD daemon restart (Ctrl+S)." />
+                    Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S)." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
         </Style>
     </UserControl.Styles>
@@ -33,7 +37,38 @@
             BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                <TextBlock Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap" />
+                <!-- First the daemon, always: a dot and the state in a word, the same as Home's daemon card
+                     used to show. The card is gone, so this is where the connection is seen from any page,
+                     and it leads to the Daemon page as the card's Details link did. Then the settings state
+                     (Applying, Unsaved changes, Save failed...), which is often empty. -->
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="DaemonStatus" Theme="{StaticResource LinkButton}" VerticalAlignment="Center"
+                            Command="{Binding DaemonStatus.OpenDaemonPageCommand}"
+                            AutomationProperties.Name="{Binding DaemonStatus.SummaryHeadline, StringFormat='OTD daemon: {0}'}">
+                        <ToolTip.Tip>
+                            <StackPanel MaxWidth="360" Spacing="2">
+                                <TextBlock Text="{Binding DaemonStatus.SummaryHeadline, StringFormat='OTD daemon: {0}'}"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding DaemonStatus.SummaryDetail}" TextWrapping="Wrap"
+                                           IsVisible="{Binding DaemonStatus.HasSummaryDetail}" />
+                                <TextBlock Text="Click to open the Daemon page." TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="daemon" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Panel Width="8" Height="8" VerticalAlignment="Center">
+                                <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding DaemonStatus.SummaryIsOk}" />
+                                <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBad}" />
+                                <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBusy}" />
+                            </Panel>
+                            <TextBlock x:Name="DaemonState" Text="{Binding DaemonStatus.SummaryHeadline}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="SaveStatus" Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap"
+                               VerticalAlignment="Center" />
+                </StackPanel>
                 <!-- The two notices describe something that already happened and ask for nothing, which
                      is the opposite of what text beside Save usually means. They leave when the artist
                      says so, or when they become history (an edit, a save, a reload, a reconnect). -->
@@ -55,32 +90,41 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Two buttons, ranked rather than equal. Save is wanted almost every time and reads
-                 first (affirmative first/left, #502); Revert is occasional and recedes.
+            <!-- Two icon buttons, so they sit quietly at the edge of every page rather than as words
+                 competing for attention; each says what it does in its tooltip and accessible name. Save
+                 reads first (affirmative first/left, #502) and is the only one that ever asks to be
+                 noticed, when there is something to save. Revert is occasional.
 
-                 Reload is not here. It is the way out of a pause and nothing else, so it belongs with
-                 the explanation of the pause, in SettingsPausedView, where there is room to say what
-                 reloading costs. A footer with one unexplained button is the state this replaces.
+                 Every edit reaches the OTD daemon as it is made, so the two move settings in opposite
+                 directions between its live settings and its saved file: Save writes live to the file,
+                 Revert writes the file back to live. The tooltips say it that way.
 
-                 And these two go away entirely while paused: neither can run then — Save is refused
-                 by the coordinator, Revert needs an editable session — so leaving them greyed would
-                 be two dead controls competing with the one live one above.
+                 Reload is not here. It reads the daemon's live settings into the app and changes nothing
+                 in the daemon, which matters only when something else changed them, and then the app
+                 follows on its own or pauses. So it lives with the explanation of the pause, in
+                 SettingsPausedView, where there is room to say what reloading costs. It was briefly here
+                 as a third icon, and read as a second Revert.
+
+                 Both go away entirely while paused: Save is refused by the coordinator and Revert needs an
+                 editable session, so leaving them greyed would be dead controls competing with the one
+                 live one above.
 
                  A SplitButton was tried and withdrawn. Binding a SplitButton's IsEnabled takes the
                  chevron with it, and so does letting its command report it cannot execute; disabling
                  only the primary template part leaves the keyboard and automation paths still firing
                  Save, which Codex reproduced and I confirmed. Independent buttons have none of that. -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
                         IsVisible="{Binding !SettingsSession.SettingsPaused}"
                         IsEnabled="{Binding !SettingsSession.SettingsBusy}">
-                <Button Content="Save" Command="{Binding SaveSettingsCommand}"
-                        Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
-                        Theme="{StaticResource AccentButton}" Padding="22,5"
-                        IsEnabled="{Binding SettingsSession.CanEditSettings}" />
-                <Button Content="Revert to saved" Command="{Binding RevertSettingsCommand}"
-                        Theme="{StaticResource GhostButton}" Padding="16,5"
-                        IsEnabled="{Binding SettingsSession.CanEditSettings}"
-                        ToolTip.Tip="Replace live settings with the OTD daemon’s saved file, discarding unsaved changes." />
+                <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}" IconSize="18"
+                              Command="{Binding SaveSettingsCommand}"
+                              Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
+                              IsEnabled="{Binding SettingsSession.CanEditSettings}" />
+                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}" IconSize="18"
+                              Command="{Binding RevertSettingsCommand}"
+                              IsEnabled="{Binding SettingsSession.CanEditSettings}"
+                              ToolTip.Tip="Revert to saved: put the OTD daemon back to the settings in its settings file, undoing every change since you last saved."
+                              AutomationProperties.Name="Revert to saved" />
             </StackPanel>
         </Grid>
     </Border>

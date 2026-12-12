@@ -21,13 +21,15 @@
             BorderThickness="1" CornerRadius="6"
             Padding="20,16" Margin="0,0,0,16">
         <StackPanel Spacing="10">
-            <TextBlock Text="Editing paused" FontSize="{DynamicResource TypeTitleSize}" FontWeight="SemiBold"
+            <!-- The title says what happened, not what the app did about it: "Editing paused" named the
+                 reaction and left the artist to guess at the cause. The session words it per cause. -->
+            <TextBlock Text="{Binding SettingsSession.SettingsPauseTitle}" FontSize="{DynamicResource TypeTitleSize}"
+                       FontWeight="SemiBold" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextPrimaryBrush}" />
 
-            <!-- The state-specific sentence, the same one the footer carries. Which pause this is
-                 matters: settings changed underneath, a read that failed, a write that could not be
-                 confirmed. -->
-            <TextBlock Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap"
+            <!-- Then what to do. Every pause has the one way out, the button below. The footer's short status
+                 line ("Reload settings to continue") still says it at the bottom of the window. -->
+            <TextBlock Text="To keep changing settings in OTA, reload them from the OTD daemon." TextWrapping="Wrap"
                        Foreground="{DynamicResource TextPrimaryBrush}" />
 
             <!-- What caused it. Not "somebody else edited them": the driver does this to itself, and

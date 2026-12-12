@@ -529,7 +529,9 @@ public class ExplicitSettingsTests
     /// </para>
     /// <para>
     /// What was cut is not gone: <c>SettingsPausedView</c> is on screen for both paused states and says
-    /// what caused the pause and what leaving it costs, with room to do it.
+    /// what caused the pause and what leaving it costs, with room to do it. While it is, this line says
+    /// nothing at all (<see cref="WhilePaused_TheFooterLineIsSilent"/>); the reload wording here is for a
+    /// state that outlives its pause.
     /// </para>
     /// </remarks>
     [AvaloniaTheory]
@@ -540,7 +542,7 @@ public class ExplicitSettingsTests
     [InlineData(SettingsSaveState.Saving, "Saving…")]
     [InlineData(SettingsSaveState.Failed, "Save failed")]
     [InlineData(SettingsSaveState.ApplyFailed, "Change not applied")]
-    [InlineData(SettingsSaveState.Disconnected, "Disconnected")]
+    [InlineData(SettingsSaveState.Disconnected, "")]   // the daemon's own place in the status bar says it
     [InlineData(SettingsSaveState.ChangedElsewhere, "Reload settings to continue")]
     [InlineData(SettingsSaveState.CouldNotCheck, "Reload settings")]
     public async Task TheFooterSaysEachStateInAGlance(SettingsSaveState state, string expected)
@@ -572,6 +574,50 @@ public class ExplicitSettingsTests
         Assert.StartsWith(expectedStart, app.SettingsPauseCauseText);
     }
 
+    /// <summary>
+    /// While paused, the footer line says nothing: the pause panel already fills the page with what happened
+    /// and the button to press, and "Reload settings to continue" under it was the same thing again.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(SettingsSaveState.ChangedElsewhere)]
+    [InlineData(SettingsSaveState.CouldNotCheck)]
+    [InlineData(SettingsSaveState.ApplyFailed)]
+    public async Task WhilePaused_TheFooterLineIsSilent(SettingsSaveState state)
+    {
+        var (app, _, _) = await Open();
+        using var lifetime = app;
+        DeveloperSettings.Instance.ForcePaused = true;
+        try
+        {
+            app.SaveState = state;
+
+            Assert.True(app.SettingsPaused);
+            Assert.Equal("", app.SaveStatusText);
+        }
+        finally
+        {
+            DeveloperSettings.Instance.ForcePaused = false;
+        }
+    }
+
+    /// <summary>
+    /// The panel's title says what happened in the daemon. "Editing paused" named the app's reaction and left
+    /// the cause to the paragraph under it.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(SettingsSaveState.ApplyFailed, "The OTD daemon did not take your change")]
+    [InlineData(SettingsSaveState.ChangedElsewhere, "The OTD daemon has new settings")]
+    [InlineData(SettingsSaveState.CouldNotCheck, "The OTD daemon has new settings")]
+    public async Task ThePausePanelsTitleSaysWhatHappened(SettingsSaveState state, string expected)
+    {
+        var (app, _, _) = await Open();
+        using var lifetime = app;
+
+        app.SaveState = state;
+
+        Assert.Equal(expected, app.SettingsPauseTitle);
+    }
+
     [AvaloniaFact]
     public async Task TheCauseTextFollowsTheState()
     {
@@ -583,5 +629,6 @@ public class ExplicitSettingsTests
         app.SaveState = SettingsSaveState.ApplyFailed;
 
         Assert.Contains(nameof(app.SettingsPauseCauseText), changed);
+        Assert.Contains(nameof(app.SettingsPauseTitle), changed);
     }
 }

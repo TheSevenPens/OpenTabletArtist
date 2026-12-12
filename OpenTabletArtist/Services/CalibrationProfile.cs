@@ -125,6 +125,17 @@ public static class CalibrationProfile
         if (filters != null && store != null) filters.Remove(store);
     }
 
+    /// <summary>How many points a stored calibration was captured from: 4, 9 or 25.</summary>
+    /// <remarks>Not read from the model. Every capture has been solved as an affine since #486, whatever its
+    /// density, so an affine says nothing about how many taps made it; the recorded points do. A grid knows its
+    /// own size. A calibration with no report (stored before #460) can only be a 4-point one.</remarks>
+    public static int PointCount(CalibrationData c) => c.Model switch
+    {
+        CalibrationModel.Grid => (c.Grid?.Cols ?? 0) * (c.Grid?.Rows ?? 0),
+        _ when c.Report is { Points.Count: > 0 } report => report.Points.Count,
+        _ => 4,
+    };
+
     /// <summary>True when an enabled calibration's stored fingerprint differs from the current
     /// mapping's fingerprint — captured against a different mapping, so it may be inaccurate (#147).
     /// False when there's no calibration, it's disabled, has no stored fingerprint, or the current

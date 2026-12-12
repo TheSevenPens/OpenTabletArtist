@@ -14,8 +14,10 @@
 
          A switch set somewhere else (OTD's own UI) has neither lit: the card says what it does now, and that it
          may not work. Nothing is rewritten unless the user picks. The segments are one-way: the saved binding
-         decides which is lit, and a click is only a command. No GroupName, for the reason on PenButtonCard. -->
-    <c:Section Width="240" HorizontalAlignment="Left">
+         decides which is lit, and a click is only a command. No GroupName, for the reason on PenButtonCard.
+
+         It fills its column, as a barrel button's card does, since the basics tab lays the two out the same way. -->
+    <c:Section HorizontalAlignment="Stretch">
         <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <RadioButton Classes="segment" Content="Default action"

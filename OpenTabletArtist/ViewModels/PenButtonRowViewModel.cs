@@ -74,14 +74,6 @@ public partial class PenButtonRowViewModel : ObservableObject
     [ObservableProperty] private PenButtonAction _action;
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private string? _warning;
-    [ObservableProperty] private string? _sharedBarrelHint;
-
-    /// <summary>Which other buttons do the same thing, in two or three words: "same as 2", "same as 1 and 3".
-    /// Null when this button shares its action with none (#1045). The card shows it as a tag, and the number on
-    /// the card and on the pen takes one colour for every button in the group.</summary>
-    [ObservableProperty] private string? _sameAsLabel;
-
-    public bool IsSharedBarrel => SameAsLabel != null;
 
     // Whether the one-click fix applies to what is saved; CanSwitchToBarrel adds whether the host can write.
     private bool _switchPossible;
@@ -102,7 +94,6 @@ public partial class PenButtonRowViewModel : ObservableObject
     public bool ShowTitle => Action == PenButtonAction.Other || (Action == PenButtonAction.Default && !_outputIsWindowsInk);
 
     public bool HasWarning => Warning != null;
-    public bool HasSharedBarrelHint => SharedBarrelHint != null;
 
     /// <summary>Adaptive Binding knows Buttons 1 to 3 only, so a fourth button has no Default action.</summary>
     public bool CanUseDefaultAction => PenButtonBinding.CanUseDefaultAction(_index);
@@ -147,8 +138,6 @@ public partial class PenButtonRowViewModel : ObservableObject
     }
 
     partial void OnWarningChanged(string? value) => OnPropertyChanged(nameof(HasWarning));
-    partial void OnSharedBarrelHintChanged(string? value) => OnPropertyChanged(nameof(HasSharedBarrelHint));
-    partial void OnSameAsLabelChanged(string? value) => OnPropertyChanged(nameof(IsSharedBarrel));
 
     partial void OnCanEditChanged(bool value)
     {

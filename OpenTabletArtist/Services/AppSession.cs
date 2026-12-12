@@ -344,6 +344,13 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     /// stopped. The other pauses are a driver that changed its own settings, which attaching a tablet it
     /// has not seen does, or another settings app (#919).
     /// </summary>
+    /// <summary>The pause panel's title: what happened, in the daemon's terms, not "Editing paused", which named
+    /// the app's reaction and not its cause. Usually the daemon now holds settings OTA did not give it; when the
+    /// artist's own change came back different, it says that instead.</summary>
+    public string SettingsPauseTitle => SaveState == SettingsSaveState.ApplyFailed
+        ? "The OTD daemon did not take your change"
+        : "The OTD daemon has new settings";
+
     public string SettingsPauseCauseText => SaveState == SettingsSaveState.ApplyFailed
         ? "The change you just made did not take. The OTD daemon answered with different settings than OTA sent it, so OTA stopped rather than guess which of them are live."
         : "Something changed the OTD daemon's settings while you were working. Attaching a new tablet can cause this, as can another settings app.";
@@ -354,7 +361,12 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     public bool CanEditSettings => !SettingsBusy && _session.CanEditSettings && !SettingsPaused;
     public bool SaveFailed => SaveState is SettingsSaveState.Failed or SettingsSaveState.ApplyFailed
         or SettingsSaveState.Disconnected or SettingsSaveState.ChangedElsewhere or SettingsSaveState.CouldNotCheck;
-    public string SaveStatusText => !string.IsNullOrEmpty(_session.SettingsProblem) ? _session.SettingsProblem : SaveState switch
+    public string SaveStatusText => !string.IsNullOrEmpty(_session.SettingsProblem) ? _session.SettingsProblem
+        // Silent while paused: SettingsPausedView fills the page with what happened, what reloading costs
+        // and the button that does it, so "Reload settings to continue" at the bottom repeated it in smaller
+        // print. Save and Revert hide then too, so the footer is empty until the reload.
+        : SettingsPaused ? ""
+        : SaveState switch
     {
         SettingsSaveState.Applying => "Applying…",
         SettingsSaveState.Unsaved => "Unsaved changes",
@@ -367,10 +379,10 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         SettingsSaveState.Saved => "",
         SettingsSaveState.Failed => "Save failed",
         SettingsSaveState.ApplyFailed => "Change not applied",
-        SettingsSaveState.Disconnected => "Disconnected",
-        // Short lines, because this one shares a row with the other save states and is read at a glance.
-        // What caused the pause, and what leaving it costs, is SettingsPausedView's to say -- it is on
-        // screen for exactly these states and has room for a sentence.
+        // Nothing: the daemon's own place at the start of the status bar already says "Not connected".
+        SettingsSaveState.Disconnected => "",
+        // The two below are for when one of these states outlives its pause; while paused the line is
+        // silent (above). Short lines, because this one shares a row with the other save states.
         //
         // Not "somebody else edited them": the driver does this to itself. Attaching a tablet it has not
         // seen before makes it generate a profile and write its own settings back (DetectTablets then
@@ -546,6 +558,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         OnPropertyChanged(nameof(CanEditSettings));
         OnPropertyChanged(nameof(SaveFailed));
         OnPropertyChanged(nameof(SaveStatusText));
+        OnPropertyChanged(nameof(SettingsPauseTitle));
         OnPropertyChanged(nameof(SettingsPauseCauseText));
     }
 

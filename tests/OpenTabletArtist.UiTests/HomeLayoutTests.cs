@@ -19,8 +19,9 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// Home as two columns (#1050): your tablets alone on the left, and on the right About, your presets and the
-/// daemon, always in that order. Health is not on Home: it has its own page, with a badge on its tab.
+/// Home as two columns (#1050): your tablets alone on the left, and on the right About and your presets, always
+/// in that order. Health is not on Home: it has its own page, with a badge on its tab. The daemon card that
+/// ended the right column is now at the start of the status bar (<see cref="SettingsFooterTests"/>).
 /// </summary>
 public class HomeLayoutTests
 {
@@ -29,18 +30,18 @@ public class HomeLayoutTests
     [AvaloniaTheory]
     [InlineData(HealthSeverity.Broken)]
     [InlineData(HealthSeverity.Information)]
-    public void TheRightColumn_IsAboutPresetsDaemon_Whatever_TheHealth(HealthSeverity worst)
+    public void TheRightColumn_IsAboutThenPresets_Whatever_TheHealth(HealthSeverity worst)
     {
         var page = Home(out var health, out _, out _);
         Add(health, new HealthIssue("x", worst, "x", "", Remediation: null));
         Dispatcher.UIThread.RunJobs();
 
         // About has no heading, so its first link stands in for it.
-        var headings = Headings(page.View, "Get help", "presets", "daemon");
+        var headings = Headings(page.View, "Get help", "presets");
 
         Assert.True(headings["Get help"].Y < headings["presets"].Y, "about comes before presets");
-        Assert.True(headings["presets"].Y < headings["daemon"].Y, "presets come before the daemon");
         Assert.DoesNotContain("health", VisibleTexts(page.View));
+        Assert.DoesNotContain("daemon", VisibleTexts(page.View));
         page.Close();
     }
 
@@ -53,9 +54,9 @@ public class HomeLayoutTests
         Dispatcher.UIThread.RunJobs();
 
         // Neither column has a title any more: the tablet's name and About's first link stand in.
-        var headings = Headings(page.View, "Wacom PTK-670", "Get help", "presets", "daemon");
+        var headings = Headings(page.View, "Wacom PTK-670", "Get help", "presets");
 
-        foreach (var right in new[] { "Get help", "presets", "daemon" })
+        foreach (var right in new[] { "Get help", "presets" })
             Assert.True(headings[right].X > headings["Wacom PTK-670"].X + 300, $"{right} is in the right-hand column");
         Assert.DoesNotContain("your tablets", VisibleTexts(page.View));
         Assert.DoesNotContain("about", VisibleTexts(page.View));
@@ -104,39 +105,17 @@ public class HomeLayoutTests
         page.Close();
     }
 
-    // --- The daemon card ----------------------------------------------------------------------------------
-
-    [AvaloniaFact]
-    public void TheDaemonCard_FollowsTheConnection_AndLeadsToTheDaemonPage()
-    {
-        var page = Home(out _, out _, out var opened, out var connection);
-        Assert.Contains("Connected", VisibleTexts(page.View));
-        Assert.DoesNotContain(VisibleTexts(page.View), t => t?.Contains("bundled with") == true);
-
-        connection.IsConnected = false;
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Contains("Not connected", VisibleTexts(page.View));
-        Assert.DoesNotContain("Connected", VisibleTexts(page.View));
-
-        var link = page.View.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == "Open daemon page");
-        PenButtonCardTests.Click(page.Window, link);
-
-        Assert.Equal(1, opened.Daemon);
-        page.Close();
-    }
-
     // --- The way to each page ----------------------------------------------------------------------------
 
-    /// <summary>Presets and the daemon each lead to their page the same way: a link at the right end of the
-    /// section's heading, on that heading's own row, both flush with the same edge. They used to be a text link
-    /// in one card and nothing at all for presets.</summary>
+    /// <summary>Presets leads to its page from a link at the right end of its heading, on the heading's own row.
+    /// The daemon section had the same link until it moved to the status bar, which leads to the Daemon page
+    /// itself.</summary>
     [AvaloniaFact]
     public void EachSectionLeadsToItsPageFromTheSameSpotInItsHeading()
     {
         var page = Home(out _, out _, out var opened);
         var view = page.View;
-        var sections = new[] { ("presets", "Open presets page"), ("daemon", "Open daemon page") };
+        var sections = new[] { ("presets", "Open presets page") };
 
         var rights = new List<double>();
         foreach (var (heading, linkName) in sections)
@@ -158,13 +137,13 @@ public class HomeLayoutTests
             PenButtonCardTests.Click(page.Window, view.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == linkName));
 
-        Assert.Equal((1, 1), (opened.Presets, opened.Daemon));
+        Assert.Equal(1, opened.Presets);
         page.Close();
     }
 
     // --- Harness ------------------------------------------------------------------------------------------
 
-    internal sealed class Opened { public int Daemon; public int Presets; }
+    internal sealed class Opened { public int Presets; }
 
     internal sealed record Shown(Window Window, DashboardView View, DashboardViewModel Model)
     {
@@ -196,12 +175,11 @@ public class HomeLayoutTests
         health.Issues.Clear();
         var counter = new Opened();
         opened = counter;
-        var daemon = new DaemonStatusViewModel(connection, () => counter.Daemon++);
         tablets = new TabletsOverviewViewModel();
         var presets = new PresetsViewModel(new PresetStore(OtdInterop.Tests.NullOtdLog.Instance), new FakeSettingsCoordinator(),
             new FakeDeviceData(), new FakeDialogService(), new NoHotkeys(),
             new ProfileSwitchService(new FakeSettingsCoordinator(), new PresetStore(OtdInterop.Tests.NullOtdLog.Instance), () => ""));
-        var model = new DashboardViewModel(new FakeDialogService(), tablets, presets, daemon, () => counter.Presets++);
+        var model = new DashboardViewModel(new FakeDialogService(), tablets, presets, () => counter.Presets++);
         var view = new DashboardView { DataContext = model };
         var window = new Window { Content = view, Width = width, Height = 900 };
         window.Show();

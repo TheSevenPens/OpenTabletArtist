@@ -43,11 +43,9 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
     {
         var plugin = s?.WinInkInstalled;
         var vmulti = s?.VMultiInstalled;
-        var lines = new[]
-        {
-            new PenOutputStatusLine("Windows Ink plugin", Installed(plugin), plugin),
-            new PenOutputStatusLine("VMulti driver", Installed(vmulti), vmulti),
-        };
+        var lines = new List<PenOutputStatusLine>();
+        if (plugin != true) lines.Add(new("Windows Ink plugin", Installed(plugin), plugin));
+        lines.Add(new("VMulti driver", Installed(vmulti), vmulti));
 
         bool? ready = plugin == false || vmulti == false ? false : plugin == true && vmulti == true ? true : null;
         var summary = ready switch
@@ -82,7 +80,7 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
             }, supported),
         };
         // The plugin doesn't matter on a Windows that can't run it, so it isn't listed there.
-        if (supported != false) lines.Add(new("Windows Pen Pointer plugin", Installed(plugin), plugin));
+        if (supported != false && plugin != true) lines.Add(new("Windows Pen Pointer plugin", Installed(plugin), plugin));
         if (failed) lines.Add(new("Virtual pen", "Couldn't start", false));
 
         bool? ready = supported == false || plugin == false || failed ? false
@@ -98,6 +96,8 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
             TabletsOn(s, t => t.OutputModeIsPenPointer));
     }
 
+    // A plugin's line only says it is missing, or not known yet. Installed, it is already in the installed-plugins
+    // list beside this column, so saying it again here only repeated that list.
     private static string Installed(bool? installed) => installed switch
     {
         true => "Installed",

@@ -10,9 +10,9 @@ using OpenTabletArtist.Views;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The pen basics page's third column: movement, with position smoothing directly under its choice, then
-/// pressing. Position smoothing steadies where the pen lands on screen, so it belongs with movement; it
-/// used to sit last in the column, under pressing, which put it with the wrong setting.
+/// The pen basics page's movement column, with position smoothing directly under its choice, and pressing in
+/// its own column beside it. Position smoothing steadies where the pen lands on screen, so it belongs with
+/// movement; it once sat last in a shared column, under pressing, which put it with the wrong setting.
 /// </summary>
 public class PenBasicsLayoutTests
 {
@@ -49,26 +49,12 @@ public class PenBasicsLayoutTests
     }
 
     [AvaloniaFact]
-    public void PositionSmoothing_SharesTheMovementColumn()
+    public void PositionSmoothing_SharesTheMovementColumn_AndPressingHasItsOwn()
     {
         var (window, view) = Page();
         var column = Heading(view, "movement").GetVisualAncestors().OfType<StackPanel>().First();
         Assert.Contains(PositionSmoothing(view), column.GetVisualDescendants());
-        Assert.Contains(Heading(view, "pressing"), column.GetVisualDescendants());
-        window.Close();
-    }
-
-    // The slider's tick marks sit just above the pressing heading, so the heading needs its own gap.
-    [AvaloniaFact]
-    public void ThereIsRoomBetweenThePositionSliderAndThePressingHeading()
-    {
-        var (window, view) = Page();
-        var slider = PositionSmoothing(view);
-        var heading = Heading(view, "pressing");
-        var sliderBottom = slider.TranslatePoint(new Point(0, slider.Bounds.Height), view)!.Value.Y;
-        var headingTop = heading.TranslatePoint(new Point(0, 0), view)!.Value.Y;
-
-        Assert.True(headingTop - sliderBottom >= 16, $"only {headingTop - sliderBottom}px between them");
+        Assert.DoesNotContain(Heading(view, "pressing"), column.GetVisualDescendants());
         window.Close();
     }
 }

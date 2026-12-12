@@ -20,16 +20,14 @@ public sealed class PenButtonsDiagram : Control
         AvaloniaProperty.Register<PenButtonsDiagram, bool>(nameof(ShowConnectors));
     public static readonly StyledProperty<double> CardGapProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, double>(nameof(CardGap), PenDiagramGeometry.CardGap);
+    public static readonly StyledProperty<bool> PointAtEndsProperty =
+        AvaloniaProperty.Register<PenButtonsDiagram, bool>(nameof(PointAtEnds));
     public static readonly StyledProperty<IBrush?> FillBrushProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(FillBrush));
     public static readonly StyledProperty<IBrush?> StrokeBrushProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(StrokeBrush));
     public static readonly StyledProperty<IBrush?> AccentBrushProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(AccentBrush));
-    public static readonly StyledProperty<IReadOnlyList<int>?> SharedButtonsProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, IReadOnlyList<int>?>(nameof(SharedButtons));
-    public static readonly StyledProperty<IBrush?> SharedBrushProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(SharedBrush));
 
     /// <summary>How many barrel buttons the pen has (1 to 3).</summary>
     public int ButtonCount { get => GetValue(ButtonCountProperty); set => SetValue(ButtonCountProperty, value); }
@@ -37,18 +35,17 @@ public sealed class PenButtonsDiagram : Control
     public bool ShowConnectors { get => GetValue(ShowConnectorsProperty); set => SetValue(ShowConnectorsProperty, value); }
     /// <summary>The gap between the cards, so each line ends above its card's number.</summary>
     public double CardGap { get => GetValue(CardGapProperty); set => SetValue(CardGapProperty, value); }
+    /// <summary>Draw the lines from the tip and the eraser to two columns (the basics tab), not from the barrel
+    /// buttons. Set <see cref="ButtonCount"/> to 0 with it, so the picture is the pen alone.</summary>
+    public bool PointAtEnds { get => GetValue(PointAtEndsProperty); set => SetValue(PointAtEndsProperty, value); }
     public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
     public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
-    /// <summary>The buttons that do the same thing as one another (#1045), drawn in <see cref="SharedBrush"/> in
-    /// place of the accent. The card for each takes the same colour.</summary>
-    public IReadOnlyList<int>? SharedButtons { get => GetValue(SharedButtonsProperty); set => SetValue(SharedButtonsProperty, value); }
-    public IBrush? SharedBrush { get => GetValue(SharedBrushProperty); set => SetValue(SharedBrushProperty, value); }
 
     static PenButtonsDiagram()
     {
-        AffectsRender<PenButtonsDiagram>(ButtonCountProperty, ShowConnectorsProperty, CardGapProperty,
-            FillBrushProperty, StrokeBrushProperty, AccentBrushProperty, SharedButtonsProperty, SharedBrushProperty);
+        AffectsRender<PenButtonsDiagram>(ButtonCountProperty, ShowConnectorsProperty, CardGapProperty, PointAtEndsProperty,
+            FillBrushProperty, StrokeBrushProperty, AccentBrushProperty);
         AffectsMeasure<PenButtonsDiagram>(ShowConnectorsProperty);
     }
 
@@ -94,7 +91,7 @@ public sealed class PenButtonsDiagram : Control
         for (int n = 1; n <= count; n++)
         {
             double cx = PenDiagramGeometry.ButtonCenterX(n);
-            ctx.DrawRectangle(SharedButtons?.Contains(n) == true ? SharedBrush ?? AccentBrush : AccentBrush, null,
+            ctx.DrawRectangle(AccentBrush, null,
                 new Rect(cx - PenDiagramGeometry.ButtonWidth / 2, PenDiagramGeometry.ButtonTopY,
                     PenDiagramGeometry.ButtonWidth, PenDiagramGeometry.ButtonHeight), 6, 6);
             DrawCentered(ctx, n.ToString(CultureInfo.InvariantCulture), cx, PenDiagramGeometry.ButtonTopY + PenDiagramGeometry.ButtonHeight / 2,
@@ -106,7 +103,10 @@ public sealed class PenButtonsDiagram : Control
     {
         if (StrokeBrush is null) return;
         var line = new Pen(StrokeBrush, 1.5, lineJoin: PenLineJoin.Round);
-        foreach (var connector in PenDiagramGeometry.Connectors(width, Math.Clamp(ButtonCount, 0, 3), CardGap))
+        var connectors = PointAtEnds
+            ? PenDiagramGeometry.EndConnectors(width, CardGap)
+            : PenDiagramGeometry.Connectors(width, Math.Clamp(ButtonCount, 0, 3), CardGap);
+        foreach (var connector in connectors)
         {
             var geometry = new StreamGeometry();
             using (var c = geometry.Open())

@@ -16,8 +16,9 @@ namespace OpenTabletArtist.Tests;
 public class AdvancedRailTests
 {
     // The tabs these tests do not exercise are never touched on these paths, so they are left out.
-    private static AdvancedViewModel Advanced(object? drivers = null) =>
-        new(daemon: null!, configs: null!, diagnostics: null!, log: null!, plugins: null!, filters: null!, drivers);
+    private static AdvancedViewModel Advanced(object? drivers = null, object? developer = null) =>
+        new(daemon: null!, configs: null!, diagnostics: null!, log: null!, plugins: null!, filters: null!, drivers,
+            developer);
 
     [Fact]
     public void DriversIsTheOnlyWindowsOnlyPivot()
@@ -29,6 +30,7 @@ public class AdvancedRailTests
             {
                 AdvancedTab.Daemon, AdvancedTab.CustomTabletConfigs, AdvancedTab.Diagnostics,
                 AdvancedTab.Plugins, AdvancedTab.Console, AdvancedTab.Filters, AdvancedTab.Drivers,
+                AdvancedTab.Developer,
             }.OrderBy(t => t),
             System.Enum.GetValues<AdvancedTab>().OrderBy(t => t));
     }
@@ -45,6 +47,21 @@ public class AdvancedRailTests
 
         advanced.SelectedTab = AdvancedTab.Drivers;
         Assert.Same(drivers, advanced.SelectedContent);
+    }
+
+    /// <summary>DEV is the last tab: warnings, config errors and other test aids. It was a SETTINGS tab until it
+    /// moved here, since nothing on it is a setting an artist changes.</summary>
+    [Fact]
+    public void TheDevTab_IsLast()
+    {
+        var developer = new object();
+        var advanced = Advanced(new object(), developer);
+
+        Assert.Equal("DEV", advanced.Tabs[^1].Label);
+        Assert.Equal(AdvancedTab.Developer, advanced.Tabs[^1].Tab);
+
+        advanced.SelectedTab = AdvancedTab.Developer;
+        Assert.Same(developer, advanced.SelectedContent);
     }
 
     [Fact]

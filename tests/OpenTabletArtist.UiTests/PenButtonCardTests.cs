@@ -307,21 +307,6 @@ public class PenButtonCardTests
         window.Close();
     }
 
-    // ── Hint ───────────────────────────────────────────────────────
-
-    [AvaloniaFact]
-    public void TheSharedBarrelHint_ShowsWhenSet()
-    {
-        var (window, card, row, _) = Show(PenButtonBinding.MakeDefault(1));
-        Assert.DoesNotContain(Texts(card), t => t.Text?.Contains("same thing") == true && t.IsEffectivelyVisible);
-
-        row.SharedBarrelHint = "Does the same thing as button 2 in Windows Ink mode.";
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Contains(Texts(card), t => t.Text?.Contains("same thing") == true && t.IsEffectivelyVisible);
-        window.Close();
-    }
-
     // ── Titles (#1046) ─────────────────────────────────────────────
 
     /// <summary>The title stays where it says something the lit segment does not: a button set somewhere else
@@ -343,31 +328,4 @@ public class PenButtonCardTests
         Assert.True(Shown(card, "Right click"));
         window.Close();
     }
-
-    // ── Buttons that do the same thing (#1045) ─────────────────────
-
-    /// <summary>The number takes the shared colour and a tag says which buttons it matches, so the likeness is
-    /// not something to work out from a sentence. Without it the number is the accent and there is no tag.</summary>
-    [AvaloniaFact]
-    public void AButtonThatSharesItsAction_WearsTheSharedColour_AndSaysWhoItMatches()
-    {
-        var (window, card, row, _) = Show(PenButtonBinding.MakeDefault(1));
-        // Each theme has its own shared colour, so ask the card's theme for it rather than naming one.
-        Assert.True(card.TryFindResource("PenShared", card.ActualThemeVariant, out var found));
-        var shared = (Color)found!;
-
-        Assert.False(Shown(card, "same as 2"));
-        var before = NumberColor(card);
-        Assert.NotEqual(shared, before);
-
-        row.SameAsLabel = "same as 2";
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.True(Shown(card, "same as 2"));
-        Assert.Equal(shared, NumberColor(card));
-        window.Close();
-    }
-
-    private static Color NumberColor(Control card) =>
-        ((ISolidColorBrush)card.GetVisualDescendants().OfType<Ellipse>().Single(e => e.IsEffectivelyVisible).Fill!).Color;
 }

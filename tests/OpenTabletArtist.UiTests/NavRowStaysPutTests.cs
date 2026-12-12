@@ -67,6 +67,20 @@ public class NavRowStaysPutTests
             $"the switcher is {measured} tall but only {reserved} is reserved, so it will push the nav down");
     }
 
+    /// <summary>The switcher is the dropdown alone: its refresh icon is gone. The app follows the daemon's settings
+    /// on its own, and when it cannot it pauses, with a Reload on the pause screen.</summary>
+    [AvaloniaFact]
+    public void TheSwitcher_HasNoButtonOfItsOwn()
+    {
+        var switcher = new TabletSwitcherBar { Tablets = new[] { "Wacom One" } };
+        var w = new Window { Content = switcher, Width = 1200, Height = 700 };
+        w.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Empty(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(switcher).OfType<Button>());
+        w.Close();
+    }
+
     /// <summary>The nav row as MainWindow builds it: bottom-aligned wordmarks, the switcher beside them.</summary>
     private static (double WordmarkY, double NavHeight) MeasureNav(bool withSwitcher)
     {

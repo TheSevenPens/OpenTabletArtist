@@ -235,7 +235,7 @@
                      (and flip HoverFilter.LimiterEnabled) to restore. -->
                 <RadioButton Content="hover" x:Name="HoverTab" IsVisible="False"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                <!-- JSON is a developer-only view, hidden unless enabled on Settings → Developer. (Filters moved to
+                <!-- JSON is a developer-only view, hidden unless enabled on Advanced → Dev. (Filters moved to
                      the Advanced page, #1049.) -->
                 <RadioButton Content="json" x:Name="JsonTab"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
@@ -407,7 +407,6 @@
                             <ctrl:ActiveAreaDiagram x:Name="ActiveAreaDiagramControl"
                                                     Area="{Binding TabletArea}"
                                                     AccentBrush="{DynamicResource AccentBrush}"
-                                                    InkBrush="{DynamicResource TextPrimaryBrush}"
                                                     Editable="True" />
 
                             <!-- Size and rotation on one row, under the diagram they both act on (#199).
@@ -584,10 +583,17 @@
              Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not involved. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #DisplayToggleTab.IsChecked}">
-            <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14" x:Name="DisplayTogglePanel">
+            <!-- The words and choices keep the 600 px reading column; the filmstrip below them takes the tab's
+                 whole width, so the frames are as large as the window allows. -->
+            <StackPanel Spacing="14" x:Name="DisplayTogglePanel">
+              <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14">
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Choose the stops." />
-                <StackPanel Spacing="10">
+                <!-- One display: say why there is nothing to choose. The choices below are greyed out rather
+                     than hidden, so the page does not jump when a second display is plugged in. -->
+                <TextBlock TextWrapping="Wrap" IsVisible="{Binding !DisplayToggleHasStops}"
+                           Text="{Binding DisplayToggleCycleText}" />
+                <StackPanel Spacing="10" IsEnabled="{Binding DisplayToggleHasStops}">
                     <RadioButton GroupName="DisplayToggleStops" x:Name="EachDisplayOption"
                                  IsChecked="{Binding DisplayToggleEachDisplay}">
                         <StackPanel>
@@ -603,9 +609,21 @@
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="SectionLabel" Text="CYCLE" />
-                    <TextBlock x:Name="DisplayToggleCycle" Text="{Binding DisplayToggleCycleText}" TextWrapping="Wrap" />
+              </StackPanel>
+                <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
+                     the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
+                     Display 1 → …") is its accessible name. With one display it is a single frame. -->
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="SectionLabel" Text="CYCLE" IsVisible="{Binding DisplayToggleHasStops}" />
+                    <TextBlock Classes="SectionLabel" Text="DISPLAY" IsVisible="{Binding !DisplayToggleHasStops}" />
+                    <ctrl:DisplayToggleFilmstrip x:Name="DisplayToggleCycle"
+                                                 Displays="{Binding Displays}"
+                                                 IncludesAllDisplays="{Binding DisplayToggleIncludesAllDisplays}"
+                                                 CurrentStop="{Binding DisplayToggleCurrentStop}"
+                                                 AutomationProperties.Name="{Binding DisplayToggleCycleText}"
+                                                 AccentBrush="{DynamicResource AccentBrush}"
+                                                 InkBrush="{DynamicResource TextPrimaryBrush}"
+                                                 FrameBrush="{DynamicResource BgSurfaceBrush}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
@@ -740,34 +758,50 @@
                 <TextBlock Classes="Detail" Margin="0,6,0,0" TextWrapping="Wrap"
                            IsVisible="{Binding HasCalibration}"
                            Text="Your current calibration stays in place until a new one finishes." />
+            </StackPanel>
 
-                <!-- ── What it corrected, per point. The error is a field, not a figure: drift usually
-                     grows toward one corner, and an average hides where it is worst. The numbers stay,
-                     in the plural, as a caption. ── -->
-                <StackPanel Margin="0,22,0,0" IsVisible="{Binding HasCalibrationErrorMap}">
-                    <TextBlock Classes="SectionLabel" Text="WHAT IT CORRECTED, PER POINT" Margin="0,0,0,8" />
-                    <Grid ColumnDefinitions="330,20,*">
-                        <ctrl:CalibrationErrorMap Grid.Column="0" Height="196"
-                                                  Points="{Binding CalibrationErrorPoints}"
-                                                  DotBrush="{DynamicResource AccentBrush}"
-                                                  TargetBrush="{DynamicResource TextMutedBrush}" />
-                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="10">
-                            <TextBlock TextWrapping="Wrap"
-                                       Text="Rings are where you aimed; dots are where the uncorrected pen landed." />
-                            <!-- The exaggeration has to be stated. Unlabelled, a magnified offset reads as
-                                 a far worse tablet than you actually have. -->
-                            <TextBlock Classes="Detail" TextWrapping="Wrap"
-                                       Text="Offsets drawn at 8× so they are visible." />
-                            <TextBlock Text="{Binding CalibrationErrorSummary}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Classes="Detail" TextWrapping="Wrap"
-                                       IsVisible="{Binding HasCalibrationFitWarning}"
-                                       Text="{Binding CalibrationFitWarning}" />
-                            <TextBlock Classes="Detail" TextWrapping="Wrap"
-                                       IsVisible="{Binding HasCalibrationTilt}"
-                                       Text="{Binding CalibrationTiltText}" />
-                        </StackPanel>
-                    </Grid>
+            <!-- ── What it corrected, per point: the right column, beside the state and the action, so it can be
+                 drawn large enough to read a 25-point grid. The error is a field, not a figure: drift usually
+                 grows toward one corner, and an average hides where it is worst. The numbers stay, in the
+                 plural, as a caption under it. It wraps below the left column in a narrow window. ── -->
+            <StackPanel Width="560" IsVisible="{Binding CanCalibrate}" x:Name="CalibrationErrorColumn">
+                <StackPanel IsVisible="{Binding HasCalibrationErrorMap}" Spacing="12">
+                    <TextBlock Classes="SectionLabel" Text="WHAT IT CORRECTED, PER POINT" />
+                    <ctrl:CalibrationErrorMap Height="320"
+                                              Points="{Binding CalibrationErrorPoints}"
+                                              Exaggeration="{Binding CalibrationOffsetScale}"
+                                              ShowTilt="{Binding ShowCalibrationTilt}"
+                                              DotBrush="{DynamicResource AccentBrush}"
+                                              TiltBrush="{DynamicResource InfoBrush}"
+                                              TargetBrush="{DynamicResource TextMutedBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="20">
+                        <CheckBox x:Name="CalibrationActualSize" Content="Actual size"
+                                  IsChecked="{Binding ShowCalibrationActualSize}"
+                                  ToolTip.Tip="Draw the offsets at their real size instead of magnified" />
+                        <!-- Only for a capture that recorded tilt: on a tablet without it there is nothing to draw. -->
+                        <CheckBox x:Name="CalibrationShowTilt" Content="Pen tilt"
+                                  IsChecked="{Binding ShowCalibrationTilt}" IsVisible="{Binding HasCalibrationTilt}"
+                                  ToolTip.Tip="Draw which way the pen leaned at each point, longer the further it leaned" />
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="Rings are where you aimed; dots are where the uncorrected pen landed." />
+                        <!-- The exaggeration has to be stated. Unlabelled, a magnified offset reads as
+                             a far worse tablet than you actually have. -->
+                        <TextBlock Classes="Detail" TextWrapping="Wrap" x:Name="CalibrationOffsetCaption"
+                                   Text="{Binding CalibrationOffsetCaption}" />
+                        <TextBlock Classes="Detail" TextWrapping="Wrap" IsVisible="{Binding ShowCalibrationTilt}"
+                                   Foreground="{DynamicResource InfoBrush}"
+                                   Text="Blue arrows show which way the pen leaned at each point. The longer the arrow, the further it leaned from upright." />
+                        <TextBlock Text="{Binding CalibrationErrorSummary}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Detail" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasCalibrationFitWarning}"
+                                   Text="{Binding CalibrationFitWarning}" />
+                        <TextBlock Classes="Detail" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasCalibrationTilt}"
+                                   Text="{Binding CalibrationTiltText}" />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
 
