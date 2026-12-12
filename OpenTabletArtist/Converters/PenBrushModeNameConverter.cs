@@ -16,8 +16,8 @@ public sealed class PenBrushModeNameConverter : IValueConverter
             ? mode switch
             {
                 PenBrushMode.PressureToSize => "Pressure Brush",
-                PenBrushMode.AzimuthToRotation => "Tilt Brush 1",
-                PenBrushMode.AltitudeToSize => "Tilt Brush 2",
+                PenBrushMode.AzimuthToRotation => "Tilt Azimuth Brush",
+                PenBrushMode.AltitudeToSize => "Full Tilt Brush",
                 PenBrushMode.TwistToRotation => "Barrel Rotation Brush",
                 PenBrushMode.PointerOnly => "Crosshairs (No drawing)",
                 _ => mode.ToString(),
