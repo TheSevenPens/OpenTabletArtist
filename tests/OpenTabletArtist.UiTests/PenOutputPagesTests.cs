@@ -39,7 +39,7 @@ public class PenOutputPagesTests
     };
 
     [AvaloniaFact]
-    public void ThePenOutputColumn_ShowsBothMethodsStatus_AndBothPluginCards_WithNoPicker()
+    public void ThePenOutputColumn_HasOneSectionPerMethod_WithItsStatusAndPluginActions_AndNoPicker()
     {
         var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
         var health = Health();
@@ -59,8 +59,15 @@ public class PenOutputPagesTests
         Assert.Contains("VMulti driver: Not installed", texts);
         Assert.Contains(texts, t => t.StartsWith("Ready. Tablets set to Windows Pen Pointer"));
         Assert.Contains("Used by Huion HS611.", texts);
-        Assert.Contains("windows pen pointer plugin", texts);   // both plugin cards, open
-        Assert.Contains("windows ink plugin", texts);
+
+        // One section per method: the status and the plugin share it, so there is no separate plugin card
+        // (no "windows ink plugin" heading) and each section carries its plugin's actions.
+        Assert.Equal(2, view.GetVisualDescendants().OfType<OpenTabletArtist.Controls.Section>().Count());
+        Assert.DoesNotContain("windows ink plugin", texts);
+        Assert.DoesNotContain("windows pen pointer plugin", texts);
+        var menus = view.GetVisualDescendants().OfType<OpenTabletArtist.Controls.IconButton>()
+            .Select(Avalonia.Automation.AutomationProperties.GetName).ToArray();
+        Assert.Equal(new[] { "Windows Ink plugin actions", "Windows Pen Pointer plugin actions" }, menus);
         Assert.Empty(view.GetVisualDescendants().OfType<ComboBox>());
         Assert.Empty(view.GetVisualDescendants().OfType<Expander>());
     }

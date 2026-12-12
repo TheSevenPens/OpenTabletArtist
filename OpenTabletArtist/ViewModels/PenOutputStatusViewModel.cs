@@ -7,10 +7,14 @@ using OtdHealth;
 
 namespace OpenTabletArtist.ViewModels;
 
+/// <summary>One pen-output method's section on ADVANCED → PLUGINS: its status from the health check and its
+/// plugin (a <see cref="PenPluginViewModel"/>; typed as object so the page can be tested without a daemon
+/// session), shown together so each fact appears once.</summary>
+public sealed record PenMethodSection(PenOutputStatus Status, object Plugin);
+
 /// <summary>
-/// The pen-output column of ADVANCED → PLUGINS (Windows only): read-only status of both pen-output methods, each with whether
-/// it is ready, the facts behind that and the connected tablets on it, then both plugin cards so either can
-/// be installed, updated or removed. Each tablet picks its own method on its About tab; nothing here
+/// The pen-output column of ADVANCED → PLUGINS (Windows only): one section per pen-output method, with whether
+/// it is ready, the facts behind that, its plugin's version and actions, and the connected tablets on it. Each tablet picks its own method on its About tab; nothing here
 /// changes a tablet (docs/design/per-tablet-pen-output.md, decision 3).
 /// </summary>
 public sealed partial class PenOutputStatusViewModel : ObservableObject, IDisposable
@@ -23,8 +27,11 @@ public sealed partial class PenOutputStatusViewModel : ObservableObject, IDispos
     public object PenPointerPlugin { get; }
     public object WindowsInkPlugin { get; }
 
-    [ObservableProperty] private PenOutputStatus _windowsInk;
-    [ObservableProperty] private PenOutputStatus _penPointer;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(WindowsInkSection))] private PenOutputStatus _windowsInk;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PenPointerSection))] private PenOutputStatus _penPointer;
+
+    public PenMethodSection WindowsInkSection => new(WindowsInk, WindowsInkPlugin);
+    public PenMethodSection PenPointerSection => new(PenPointer, PenPointerPlugin);
 
     /// <param name="health">Where the status comes from: the latest health report, so this page and the
     /// Health cards read the same facts. Null in tests, with <paramref name="snapshot"/> instead.</param>
