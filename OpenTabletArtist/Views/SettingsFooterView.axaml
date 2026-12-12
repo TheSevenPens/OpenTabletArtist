@@ -37,7 +37,38 @@
             BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                <TextBlock Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap" />
+                <!-- First the daemon, always: a dot and the state in a word, the same as Home's daemon card
+                     used to show. The card is gone, so this is where the connection is seen from any page,
+                     and it leads to the Daemon page as the card's Details link did. Then the settings state
+                     (Applying, Unsaved changes, Save failed...), which is often empty. -->
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="DaemonStatus" Theme="{StaticResource LinkButton}" VerticalAlignment="Center"
+                            Command="{Binding DaemonStatus.OpenDaemonPageCommand}"
+                            AutomationProperties.Name="{Binding DaemonStatus.SummaryHeadline, StringFormat='OTD daemon: {0}'}">
+                        <ToolTip.Tip>
+                            <StackPanel MaxWidth="360" Spacing="2">
+                                <TextBlock Text="{Binding DaemonStatus.SummaryHeadline, StringFormat='OTD daemon: {0}'}"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding DaemonStatus.SummaryDetail}" TextWrapping="Wrap"
+                                           IsVisible="{Binding DaemonStatus.HasSummaryDetail}" />
+                                <TextBlock Text="Click to open the Daemon page." TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="daemon" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Panel Width="8" Height="8" VerticalAlignment="Center">
+                                <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding DaemonStatus.SummaryIsOk}" />
+                                <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBad}" />
+                                <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBusy}" />
+                            </Panel>
+                            <TextBlock x:Name="DaemonState" Text="{Binding DaemonStatus.SummaryHeadline}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="SaveStatus" Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap"
+                               VerticalAlignment="Center" />
+                </StackPanel>
                 <!-- The two notices describe something that already happened and ask for nothing, which
                      is the opposite of what text beside Save usually means. They leave when the artist
                      says so, or when they become history (an edit, a save, a reload, a reconnect). -->

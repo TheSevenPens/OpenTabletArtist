@@ -6,22 +6,23 @@ namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
 /// View model for the Dashboard -- the application's home page. Your tablets on the left; on the right, in
-/// that order, About, the presets you can switch between, and the daemon.
+/// that order, About and the presets you can switch between.
 /// </summary>
 /// <remarks>
 /// Health is not here: it has its own page, and the badge on that page's tab says when something needs a look.
 /// Home used to carry a one-card health summary as well (#1050), and before that a whole column of findings.
+/// The daemon card that ended the right column moved to the start of the status bar, where it is seen from
+/// every page, not only from Home.
 /// </remarks>
 public partial class DashboardViewModel : ObservableObject, IDisposable
 {
     private readonly Action _openPresets;
 
     public DashboardViewModel(IDialogService dialogs, TabletsOverviewViewModel tablets, PresetsViewModel presets,
-        DaemonStatusViewModel daemon, Action openPresets)
+        Action openPresets)
     {
         TabletsOverview = tablets;
         Presets = presets;
-        Daemon = daemon;
         _openPresets = openPresets;
         // The RESOURCES "Supported tablets" link opens the same in-app catalog the old Home card did,
         // highlighting whichever tablet is currently detected (#155).
@@ -36,9 +37,6 @@ public partial class DashboardViewModel : ObservableObject, IDisposable
     /// preset is one click from the first page, the same list and the same load the Presets page and the
     /// tray use.</summary>
     public PresetsViewModel Presets { get; }
-
-    /// <summary>The daemon in one line, for the daemon card. The full status and controls are on the Daemon page.</summary>
-    public DaemonStatusViewModel Daemon { get; }
 
     /// <summary>Go to the Presets page: the link in the presets heading. Presets has no card of its own to
     /// carry a button, and the row it shows loads a preset rather than opening anything.</summary>

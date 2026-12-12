@@ -542,7 +542,7 @@ public class ExplicitSettingsTests
     [InlineData(SettingsSaveState.Saving, "Saving…")]
     [InlineData(SettingsSaveState.Failed, "Save failed")]
     [InlineData(SettingsSaveState.ApplyFailed, "Change not applied")]
-    [InlineData(SettingsSaveState.Disconnected, "Disconnected")]
+    [InlineData(SettingsSaveState.Disconnected, "")]   // the daemon's own place in the status bar says it
     [InlineData(SettingsSaveState.ChangedElsewhere, "Reload settings to continue")]
     [InlineData(SettingsSaveState.CouldNotCheck, "Reload settings")]
     public async Task TheFooterSaysEachStateInAGlance(SettingsSaveState state, string expected)

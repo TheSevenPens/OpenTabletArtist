@@ -9,6 +9,8 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using OpenTabletArtist.Tests;
+using OpenTabletArtist.ViewModels;
 using OpenTabletArtist.Views;
 using Xunit;
 
@@ -52,6 +54,8 @@ public class SettingsFooterTests
     {
         public SessionState SettingsSession { get; init; } = new();
         public ConnectionState Connection { get; init; } = new();
+        public DaemonStatusViewModel DaemonStatus { get; init; } = null!;
+        public int DaemonPageOpened;
         public Recording Save { get; } = new();
         public Recording Reload { get; } = new();
         public Recording Revert { get; } = new();
@@ -94,10 +98,13 @@ public class SettingsFooterTests
 
     private static (Window Window, FooterState State, Button[] Buttons) Footer(
         bool canEdit, bool busy = false, bool paused = false, string status = "", double width = 1100,
-        bool unsaved = false, string notice = "", string refreshed = "")
+        bool unsaved = false, string notice = "", string refreshed = "", FakeConnectionState? daemon = null)
     {
+        FooterState? opened = null;
         var state = new FooterState
         {
+            DaemonStatus = new DaemonStatusViewModel(daemon ?? new FakeConnectionState { IsConnected = true },
+                () => opened!.DaemonPageOpened++),
             SettingsSession = new SessionState
             {
                 CanEditSettings = canEdit,
@@ -108,6 +115,7 @@ public class SettingsFooterTests
             },
             Connection = new ConnectionState { DiscardedChangeNotice = notice, SettingsRefreshedNotice = refreshed },
         };
+        opened = state;
         var footer = new SettingsFooterView();
         var window = new Window { Content = footer, DataContext = state, Width = width };
         window.Show();
@@ -115,8 +123,10 @@ public class SettingsFooterTests
         window.Arrange(new Rect(0, 0, width, 600));
         Dispatcher.UIThread.RunJobs();
 
-        // The two actions. The notices' Dismiss link is a Button too, and has its own tests below.
-        var buttons = footer.GetVisualDescendants().OfType<Button>().Where(b => b.Name != "DismissNotices").ToArray();
+        // The two actions. The notices' Dismiss link and the daemon's state are Buttons too, and have their own
+        // tests below.
+        var buttons = footer.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Name is not ("DismissNotices" or "DaemonStatus")).ToArray();
         return (window, state, buttons);
     }
 
@@ -365,7 +375,7 @@ public class SettingsFooterTests
     {
         var (window, _, _) = Footer(canEdit: true, status: status);
 
-        var line = window.GetVisualDescendants().OfType<TextBlock>().First();
+        var line = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "SaveStatus");
         Assert.Equal(status, line.Text);
     }
 
@@ -436,6 +446,73 @@ public class SettingsFooterTests
         Assert.Equal(1, state.Connection.Dismiss.Ran);
         Assert.Equal(0, state.Save.Ran);
         Assert.Equal(0, state.Revert.Ran);
+        window.Close();
+    }
+
+    // --- The daemon, first in the status bar ------------------------------------------------------------
+
+    private static (Window Window, SettingsFooterView View, FooterState State, FakeConnectionState Daemon) FooterWithDaemon(
+        bool connected, string status = "")
+    {
+        var daemon = new FakeConnectionState { IsConnected = connected, DaemonVersion = "0.6.8.1" };
+        var (window, state, _) = Footer(canEdit: connected, status: status, daemon: daemon);
+        return (window, (SettingsFooterView)window.Content!, state, daemon);
+    }
+
+    private static T Named<T>(Control root, string name) where T : Control =>
+        root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
+    /// <summary>
+    /// The status bar starts with the daemon, always: a dot and the state in a word. It was a card at the end of
+    /// Home, which could be seen only from Home; the connection matters on every page.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheDaemonComesFirst_AndFollowsTheConnection()
+    {
+        var (window, view, _, daemon) = FooterWithDaemon(connected: true, status: "Unsaved changes");
+
+        var state = Named<TextBlock>(view, "DaemonState");
+        var saveStatus = Named<TextBlock>(view, "SaveStatus");
+        Assert.Equal("Connected", state.Text);
+        Assert.True(state.IsEffectivelyVisible);
+        Assert.True(state.TranslatePoint(default, view)!.Value.X < saveStatus.TranslatePoint(default, view)!.Value.X,
+            "the daemon comes before the settings state");
+        Assert.Equal("OTD daemon: Connected",
+            Avalonia.Automation.AutomationProperties.GetName(Named<Button>(view, "DaemonStatus")));
+
+        daemon.IsConnected = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Not connected", state.Text);
+        window.Close();
+    }
+
+    /// <summary>The dot carries the state too: green connected, red not, as Home's card had it.</summary>
+    [AvaloniaFact]
+    public void TheDot_IsGreenConnected_AndRedNot()
+    {
+        var (window, view, _, daemon) = FooterWithDaemon(connected: true);
+        Color Dot() => BrushColor(Named<Button>(view, "DaemonStatus").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>()
+            .Single(e => e.IsEffectivelyVisible).Fill);
+
+        Assert.Equal(ResourceColor(view, "SuccessBrush"), Dot());
+
+        daemon.IsConnected = false;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(ResourceColor(view, "ErrorBrush"), Dot());
+        window.Close();
+    }
+
+    /// <summary>It leads to the Daemon page, as the card's Details link did.</summary>
+    [AvaloniaFact]
+    public void TheDaemon_OpensTheDaemonPage()
+    {
+        var (window, view, state, _) = FooterWithDaemon(connected: false);
+
+        Named<Button>(view, "DaemonStatus").Command!.Execute(null);
+
+        Assert.Equal(1, state.DaemonPageOpened);
         window.Close();
     }
 }

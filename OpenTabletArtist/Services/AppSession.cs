@@ -379,7 +379,8 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         SettingsSaveState.Saved => "",
         SettingsSaveState.Failed => "Save failed",
         SettingsSaveState.ApplyFailed => "Change not applied",
-        SettingsSaveState.Disconnected => "Disconnected",
+        // Nothing: the daemon's own place at the start of the status bar already says "Not connected".
+        SettingsSaveState.Disconnected => "",
         // The two below are for when one of these states outlives its pause; while paused the line is
         // silent (above). Short lines, because this one shares a row with the other save states.
         //

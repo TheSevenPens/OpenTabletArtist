@@ -99,8 +99,8 @@
     </UserControl.Resources>
 
     <!-- Home (#1050): two columns. Your tablets are the only thing on the left. On the right, always in this
-         order: About, your presets, the daemon. Health has its own page, whose tab carries a badge, so
-         Home has no health card. No page title; the highlighted
+         order: About, then your presets. Health has its own page, whose tab carries a badge, so
+         Home has no health card, and the daemon is at the start of the status bar, seen from every page. No page title; the highlighted
          "home" wordmark in the top bar names the section (Zune). -->
     <!-- The columns are capped rather than the grid: a Left-aligned grid shrinks its star columns to their
          content, and a Stretch one with a MaxWidth centres itself. Capped columns fill the window up to the
@@ -147,7 +147,7 @@
                           IsVisible="{Binding TabletsOverview.HasTablets}" />
         </StackPanel>
 
-        <!-- RIGHT: About, presets, daemon. The order is fixed. -->
+        <!-- RIGHT: About, then presets. The order is fixed. -->
         <StackPanel Grid.Column="2" Spacing="30" MinWidth="0">
 
             <!-- The folded-in About content (what-is, resources, version), rendered from the AboutViewModel
@@ -207,37 +207,6 @@
             <TextBlock Text="No presets yet. Save your settings as a preset on the Settings page."
                        TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}"
                        IsVisible="{Binding !Presets.HasPresets}" />
-            </StackPanel>
-
-            <!-- DAEMON (#1050): the state in a word and a line. The Daemon page, which has the full status and
-                 the controls, is the link in the heading. -->
-            <StackPanel>
-                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                <TextBlock Text="daemon" Classes="Display section" />
-                <Button Grid.Column="1" Classes="sectionLink" Command="{Binding Daemon.OpenDaemonPageCommand}"
-                        AutomationProperties.Name="Open daemon page" ToolTip.Tip="Open the Daemon page">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <TextBlock Text="Details" VerticalAlignment="Center" />
-                        <PathIcon Data="{StaticResource IconChevronRight}" Width="12" Height="12" VerticalAlignment="Center"
-                                  Foreground="{Binding $parent[Button].Foreground}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
-                <Border Padding="16,12" Background="{DynamicResource GlassBgBrush}"
-                        BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Panel Width="10" Height="10" VerticalAlignment="Center">
-                            <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding Daemon.SummaryIsOk}" />
-                            <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding Daemon.SummaryIsBad}" />
-                            <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding Daemon.SummaryIsBusy}" />
-                        </Panel>
-                        <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Daemon.SummaryHeadline}" Classes="CardTitle" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Daemon.SummaryDetail}" Margin="0,2,0,0" Classes="Detail"
-                                       IsVisible="{Binding Daemon.HasSummaryDetail}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
             </StackPanel>
         </StackPanel>
     </Grid>

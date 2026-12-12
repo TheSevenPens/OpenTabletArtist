@@ -27,6 +27,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly IPresetStore _presetStore = new PresetStore(AppLogBridge.Instance);
     private readonly AppSession _session;
     private readonly DaemonStatusViewModel _daemonStatus;
+    /// <summary>The daemon in a word, for the start of the status bar. It was Home's daemon card.</summary>
+    public DaemonStatusViewModel DaemonStatus => _daemonStatus;
     private readonly TabletAutoMapper _autoMapper;
     private readonly PenOutputAutoSetup _penOutputAutoSetup;
 
@@ -267,7 +269,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The badge on the HEALTH tab: the worst finding's tier and how many there are. The tab is in the top
         // bar, so health is clear from every page.
         HealthBadge = new HealthBadgeViewModel(_health, _daemonStatus);
-        Dashboard = new DashboardViewModel(dialogs, TabletsOverview, Presets, _daemonStatus,
+        Dashboard = new DashboardViewModel(dialogs, TabletsOverview, Presets,
             () => OpenSettingsTab(SettingsTab.Presets));
         Test = new TestViewModel(_session.Daemon, _session, () => _session.DaemonVersion,
             showRecordingReview: dialogs.ShowRecordingReviewAsync,
