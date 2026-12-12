@@ -122,6 +122,22 @@
             <conv:NonEmptyToBoolConverter x:Key="NonEmptyToBool" />
             <conv:AllFalseBoolConverter x:Key="AllFalseBool" />
             <conv:NotFirstAndSecondBoolConverter x:Key="NotFirstAndSecondBool" />
+
+            <!-- Rich dropdowns (the Pen page's movement and pressing, the About tab's output): each item is
+                 a title over a muted explanation. The MaxWidth bounds the wrapping description (an open
+                 popup may otherwise auto-grow to one long line). -->
+            <DataTemplate x:Key="ChoiceOptionTemplate">
+                <StackPanel Spacing="2" MaxWidth="300" Margin="0,3">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </DataTemplate>
+            <!-- What the CLOSED box shows: the option's name alone. The explanation is for choosing, so it
+                 appears only in the open list (ChoiceOptionTemplate). -->
+            <DataTemplate x:Key="ChoiceOptionNameTemplate">
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 

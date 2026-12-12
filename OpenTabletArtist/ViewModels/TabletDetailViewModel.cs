@@ -77,22 +77,17 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
                 : PenOutput.RelativeModePath(backend) ?? NativeRelativeModePath;
 
     /// <summary>The pen-output method for this tablet's next mode change: the method its current mode
-    /// belongs to, so a tablet on Windows Ink stays on Windows Ink when its direction changes, and
-    /// otherwise the method this PC uses.</summary>
+    /// belongs to, so a tablet stays on its method when its direction changes, and otherwise the default,
+    /// Windows Ink. The method is per tablet and read from its mode (docs/design/per-tablet-pen-output.md),
+    /// so a tablet on no pen mode has none, and the default applies when pen mode comes back.</summary>
     private PenOutputBackend TabletBackend =>
-        PenOutput.BackendOf(OutputModePath) ?? PenOutputMethod.Current;
+        PenOutput.BackendOf(OutputModePath) ?? PenOutput.DefaultBackend;
 
     private string ModePath(bool absolute, bool disablePenOutput) =>
         ModePath(absolute, disablePenOutput, TabletBackend);
 
-    /// <summary>The tablet is in relative mode on a PC that uses Windows Pen Pointer, which has no relative
-    /// mode, so pressure and tilt can't reach apps. The Pressing choice has nothing to choose then.</summary>
-    public bool RelativeWithoutPen =>
-        OperatingSystem.IsWindows() && IsRelativeOutputMode && PenOutput.BackendOf(OutputModePath) == null
-        && PenOutputMethod.Current == PenOutputBackend.PenPointer;
-
-    /// <summary>The Pressing choice can change something: on Windows, except in <see cref="RelativeWithoutPen"/>.</summary>
-    public bool CanChoosePressMode => CanDisableWindowsInk && !RelativeWithoutPen;
+    /// <summary>The Pressing choice can change something: on Windows.</summary>
+    public bool CanChoosePressMode => CanDisableWindowsInk;
 
     private Profile _profile;
     private Settings? _settings;
@@ -726,11 +721,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Windows behaviour change from the output-mode generalisation (#140 / the #510 review). Only a
         // genuine direction change applies the platform-preferred mode.
         if (wantAbsolute ? IsAbsoluteOutputMode : IsRelativeOutputMode) return;
-        // Preserve the current pen-output choice when switching direction (#549). Except: relative mode
-        // under Windows Pen Pointer reads as "presses like a mouse" because it has no pen mode, which was
-        // not the user's choice, so going back to absolute restores the pen mode.
-        var disable = DisableWindowsInk && !(wantAbsolute && RelativeWithoutPen);
-        _ = SetOutputMode(ModePath(wantAbsolute, disable));
+        // Preserve the current pen-output choice when switching direction (#549). Windows Pen Pointer has
+        // no relative mode, so Relative under it is OTD's plain relative mode, which has no method; the
+        // About tab's output section says so, and the default method applies when pen mode comes back.
+        _ = SetOutputMode(ModePath(wantAbsolute, DisableWindowsInk));
     }
 
     private async Task SetOutputMode(string path)
@@ -1218,9 +1212,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // direction (#549).
         DisableWindowsInk = OperatingSystem.IsWindows() && !isWinInk;
         _skipOutputModeChange = false;
-        OnPropertyChanged(nameof(RelativeWithoutPen));
         OnPropertyChanged(nameof(CanChoosePressMode));
         OnPropertyChanged(nameof(OutputModeFixText));
+        OnPropertyChanged(nameof(PenMethod));
+        OnPropertyChanged(nameof(SelectedPenMethod));
+        OnPropertyChanged(nameof(PenMethodNote));
+        OnPropertyChanged(nameof(HasPenMethodNote));
 
         // "Fix output mode → pen mode" is a Windows-only remediation. Off-Windows the native mode is the
         // correct output, so there's nothing to fix. On Windows it's fixable when the mode isn't already a
@@ -1313,14 +1310,79 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>The line above the Fix button, naming the pen mode the fix uses.</summary>
     public string OutputModeFixText =>
-        $"Pressure and tilt need the {PenOutput.PluginName(PenOutputMethod.Current)} output mode";
+        $"Pressure and tilt need the {PenOutput.PluginName(TabletBackend)} output mode";
 
-    /// <summary>Puts the tablet on the absolute mode of the pen-output method in use: Windows Pen Pointer
-    /// where Windows supports it, otherwise Windows Ink.</summary>
+    /// <summary>Puts the tablet on the absolute mode of its pen-output method: the one its mode belongs to,
+    /// otherwise the default, Windows Ink (docs/design/per-tablet-pen-output.md).</summary>
     [RelayCommand]
     private async Task FixOutputMode()
     {
-        await SetOutputMode(PenOutput.AbsoluteModePath(PenOutputMethod.Current));
+        await SetOutputMode(PenOutput.AbsoluteModePath(TabletBackend));
+    }
+
+    // ── About › output: the tablet's own pen-output method (docs/design/per-tablet-pen-output.md) ────────
+
+    public ChoiceOption[] PenMethodOptions { get; } =
+    [
+        new("winink", "Windows Ink (VMulti)", "The proven method. Needs the VMulti driver."),
+        new("penpointer", "Windows Pen Pointer",
+            "Needs no driver, but is newer. Absolute only, and pen buttons set to a mouse click or scroll don't work."),
+    ];
+
+    /// <summary>The method this tablet is on, or null when it is on no pen mode (no pressure or tilt).</summary>
+    public PenOutputBackend? PenMethod => PenOutput.BackendOf(OutputModePath);
+
+    /// <summary>The output dropdown's selection: derived from the profile, and the setter forwards a real
+    /// pick to <see cref="SelectPenMethodCommand"/>, as <see cref="SelectedMovement"/> does.</summary>
+    public ChoiceOption? SelectedPenMethod
+    {
+        get => PenMethod switch
+        {
+            PenOutputBackend.VMultiWindowsInk => PenMethodOptions[0],
+            PenOutputBackend.PenPointer => PenMethodOptions[1],
+            _ => null,
+        };
+        set
+        {
+            if (value == null) return;
+            SelectPenMethodCommand.Execute(value.Key);
+            OnPropertyChanged(); // snap back if the pick did not apply
+        }
+    }
+
+    /// <summary>What the output section says under the dropdown: why Windows Pen Pointer can't be chosen,
+    /// or that the tablet is on no pen mode. Empty when there is nothing to say.</summary>
+    public string PenMethodNote =>
+        PenMethodNoteFor(PenMethod, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported);
+
+    public bool HasPenMethodNote => PenMethodNote.Length > 0;
+
+    /// <summary>The rule behind <see cref="PenMethodNote"/>, pure so it can be tested.</summary>
+    internal static string PenMethodNoteFor(PenOutputBackend? method, bool relative, bool? penPointerSupported)
+    {
+        if (method == null)
+            return "This tablet is on no pen mode, so it has no pressure or tilt. Choose a method to turn them on.";
+        if (method == PenOutputBackend.VMultiWindowsInk && penPointerSupported == false)
+            return "This version of Windows can't run Windows Pen Pointer.";
+        if (method == PenOutputBackend.VMultiWindowsInk && relative)
+            return "Windows Pen Pointer has no relative mode. Set Movement to Normal on the Pen page to use it.";
+        return "";
+    }
+
+    /// <summary>Whether a pick of <paramref name="target"/> can apply: Windows Pen Pointer needs a Windows
+    /// that may run it (unknown is allowed, as auto-setup allows it) and an absolute tablet.</summary>
+    internal static bool CanSwitchPenMethod(PenOutputBackend target, bool relative, bool? penPointerSupported) =>
+        target != PenOutputBackend.PenPointer || (!relative && penPointerSupported != false);
+
+    /// <summary>User picked a method in About › output. Keeps the movement direction; turns pen mode on when
+    /// the tablet was on none. Never re-applies the method it is already on.</summary>
+    [RelayCommand]
+    private async Task SelectPenMethod(string key)
+    {
+        var target = key == "penpointer" ? PenOutputBackend.PenPointer : PenOutputBackend.VMultiWindowsInk;
+        if (PenMethod == target) return;
+        if (!CanSwitchPenMethod(target, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported)) return;
+        await SetOutputMode(ModePath(!IsRelativeOutputMode, disablePenOutput: false, target));
     }
 
     /// <summary>Map the tablet to the currently-selected display. Called automatically when the user picks

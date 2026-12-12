@@ -326,6 +326,24 @@
                     </StackPanel>
                 </ctrl:Section>
 
+                <!-- OUTPUT — this tablet's pen-output method (Windows only; docs/design/per-tablet-pen-output.md).
+                     Each tablet picks its own: there is no PC-wide method. Shown connected or not, since the
+                     choice is saved with the tablet's profile. -->
+                <ctrl:Section Margin="0,20,0,0" IsVisible="{Binding CanDisableWindowsInk}">
+                    <StackPanel>
+                        <TextBlock Text="output" Classes="Display section" Margin="0,0,0,0" />
+                        <ComboBox Margin="0,12,0,0" Width="320" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding PenMethodOptions}"
+                                  SelectedItem="{Binding SelectedPenMethod, Mode=TwoWay}"
+                                  PlaceholderText="No pen mode"
+                                  ItemTemplate="{StaticResource ChoiceOptionTemplate}"
+                                  SelectionBoxItemTemplate="{StaticResource ChoiceOptionNameTemplate}" />
+                        <TextBlock Text="{Binding PenMethodNote}" Foreground="{DynamicResource TextMutedBrush}"
+                                   FontStyle="Italic" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasPenMethodNote}" />
+                    </StackPanel>
+                </ctrl:Section>
+
                 <!-- #467: mirror the Home "using a custom config" card here, so the use of a config that
                      overrides OTD's vetted built-in is obvious right where the tablet is inspected. -->
                 <ctrl:Alert Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1.5" Margin="0,12,0,0" IsVisible="{Binding IsConfigOverride}">

@@ -453,11 +453,54 @@ public class TabletDetailViewModelTests
 
         await vm.FixOutputModeCommand.ExecuteAsync(null);
 
-        // Which method that is depends on the PC running the tests (CI's Windows runners support Pen
-        // Pointer), so expect whatever the app resolves; the method choice itself is covered by PenOutputTests.
-        var expected = OtdHealth.PenOutput.AbsoluteModePath(OpenTabletArtist.Services.PenOutputMethod.Current);
-        Assert.Equal(expected, settings.Profiles.First().OutputMode!.Path);
-        Assert.True(OtdHealth.PenOutput.IsPenOutput(expected));
-        Assert.True(OtdHealth.PenOutput.IsAbsoluteMode(expected));
+        // A tablet on no pen mode has no method of its own, so it gets the default, Windows Ink, whatever
+        // this PC supports (docs/design/per-tablet-pen-output.md).
+        Assert.Equal(OtdHealth.PenOutput.WinInkAbsoluteModePath, settings.Profiles.First().OutputMode!.Path);
+    }
+
+    // About › output: each tablet picks its own method, and the pick keeps the movement direction.
+    [Fact]
+    public async Task PickingPenPointer_MovesAnAbsoluteWindowsInkTablet()
+    {
+        if (!OperatingSystem.IsWindows() || OpenTabletArtist.Services.PenOutputMethod.PenPointerSupported == false) return;
+
+        var settings = SettingsWithMode("T", OtdHealth.PenOutput.WinInkAbsoluteModePath);
+        var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+        Assert.Equal(OtdHealth.PenOutputBackend.VMultiWindowsInk, vm.PenMethod);
+
+        await vm.SelectPenMethodCommand.ExecuteAsync("penpointer");
+
+        Assert.Equal(OtdHealth.PenOutput.PenPointerModePath, settings.Profiles.First().OutputMode!.Path);
+    }
+
+    [Fact]
+    public async Task PickingWindowsInk_TurnsPenModeOn_AndKeepsRelative()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var settings = SettingsWithMode("T", "OpenTabletDriver.Desktop.Output.RelativeMode");
+        var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+        Assert.Null(vm.PenMethod);
+        Assert.Null(vm.SelectedPenMethod);
+
+        await vm.SelectPenMethodCommand.ExecuteAsync("winink");
+
+        Assert.Equal(OtdHealth.PenOutput.WinInkRelativeModePath, settings.Profiles.First().OutputMode!.Path);
+    }
+
+    [Fact]
+    public async Task PickingPenPointer_OnARelativeTablet_ChangesNothing()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var settings = SettingsWithMode("T", OtdHealth.PenOutput.WinInkRelativeModePath);
+        var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+
+        await vm.SelectPenMethodCommand.ExecuteAsync("penpointer");
+
+        Assert.Equal(OtdHealth.PenOutput.WinInkRelativeModePath, settings.Profiles.First().OutputMode!.Path);
     }
 }

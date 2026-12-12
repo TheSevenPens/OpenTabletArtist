@@ -22,6 +22,10 @@ public enum PenOutputBackend
 /// </summary>
 public static class PenOutput
 {
+    /// <summary>The method a tablet gets when it has none: VMulti + Windows Ink, the proven one
+    /// (docs/design/per-tablet-pen-output.md, decision 3).</summary>
+    public const PenOutputBackend DefaultBackend = PenOutputBackend.VMultiWindowsInk;
+
     /// <summary>The Windows Pen Pointer plugin's only output mode. It is absolute; the plugin has no
     /// relative mode.</summary>
     public const string PenPointerModePath = "VoiDPlugins.OutputMode.WindowsPenPointerOutputMode";
