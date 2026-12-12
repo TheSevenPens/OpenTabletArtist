@@ -30,69 +30,81 @@
         </Border>
 
         <!-- WARNINGS: force each real catalog warning with its true copy. Synthetic and non-persisted —
-             nothing on disk changes, the warning is simply asserted into Home's Needs attention list. -->
+             nothing on disk changes, the warning is simply asserted onto the Health page. -->
         <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #WarningsSubtab.IsChecked}">
-            <c:Section MaxWidth="1040" HorizontalAlignment="Left" Title="Trigger health warnings"
-                       Description="Each toggle makes the real catalog warning appear in Home's Needs attention list with its true text and Fix button. Turn it off to remove the card.">
-                <!-- Two columns, split where the catalog already splits: app- and system-level warnings on
-                     the left, the per-tablet ones (every label prefixed "Tablet:") on the right. Twelve in
-                     one column ran past the fold; neither half does. -->
-                <Grid ColumnDefinitions="*,32,*">
-                    <StackPanel Grid.Column="0" Spacing="4">
-                    <c:ToggleSetting Label="Windows Ink plugin not installed"
-                                     IsChecked="{Binding Settings.ForceWinInkNotInstalled}" />
-                    <c:ToggleSetting Label="Windows Ink plugin may be incompatible"
-                                     IsChecked="{Binding Settings.ForceWinInkVersionMismatch}" />
-                    <c:ToggleSetting Label="VMulti driver not installed"
-                                     IsChecked="{Binding Settings.ForceVMultiNotInstalled}" />
-                    <c:ToggleSetting Label="Conflicting tablet driver detected"
-                                     IsChecked="{Binding Settings.ForceDriverConflict}" />
-                    <c:ToggleSetting Label="Running as administrator"
-                                     IsChecked="{Binding Settings.ForceRunningElevated}" />
-                    <c:ToggleSetting Label="Tray icon can't be shown"
-                                     Description="GNOME with no StatusNotifierItem host; Linux-only in reality."
-                                     IsChecked="{Binding Settings.ForceTrayHostUnavailable}" />
-                    <c:ToggleSetting Label="Using an external daemon"
-                                     IsChecked="{Binding Settings.ForceForeignDaemon}" />
-                    <c:ToggleSetting Label="Pretend this PC supports Windows Pen Pointer"
-                                     Description="Health is judged as if the method were Windows Pen Pointer. Fixes still use the real method."
-                                     IsChecked="{Binding Settings.ForcePenPointerSupported}" />
-                    <c:ToggleSetting Label="Pretend this PC can't run Windows Pen Pointer"
-                                     IsChecked="{Binding Settings.ForcePenPointerUnsupported}" />
-                    <c:ToggleSetting Label="Windows Pen Pointer plugin not installed"
-                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
-                                     IsChecked="{Binding Settings.ForcePenPointerNotInstalled}" />
-                    <c:ToggleSetting Label="Windows Pen Pointer plugin may be incompatible"
-                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
-                                     IsChecked="{Binding Settings.ForcePenPointerVersionMismatch}" />
-                    <c:ToggleSetting Label="Windows Pen Pointer couldn't start"
-                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
-                                     IsChecked="{Binding Settings.ForcePenPointerFailed}" />
-                    <c:ToggleSetting Label="VMulti driver no longer needed"
-                                     Description="Shows only when the method is Windows Pen Pointer (see the first toggle above)."
-                                     IsChecked="{Binding Settings.ForceVMultiNotNeeded}" />
+            <c:Section MaxWidth="640" HorizontalAlignment="Left" Title="Trigger health warnings"
+                       Description="Each toggle makes the real catalog warning appear on the Health page with its true text and Fix button. Turn it off to remove it.">
+                <!-- One tab per theme (DeveloperViewModel.TriggerGroups), each labelled with how many of its
+                     warnings are on, so the ones left on are easy to find. -->
+                <StackPanel Spacing="14">
+                    <WrapPanel Orientation="Horizontal">
+                        <RadioButton Content="{Binding TriggerTabs[0]}" IsChecked="True" x:Name="TriggerWinInkTab"
+                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                        <RadioButton Content="{Binding TriggerTabs[1]}" x:Name="TriggerPenPointerTab"
+                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                        <RadioButton Content="{Binding TriggerTabs[2]}" x:Name="TriggerTabletSetupTab"
+                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                        <RadioButton Content="{Binding TriggerTabs[3]}" x:Name="TriggerSystemTab"
+                                     GroupName="TriggerTabs" Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                    </WrapPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding #TriggerWinInkTab.IsChecked}">
+                        <c:ToggleSetting Label="Windows Ink plugin not installed"
+                                         IsChecked="{Binding Settings.ForceWinInkNotInstalled}" />
+                        <c:ToggleSetting Label="Windows Ink plugin may be incompatible"
+                                         IsChecked="{Binding Settings.ForceWinInkVersionMismatch}" />
+                        <c:ToggleSetting Label="VMulti driver not installed"
+                                         IsChecked="{Binding Settings.ForceVMultiNotInstalled}" />
+                        <c:ToggleSetting Label="VMulti driver no longer needed"
+                                         Description="Shows only when the method is Windows Pen Pointer (pen pointer tab)."
+                                         IsChecked="{Binding Settings.ForceVMultiNotNeeded}" />
+                        <c:ToggleSetting Label="Tablet: not using Windows Ink"
+                                         Description="Emitted for a sample tablet; its Fix deep-links to that (absent) tablet."
+                                         IsChecked="{Binding Settings.ForceTabletNotWinInk}" />
                     </StackPanel>
-
-                    <StackPanel Grid.Column="2" Spacing="4">
-                    <c:ToggleSetting Label="Tablet: not using Windows Ink"
-                                     Description="Emitted for a sample tablet; its Fix deep-links to that (absent) tablet."
-                                     IsChecked="{Binding Settings.ForceTabletNotWinInk}" />
-                    <c:ToggleSetting Label="Tablet: can switch to Windows Pen Pointer"
-                                     Description="A sample tablet on Windows Ink. Shows only when the method is Windows Pen Pointer."
-                                     IsChecked="{Binding Settings.ForceTabletLegacyInk}" />
-                    <c:ToggleSetting Label="Tablet: mapped area partly off-screen"
-                                     IsChecked="{Binding Settings.ForceTabletMappingOffScreen}" />
-                    <c:ToggleSetting Label="Tablet: custom display mapping"
-                                     IsChecked="{Binding Settings.ForceTabletMappingCustom}" />
-                    <c:ToggleSetting Label="Tablet: using a custom config override"
-                                     Description="Emitted for a sample tablet; its Review deep-links to the CONFIGS tab."
-                                     IsChecked="{Binding Settings.ForceTabletConfigOverride}" />
-                    <c:ToggleSetting Label="Tablet: pen isn't set up for drawing"
-                                     Description="The artist-pen-behavior bundle for a sample tablet — all four offenders, with per-setting review links."
-                                     IsChecked="{Binding Settings.ForceArtistPenBehavior}" />
+                    <StackPanel Spacing="4" IsVisible="{Binding #TriggerPenPointerTab.IsChecked}">
+                        <c:ToggleSetting Label="Pretend this PC supports Windows Pen Pointer"
+                                         Description="Health is judged as if the method were Windows Pen Pointer. Fixes still use the real method."
+                                         IsChecked="{Binding Settings.ForcePenPointerSupported}" />
+                        <c:ToggleSetting Label="Pretend this PC can't run Windows Pen Pointer"
+                                         IsChecked="{Binding Settings.ForcePenPointerUnsupported}" />
+                        <c:ToggleSetting Label="Windows Pen Pointer plugin not installed"
+                                         Description="Shows only when the method is Windows Pen Pointer (the first toggle on this tab)."
+                                         IsChecked="{Binding Settings.ForcePenPointerNotInstalled}" />
+                        <c:ToggleSetting Label="Windows Pen Pointer plugin may be incompatible"
+                                         Description="Shows only when the method is Windows Pen Pointer (the first toggle on this tab)."
+                                         IsChecked="{Binding Settings.ForcePenPointerVersionMismatch}" />
+                        <c:ToggleSetting Label="Windows Pen Pointer couldn't start"
+                                         Description="Shows only when the method is Windows Pen Pointer (the first toggle on this tab)."
+                                         IsChecked="{Binding Settings.ForcePenPointerFailed}" />
+                        <c:ToggleSetting Label="Tablet: can switch to Windows Pen Pointer"
+                                         Description="A sample tablet on Windows Ink. Shows only when the method is Windows Pen Pointer."
+                                         IsChecked="{Binding Settings.ForceTabletLegacyInk}" />
                     </StackPanel>
-                </Grid>
+                    <StackPanel Spacing="4" IsVisible="{Binding #TriggerTabletSetupTab.IsChecked}">
+                        <c:ToggleSetting Label="Tablet: mapped area partly off-screen"
+                                         IsChecked="{Binding Settings.ForceTabletMappingOffScreen}" />
+                        <c:ToggleSetting Label="Tablet: custom display mapping"
+                                         IsChecked="{Binding Settings.ForceTabletMappingCustom}" />
+                        <c:ToggleSetting Label="Tablet: using a custom config override"
+                                         Description="Emitted for a sample tablet; its Review deep-links to the CONFIGS tab."
+                                         IsChecked="{Binding Settings.ForceTabletConfigOverride}" />
+                        <c:ToggleSetting Label="Tablet: pen isn't set up for drawing"
+                                         Description="The artist-pen-behavior bundle for a sample tablet — all four offenders, with per-setting review links."
+                                         IsChecked="{Binding Settings.ForceArtistPenBehavior}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding #TriggerSystemTab.IsChecked}">
+                        <c:ToggleSetting Label="Conflicting tablet driver detected"
+                                         IsChecked="{Binding Settings.ForceDriverConflict}" />
+                        <c:ToggleSetting Label="Running as administrator"
+                                         IsChecked="{Binding Settings.ForceRunningElevated}" />
+                        <c:ToggleSetting Label="Using an external daemon"
+                                         IsChecked="{Binding Settings.ForceForeignDaemon}" />
+                        <c:ToggleSetting Label="Tray icon can't be shown"
+                                         Description="GNOME with no StatusNotifierItem host; Linux-only in reality."
+                                         IsChecked="{Binding Settings.ForceTrayHostUnavailable}" />
+                    </StackPanel>
+                </StackPanel>
             </c:Section>
         </ScrollViewer>
 
