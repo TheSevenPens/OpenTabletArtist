@@ -586,7 +586,11 @@
             <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14" x:Name="DisplayTogglePanel">
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Choose the stops." />
-                <StackPanel Spacing="10">
+                <!-- One display: say why there is nothing to choose. The choices below are greyed out rather
+                     than hidden, so the page does not jump when a second display is plugged in. -->
+                <TextBlock TextWrapping="Wrap" IsVisible="{Binding !DisplayToggleHasStops}"
+                           Text="{Binding DisplayToggleCycleText}" />
+                <StackPanel Spacing="10" IsEnabled="{Binding DisplayToggleHasStops}">
                     <RadioButton GroupName="DisplayToggleStops" x:Name="EachDisplayOption"
                                  IsChecked="{Binding DisplayToggleEachDisplay}">
                         <StackPanel>
@@ -602,9 +606,20 @@
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="SectionLabel" Text="CYCLE" />
-                    <TextBlock x:Name="DisplayToggleCycle" Text="{Binding DisplayToggleCycleText}" TextWrapping="Wrap" />
+                <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
+                     the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
+                     Display 1 → …") is its accessible name. With one display it is a single frame. -->
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="SectionLabel" Text="CYCLE" IsVisible="{Binding DisplayToggleHasStops}" />
+                    <TextBlock Classes="SectionLabel" Text="DISPLAY" IsVisible="{Binding !DisplayToggleHasStops}" />
+                    <ctrl:DisplayToggleFilmstrip x:Name="DisplayToggleCycle"
+                                                 Displays="{Binding Displays}"
+                                                 IncludesAllDisplays="{Binding DisplayToggleIncludesAllDisplays}"
+                                                 CurrentStop="{Binding DisplayToggleCurrentStop}"
+                                                 AutomationProperties.Name="{Binding DisplayToggleCycleText}"
+                                                 AccentBrush="{DynamicResource AccentBrush}"
+                                                 InkBrush="{DynamicResource TextPrimaryBrush}"
+                                                 FrameBrush="{DynamicResource BgSurfaceBrush}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

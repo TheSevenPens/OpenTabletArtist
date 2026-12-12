@@ -209,6 +209,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Picking a display applies immediately — consistent with every other edit on this tab, so there's
         // no separate Apply step. No-op when it's already the mapped display, so re-selecting the current
         // monitor doesn't needlessly re-fit the active area.
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
         if (_suppressMappingApply || _applyAction == null || value == null || value == CurrentlyMappedNumber())
             return;
         _ = _mappingApplyGate.RunAsync(ApplyDisplayAsync);
@@ -1065,6 +1066,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _suppressMappingApply = true;
         SelectedDisplayNumber = DefaultSelectedDisplay();
         _suppressMappingApply = false;
+        // The display toggle may have moved the mapping to All displays, which leaves no display selected.
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
         RefreshDetectionStatus();
     }
 
@@ -1900,21 +1903,48 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The cycle with the displays connected now, e.g. "Display 1 → Display 2 → Display 1".</summary>
+    /// <summary>The cycle with the displays connected now, e.g. "Display 1 → Display 2 → Display 1".
+    /// It is no longer shown as text: the filmstrip draws it, and carries this as its accessible name.</summary>
     public string DisplayToggleCycleText =>
         Displays.Count < 2
-            ? "Only one display is connected, so there is nothing to toggle between."
+            ? "Only one display is connected, so the display toggle has nowhere else to go. Connect another display to use it."
             : DisplayToggleStops.CycleText(DisplayToggleStops.Stops(Displays, DisplayToggleIncludesAllDisplays));
+
+    /// <summary>Two or more displays, so the toggle has somewhere to go. With one, the page says why not.</summary>
+    public bool DisplayToggleHasStops => Displays.Count >= 2;
+
+    /// <summary>The stop the tablet is on now, for the filmstrip to mark: a display's number,
+    /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays, or null when the mapping is on
+    /// none of the stops (a custom area, or All displays while the toggle doesn't stop there).</summary>
+    /// <remarks>A single display comes from <see cref="SelectedDisplayNumber"/>, not the profile: picking one
+    /// on the Mapping tab sets that first and writes the profile after an await, and the strip should move
+    /// with the pick.</remarks>
+    public int? DisplayToggleCurrentStop
+    {
+        get
+        {
+            if (SelectedDisplayNumber is { } n && Displays.Any(d => d.Number == n)) return n;
+            if (DisplayToggleIncludesAllDisplays && Displays.Count >= 2
+                && DisplayMappingApplier.CurrentlyMapped(_profile, [DisplayToggleStops.AllDisplays(Displays)]) != null)
+                return DisplayToggleStops.AllDisplaysNumber;
+            return null;
+        }
+    }
 
     private void OnDisplayToggleChanged()
     {
         OnPropertyChanged(nameof(DisplayToggleIncludesAllDisplays));
         OnPropertyChanged(nameof(DisplayToggleEachDisplay));
         OnPropertyChanged(nameof(DisplayToggleCycleText));
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
     }
 
-    partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value) =>
+    partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
+    {
         OnPropertyChanged(nameof(DisplayToggleCycleText));
+        OnPropertyChanged(nameof(DisplayToggleHasStops));
+        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
+    }
 
     /// <summary>A tab the page should open on, set by a health-issue "Fix" deep-link (e.g. Display Mapping
     /// for an off-screen mapping) so the fix lands on the tab that carries it rather than the default
