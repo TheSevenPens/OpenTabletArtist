@@ -20,7 +20,7 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>Scribble's Copy and Clear are icons on the canvas's top-right corner, not words among the brush
-/// controls.</summary>
+/// controls, and its live readouts are one line under the canvas.</summary>
 public class ScribbleCanvasActionsTests
 {
     private sealed class NoopDebugSession : IDaemonDebugSession
@@ -31,14 +31,14 @@ public class ScribbleCanvasActionsTests
         public Task SetTabletDebugAsync(bool enabled) => Task.CompletedTask;
     }
 
-    private static (Window Window, TestView View, TestViewModel Model) Show()
+    private static (Window Window, TestView View, TestViewModel Model) Show(double width = 1280)
     {
         var profile = new Profile { OutputMode = TestOtd.Output(), Tablet = "Wacom PTK-670" };
         var data = new FakeDeviceData { Profiles = [new ProfileItem(profile, IsDetected: true, LastSeen: null)] };
         var vm = new TestViewModel(new NoopDebugSession(), data);
         data.RaiseDataLoaded();
         var view = new TestView { DataContext = vm };
-        var window = new Window { Content = view, Width = 1280, Height = 800 };
+        var window = new Window { Content = view, Width = width, Height = 800 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (window, view, vm);
@@ -83,6 +83,30 @@ public class ScribbleCanvasActionsTests
         PenButtonCardTests.Click(window, Action(view, "Clear canvas"));
 
         Assert.Equal(1, cleared);
+        window.Close();
+    }
+
+    /// <summary>All eight readouts, on one line directly under the canvas, inside its width, even with the window
+    /// at its minimum (800, less the shell's page padding).</summary>
+    [AvaloniaTheory]
+    [InlineData(1280)]
+    [InlineData(760)]
+    public void TheReadouts_AreOneLineUnderTheCanvas(double width)
+    {
+        var (window, view, _) = Show(width);
+        var canvas = view.GetVisualDescendants().OfType<OpenTabletArtist.Controls.Canvas>().Single();
+        var canvasAt = canvas.TranslatePoint(default, view)!.Value;
+        var row = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("Readouts"));
+        var items = row.Children.OfType<StackPanel>().ToList();
+
+        Assert.Equal(["Canvas", "Raw", "Tilt", "Pressure", "Twist", "Az/Al", "Hover", "Rate"],
+            items.Select(i => ((TextBlock)i.Children[0]).Text).ToArray());
+        var rowAt = row.TranslatePoint(default, view)!.Value;
+        Assert.True(rowAt.Y >= canvasAt.Y + canvas.Bounds.Height, "the readouts are under the canvas");
+        Assert.True(rowAt.Y - (canvasAt.Y + canvas.Bounds.Height) < 12, "and right under it");
+        Assert.Single(items.Select(i => i.TranslatePoint(default, view)!.Value.Y).Distinct());
+        Assert.True(rowAt.X + row.DesiredSize.Width <= canvasAt.X + canvas.Bounds.Width + 0.5,
+            $"the line ({row.DesiredSize.Width}) fits in the canvas's width ({canvas.Bounds.Width})");
         window.Close();
     }
 }
