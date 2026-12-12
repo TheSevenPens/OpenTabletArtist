@@ -55,7 +55,7 @@ public partial class TestView : UserControl
             || nx < 0 || nx > 1 || ny < 0 || ny > 1)
         {
             PaintCanvas.EndStroke(); // pen points outside the canvas region — break the stroke
-            Overlay.HideCrosshair();
+            ShowAnnotations(s, at: null);
             _vm.NoteOutcome(TestViewModel.SampleOutcome.OffCanvas);
             return;
         }
@@ -66,17 +66,34 @@ public partial class TestView : UserControl
         _vm.NoteOutcome(inked ? TestViewModel.SampleOutcome.Drawn : TestViewModel.SampleOutcome.Hover);
         _vm.UpdateCanvasPosition(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height);
 
-        // The crosshair brush's mark is an annotation on the overlay, not ink. The overlay lies exactly over the
-        // canvas, so the canvas position is its position too.
-        if (_vm.BrushMode == PenBrushMode.PointerOnly)
-            Overlay.ShowCrosshair(new Point(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height));
+        ShowAnnotations(s, new Point(nx * PaintCanvas.Bounds.Width, ny * PaintCanvas.Bounds.Height));
     }
 
-    // Leaving the crosshair brush takes its crosshair away at once, not at the pen's next report.
+    /// <summary>
+    /// Puts the current brush's annotation on the overlay, at <paramref name="at"/> (canvas position; the overlay
+    /// lies exactly over the canvas), or clears it when the pen is off the canvas (null). Shown hovering as well as
+    /// drawing: the crosshair brush's crosshair, and the Tilt Azimuth brush's azimuth ellipse, so the pen's lean
+    /// is visible before it touches.
+    /// </summary>
+    internal void ShowAnnotations(PenSample s, Point? at)
+    {
+        if (at is not { } p || _vm is null)
+        {
+            Overlay.HideAll();
+            return;
+        }
+
+        if (_vm.BrushMode == PenBrushMode.PointerOnly) Overlay.ShowCrosshair(p);
+        else Overlay.HideCrosshair();
+
+        if (_vm.BrushMode == PenBrushMode.AzimuthToRotation) Overlay.ShowAzimuth(Controls.PenOverlay.AzimuthMarkFor(p, s.TiltX, s.TiltY));
+        else Overlay.HideAzimuth();
+    }
+
+    // Changing brush takes the old brush's annotation away at once, not at the pen's next report.
     private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TestViewModel.BrushMode) && _vm?.BrushMode != PenBrushMode.PointerOnly)
-            Overlay.HideCrosshair();
+        if (e.PropertyName == nameof(TestViewModel.BrushMode)) Overlay.HideAll();
     }
 
     // Typed nav creates a fresh TestView each visit; detach from the long-lived VM on unload so

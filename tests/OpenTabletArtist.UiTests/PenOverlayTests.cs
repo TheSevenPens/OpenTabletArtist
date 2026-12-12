@@ -109,6 +109,68 @@ public class PenOverlayTests
         window.Close();
     }
 
+    // --- The Tilt Azimuth brush's ellipse ------------------------------------------------------------------
+
+    private static PenSample Tilted(double tiltX, double tiltY) =>
+        new(X: 0.5, Y: 0.5, RawX: 0, RawY: 0, Pressure: 0, TiltX: tiltX, TiltY: tiltY, Twist: 0, IsDown: false);
+
+    /// <summary>The ellipse points the way the pen leans (0 toward +X, turning toward +Y), with the stamp's
+    /// proportions at twice its size.</summary>
+    [AvaloniaTheory]
+    [InlineData(30, 0, 0)]
+    [InlineData(0, 30, 90)]
+    [InlineData(-30, 0, 180)]
+    [InlineData(0, -30, 270)]
+    [InlineData(30, 30, 45)]
+    public void TheAzimuthEllipse_PointsTheWayThePenLeans(double tiltX, double tiltY, double azimuth)
+    {
+        var mark = PenOverlay.AzimuthMarkFor(new Point(50, 60), tiltX, tiltY);
+
+        Assert.Equal(new Point(50, 60), mark.Center);
+        Assert.Equal(azimuth, mark.AngleDeg, 0.01);
+        Assert.True(mark.ShowsDirection);
+        Assert.Equal(PenTestCanvas.AzimuthBrushRadius * 2, mark.RadiusY, 0.001);
+        Assert.Equal(PenTestCanvas.AzimuthBrushRadius * PenTestCanvas.AzimuthBrushElongation * 2, mark.RadiusX, 0.001);
+    }
+
+    /// <summary>An upright pen has no lean, so the ellipse shows no direction.</summary>
+    [AvaloniaFact]
+    public void AnUprightPen_ShowsNoDirection() =>
+        Assert.False(PenOverlay.AzimuthMarkFor(default, 0, 0).ShowsDirection);
+
+    /// <summary>Each brush shows its own annotation, hovering or drawing, and none off the canvas: the ellipse with
+    /// the Tilt Azimuth brush, the crosshair with the crosshair brush, nothing with the others.</summary>
+    [AvaloniaFact]
+    public void EachBrush_ShowsItsOwnAnnotation()
+    {
+        var (window, view, vm) = Show();
+        var overlay = view.FindControl<PenOverlay>("Overlay")!;
+        var at = new Point(100, 80);
+
+        vm.BrushMode = PenBrushMode.AzimuthToRotation;
+        view.ShowAnnotations(Tilted(0, 30), at);
+        Assert.Equal(90, overlay.Azimuth!.AngleDeg, 0.01);
+        Assert.Equal(at, overlay.Azimuth.Center);
+        Assert.Null(overlay.Crosshair);
+
+        vm.BrushMode = PenBrushMode.PointerOnly;
+        Assert.Null(overlay.Azimuth);   // gone as soon as the brush changes
+        view.ShowAnnotations(Tilted(0, 30), at);
+        Assert.Equal(at, overlay.Crosshair);
+        Assert.Null(overlay.Azimuth);
+
+        vm.BrushMode = PenBrushMode.PressureToSize;
+        view.ShowAnnotations(Tilted(0, 30), at);
+        Assert.Null(overlay.Crosshair);
+        Assert.Null(overlay.Azimuth);
+
+        vm.BrushMode = PenBrushMode.AzimuthToRotation;
+        view.ShowAnnotations(Tilted(0, 30), at);
+        view.ShowAnnotations(Tilted(0, 30), at: null);   // the pen left the canvas
+        Assert.Null(overlay.Azimuth);
+        window.Close();
+    }
+
     // --- Batched hand-off ----------------------------------------------------------------------------------
 
     /// <summary>A burst of reports posts one job to the UI thread, which still raises every sample, in order.</summary>
