@@ -344,6 +344,13 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     /// stopped. The other pauses are a driver that changed its own settings, which attaching a tablet it
     /// has not seen does, or another settings app (#919).
     /// </summary>
+    /// <summary>The pause panel's title: what happened, in the daemon's terms, not "Editing paused", which named
+    /// the app's reaction and not its cause. Usually the daemon now holds settings OTA did not give it; when the
+    /// artist's own change came back different, it says that instead.</summary>
+    public string SettingsPauseTitle => SaveState == SettingsSaveState.ApplyFailed
+        ? "The OTD daemon did not take your change"
+        : "The OTD daemon has new settings";
+
     public string SettingsPauseCauseText => SaveState == SettingsSaveState.ApplyFailed
         ? "The change you just made did not take. The OTD daemon answered with different settings than OTA sent it, so OTA stopped rather than guess which of them are live."
         : "Something changed the OTD daemon's settings while you were working. Attaching a new tablet can cause this, as can another settings app.";
@@ -546,6 +553,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         OnPropertyChanged(nameof(CanEditSettings));
         OnPropertyChanged(nameof(SaveFailed));
         OnPropertyChanged(nameof(SaveStatusText));
+        OnPropertyChanged(nameof(SettingsPauseTitle));
         OnPropertyChanged(nameof(SettingsPauseCauseText));
     }
 

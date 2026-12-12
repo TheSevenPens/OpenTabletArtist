@@ -572,6 +572,24 @@ public class ExplicitSettingsTests
         Assert.StartsWith(expectedStart, app.SettingsPauseCauseText);
     }
 
+    /// <summary>
+    /// The panel's title says what happened in the daemon. "Editing paused" named the app's reaction and left
+    /// the cause to the paragraph under it.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(SettingsSaveState.ApplyFailed, "The OTD daemon did not take your change")]
+    [InlineData(SettingsSaveState.ChangedElsewhere, "The OTD daemon has new settings")]
+    [InlineData(SettingsSaveState.CouldNotCheck, "The OTD daemon has new settings")]
+    public async Task ThePausePanelsTitleSaysWhatHappened(SettingsSaveState state, string expected)
+    {
+        var (app, _, _) = await Open();
+        using var lifetime = app;
+
+        app.SaveState = state;
+
+        Assert.Equal(expected, app.SettingsPauseTitle);
+    }
+
     [AvaloniaFact]
     public async Task TheCauseTextFollowsTheState()
     {
@@ -583,5 +601,6 @@ public class ExplicitSettingsTests
         app.SaveState = SettingsSaveState.ApplyFailed;
 
         Assert.Contains(nameof(app.SettingsPauseCauseText), changed);
+        Assert.Contains(nameof(app.SettingsPauseTitle), changed);
     }
 }

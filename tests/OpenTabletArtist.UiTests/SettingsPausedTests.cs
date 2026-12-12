@@ -54,10 +54,11 @@ public class SettingsPausedTests
         public bool SettingsBusy { get; init; }
         public string SaveStatusText { get; init; } = "";
         public string SettingsPauseCauseText { get; init; } = "";
+        public string SettingsPauseTitle { get; init; } = "";
     }
 
     private static (PageState State, Border Panel, Button[] Buttons) Panel(
-        bool paused, bool busy = false, string status = "", string cause = "")
+        bool paused, bool busy = false, string status = "", string cause = "", string title = "")
     {
         var state = new PageState
         {
@@ -67,6 +68,7 @@ public class SettingsPausedTests
                 SettingsBusy = busy,
                 SaveStatusText = status,
                 SettingsPauseCauseText = cause,
+                SettingsPauseTitle = title,
             },
         };
         var view = new SettingsPausedView();
@@ -97,14 +99,15 @@ public class SettingsPausedTests
     [AvaloniaFact]
     public void WhilePaused_ItNamesThePauseAndOffersTheWayOut()
     {
-        const string said = "Driver settings changed. Reload to continue.";
-        var (state, panel, buttons) = Panel(paused: true, status: said);
+        const string title = "The OTD daemon has new settings";
+        var (state, panel, buttons) = Panel(paused: true, title: title);
 
         Assert.True(panel.IsEffectivelyVisible);
 
         var text = panel.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Editing paused", text);
-        Assert.Contains(said, text);
+        Assert.Equal(title, text[0]);
+        Assert.Equal("To keep changing settings in OTA, reload them from the OTD daemon.", text[1]);
+        Assert.DoesNotContain("Editing paused", text);
 
         var reload = Assert.Single(buttons);
         Assert.Equal("Reload settings", reload.Content);
