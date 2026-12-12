@@ -19,6 +19,16 @@ public static class AppSettings
 
     private static JObject? _cache;
 
+    /// <summary>
+    /// Serializes every read and write of the in-memory settings and of the file. The cache is one shared
+    /// <see cref="JObject"/>, which is not safe to change on one thread while another serializes it, and two
+    /// writes at once race each other's swap in <c>AtomicFile</c>. Either way a write could fail and be
+    /// dropped without anyone hearing about it. The Windows test run hit exactly that on 18 Nov 2026, when a
+    /// test's first write left no settings file behind. Internal so a test can hold it across a write and
+    /// the read that checks it.
+    /// </summary>
+    internal static readonly object Gate = new();
+
     /// <summary>How the settings file loaded on startup (#21). <see cref="SettingsLoadStatus.Ok"/> normally;
     /// otherwise the file was unreadable and either preserved to a backup (recoverable) or, worse, couldn't
     /// even be moved aside. The Home health check reads this so a corrupt settings file isn't silently
@@ -40,14 +50,18 @@ public static class AppSettings
 
     public static string? Get(string key)
     {
-        return Load()[key]?.ToString();
+        lock (Gate)
+            return Load()[key]?.ToString();
     }
 
     public static void Set(string key, string value)
     {
-        var obj = Load();
-        obj[key] = value;
-        Persist(obj);
+        lock (Gate)
+        {
+            var obj = Load();
+            obj[key] = value;
+            Persist(obj);
+        }
     }
 
     /// <summary>
@@ -58,17 +72,23 @@ public static class AppSettings
     public static bool SetMany(IReadOnlyDictionary<string, string> values)
     {
         if (values.Count == 0) return true;
-        var obj = Load();
-        foreach (var (key, value) in values)
-            obj[key] = value;
-        return Persist(obj);
+        lock (Gate)
+        {
+            var obj = Load();
+            foreach (var (key, value) in values)
+                obj[key] = value;
+            return Persist(obj);
+        }
     }
 
     /// <summary>Removes a key (no-op if absent). Used to clear a snapshot's hotkey mapping (#320).</summary>
     public static void Remove(string key)
     {
-        var obj = Load();
-        if (obj.Remove(key)) Persist(obj);
+        lock (Gate)
+        {
+            var obj = Load();
+            if (obj.Remove(key)) Persist(obj);
+        }
     }
 
     /// <summary>
@@ -80,9 +100,12 @@ public static class AppSettings
     public static IReadOnlyList<string> Keys(string prefix)
     {
         var keys = new List<string>();
-        foreach (var p in Load().Properties())
-            if (p.Name.StartsWith(prefix, StringComparison.Ordinal))
-                keys.Add(p.Name);
+        lock (Gate)
+        {
+            foreach (var p in Load().Properties())
+                if (p.Name.StartsWith(prefix, StringComparison.Ordinal))
+                    keys.Add(p.Name);
+        }
         return keys;
     }
 
