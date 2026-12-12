@@ -9,7 +9,7 @@ namespace OpenTabletArtist.ViewModels;
 /// container — it holds no state of its own, just references to the shared sub-VMs, so the layout change
 /// affects nothing about how those pages work.
 ///
-/// Used by the SETTINGS <b>Drivers</b> pivot: driver cleanup on the left, the VMulti driver on the right.
+/// Used by the ADVANCED <b>Drivers</b> pivot: driver cleanup on the left, the VMulti driver on the right.
 /// </summary>
 public sealed class TwoColumnSectionViewModel
 {

@@ -9,7 +9,7 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// The pen-output section of the Plugins page (Windows only): the "pen input method" row, with the
+/// The ADVANCED → OUTPUT tab (Windows only): the "pen input method" row, with the
 /// method in use, why, and the Automatic / Windows Pen Pointer / VMulti + Windows Ink override; then the
 /// in-use method's plugin card; then the other method's card, collapsed, so a plugin that is no longer used
 /// can still be removed. See docs/design/windows-pen-pointer.md, section 6.

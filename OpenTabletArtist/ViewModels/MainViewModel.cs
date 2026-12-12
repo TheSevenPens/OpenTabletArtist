@@ -104,11 +104,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public PenOutputMethodViewModel PenOutput { get; }
     public VMultiViewModel VMulti { get; }
     /// <summary>The ADVANCED page: OpenTabletDriver's own surfaces as tabs — Daemon / Console / Configs /
-    /// Diagnostics / Plugins. Windows Ink moved onto Plugins (it is a plugin, #winink-to-plugins); VMulti
-    /// and Driver Cleanup moved to SETTINGS → Drivers (#vmulti-to-drivers, #drivers-tab).</summary>
+    /// Diagnostics / Plugins / Output / Drivers. Windows Ink moved onto Plugins (it is a plugin,
+    /// #winink-to-plugins); VMulti and Driver Cleanup share the Drivers tab, moved here from SETTINGS.</summary>
     public AdvancedViewModel Advanced { get; }
     /// <summary>The SETTINGS page: OTA's own preferences as tabs — Presets / Hotkeys / Theme / System /
-    /// Drivers / Dev — split out of ADVANCED into their own page.</summary>
+    /// Dev — split out of ADVANCED into their own page.</summary>
     public SettingsViewModel Settings { get; }
     public StartupViewModel Startup { get; } = new();
     /// <summary>The DEVELOPER content, hosted as the SETTINGS → Dev tab. Assigned in the constructor (not a field
@@ -253,9 +253,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The Health page (#1050): the findings that used to fill Home's right-hand column. Its buttons
         // navigate, so it takes the shell's navigation as callbacks.
         HealthPage = new HealthPageViewModel(_session, _daemonStatus, _health, NavigateToTabletByName,
-            () => OpenSettingsTab(SettingsTab.Drivers),  // Driver Cleanup has its own pivot (#drivers-tab)
-            () => OpenAdvancedTab(AdvancedTab.Plugins),  // Windows Ink → Plugins pivot (#winink-to-plugins)
-            () => OpenSettingsTab(SettingsTab.Drivers),  // VMulti → SETTINGS → DRIVERS (#vmulti-to-drivers)
+            () => OpenAdvancedTab(AdvancedTab.Drivers),  // Driver Cleanup → ADVANCED → DRIVERS
+            () => OpenAdvancedTab(AdvancedTab.Output),   // pen input method + its plugins → OUTPUT pivot
+            () => OpenAdvancedTab(AdvancedTab.Drivers),  // VMulti → ADVANCED → DRIVERS, beside driver cleanup
             () => OpenAdvancedTab(AdvancedTab.CustomTabletConfigs),
             NavigateToPenByName);                        // pen-behaviour "Fix" → PEN page (#pen-split)
         // The badge on the HEALTH tab: the worst finding's tier and how many there are. The tab is in the top
@@ -268,10 +268,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),
             openPen: (name, tab) => NavigateToPenByName(name, tab));   // the link to the pressure settings (#1044)
         Log = new LogViewModel(_session.Daemon, _session);
-        // The pen-output section (method + plugins) lives on PLUGINS, so it is handed to that page — and
-        // only on Windows, since PLUGINS (unlike DRIVERS) is not filtered off other platforms.
-        Plugins = new PluginsViewModel(_session, _session,
-            OperatingSystem.IsWindows() ? PenOutput : null);
+        Plugins = new PluginsViewModel(_session, _session);
         Daemon = new DaemonViewModel(_daemonStatus, _health, dialogs.ShowMessageAsync);
         // Developer page: its "introduce a real config error" commands act on the live tablet settings.
         Developer = new DeveloperViewModel(_session, _session);
@@ -279,7 +276,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The ADVANCED page groups OpenTabletDriver's own surfaces behind one page-menu entry, with
         // its own tab menu, like the tablet page. It shares the sub-view models built above.
         Filters = new FiltersViewModel(_session);
-        Advanced = new AdvancedViewModel(Daemon, Configs, Diagnostics, Log, Plugins, Filters);
+        // The pen-output section (method + plugins) is ADVANCED → OUTPUT, on Windows only: both plugins are
+        // Windows plugins, and the tab is left out of the rail when this is null.
+        // DRIVERS (Windows only): what is wrong with the machine's existing drivers on the left, the virtual
+        // pen driver OTD needs on the right. Moved here from SETTINGS.
+        Advanced = new AdvancedViewModel(Daemon, Configs, Diagnostics, Log, Plugins, Filters,
+            OperatingSystem.IsWindows() ? PenOutput : null,
+            OperatingSystem.IsWindows()
+                ? new TwoColumnSectionViewModel(new object[] { DriverCleanup }, new object[] { VMulti })
+                : null);
         // The Console tab manages its own scroll, so the outer scroll toggles as the ADVANCED tab changes
         // (not just when the top-level page changes) — re-evaluate ContentScrollBarVisibility on tab switch.
         Advanced.PropertyChanged += (_, e) =>
@@ -293,8 +298,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The SETTINGS page holds OTA's own preferences as tabs, sharing the same VM instances,
         // under its own page-menu entry in front of ADVANCED. Presets (#571) and Developer
         // (#572) are folded in as tabs.
-        Settings = new SettingsViewModel(Startup, Hotkeys, Theme, Shortcut, DesktopEntry, DriverCleanup,
-            VMulti, Presets, Developer);
+        Settings = new SettingsViewModel(Startup, Hotkeys, Theme, Shortcut, DesktopEntry, Presets, Developer);
 
         // The single TABLET page (#542): a switcher dropdown over the selected tablet's headerless detail
         // view. It resolves detail VMs through the shell (which owns the per-tablet cache + daemon plumbing).

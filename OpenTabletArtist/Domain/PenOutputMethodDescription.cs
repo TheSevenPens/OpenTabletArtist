@@ -3,7 +3,7 @@ using OtdHealth;
 namespace OpenTabletArtist.Domain;
 
 /// <summary>
-/// What the Plugins page says about the pen input method: which method is in use, why, and a warning when
+/// What the Output tab (Advanced) says about the pen input method: which method is in use, why, and a warning when
 /// the user forced a method this PC can't run. Pure, so every combination is testable without Windows.
 /// See docs/design/windows-pen-pointer.md, section 6.
 /// </summary>

@@ -5,9 +5,9 @@
 
     <!-- DataContext is the PluginsViewModel, supplied by the typed-nav DataTemplate (#15).
 
-         Two columns: the installed-plugin list on the left, the Windows Ink section on the right. Windows
-         Ink used to sit under DRIVERS beside the VMulti driver, but it installs and manages a PLUGIN — so
-         it belongs next to the list of them (#winink-to-plugins). -->
+         The installed-plugin list, in the left column. The pen-output section (the pen input method and
+         its two plugins) used to fill the right column; it moved to its own OUTPUT tab, so which method is
+         in use is easy to find and to point someone at. -->
     <!-- Neither MaxWidth nor HorizontalAlignment, matching the tablet About tab and the Developer panes.
          Both attributes worked against even columns here:
            - "Left" sizes a Grid to its CONTENT, so the star columns divided only what the content needed.
@@ -66,44 +66,5 @@
         </ItemsControl>
         </StackPanel>
 
-        <!-- Hidden off Windows, where the VM is null: nothing inside the pen-output section guards the OS
-             itself, and PLUGINS is not filtered off other platforms. -->
-        <Border Grid.Column="2" VerticalAlignment="Top" IsVisible="{Binding HasPenOutput}">
-        <StackPanel DataContext="{Binding PenOutput}">
-
-            <!-- The pen input method: which plugin delivers pressure and tilt on this PC, why, and the
-                 override (docs/design/windows-pen-pointer.md, section 6). -->
-            <c:Section>
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="Display section" Text="pen input method" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding MethodName}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding Reason}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasWarning}">
-                        <TextBlock Classes="warning" />
-                        <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
-                    <ComboBox Margin="0,8,0,0" MinWidth="220"
-                              ItemsSource="{Binding Options}"
-                              SelectedItem="{Binding SelectedOption}"
-                              AutomationProperties.Name="Pen input method" />
-                    <TextBlock Text="{Binding ChangeNote}" TextWrapping="Wrap" FontStyle="Italic"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                </StackPanel>
-            </c:Section>
-
-            <!-- The plugin the method in use needs. -->
-            <ContentControl Content="{Binding ActivePlugin}" />
-
-            <!-- The other method's plugin, collapsed: still reachable, so a plugin that is no longer used
-                 can be removed. -->
-            <Expander Margin="0,12,0,0" HorizontalAlignment="Stretch"
-                      Header="{Binding OtherPluginHeader}">
-                <ContentControl Content="{Binding OtherPlugin}" />
-            </Expander>
-        </StackPanel>
-        </Border>
     </Grid>
 </UserControl>

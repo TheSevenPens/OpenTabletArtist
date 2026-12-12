@@ -14,7 +14,7 @@ using Xunit;
 
 namespace OpenTabletArtist.UiTests;
 
-/// <summary>Phase 4 of docs/design/windows-pen-pointer.md: the Plugins page's pen-output section and the
+/// <summary>Phase 4 of docs/design/windows-pen-pointer.md: the ADVANCED → OUTPUT tab (the pen-output section) and the
 /// VMulti page, built on the real App with real view models, checked for binding errors and content.</summary>
 [Collection("AppSettingsFile")]
 public class PenOutputPagesTests : IDisposable
@@ -30,7 +30,7 @@ public class PenOutputPagesTests : IDisposable
         view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToArray();
 
     [AvaloniaFact]
-    public void ThePluginsPage_ShowsTheMethod_AndThePenPointerCard_OnASupportedPc()
+    public void TheOutputTab_ShowsTheMethod_AndThePenPointerCard_OnASupportedPc()
     {
         var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
         var health = Health();
@@ -38,12 +38,10 @@ public class PenOutputPagesTests : IDisposable
             new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.PenPointer),
             new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.VMultiWindowsInk),
             penPointerSupported: () => true, windowsVersion: () => "24H2 (build 26100.4061)");
-        var page = new PluginsViewModel(session, session, section);
-
         using var errors = BindingErrors.Capture();
-        var view = new PluginsView { DataContext = page };
+        var view = new OutputView { DataContext = section };
         HarnessTests.Show(view);
-        errors.AssertNone(nameof(PluginsView));
+        errors.AssertNone(nameof(OutputView));
 
         var texts = Texts(view);
         Assert.Contains("pen input method", texts);
@@ -51,9 +49,24 @@ public class PenOutputPagesTests : IDisposable
         Assert.Contains(texts, t => t.Contains("24H2 (build 26100.4061)") && t.Contains("no extra driver"));
         Assert.Contains("windows pen pointer plugin", texts);               // the open card is the method's
         Assert.Contains("Needs a recent version of Windows 11. No extra driver.", texts);
-        Assert.DoesNotContain("Needs the VMulti driver, on Settings → Drivers.", texts);   // collapsed card
+        Assert.DoesNotContain("Needs the VMulti driver, on Advanced → Drivers.", texts);   // collapsed card
         Assert.Contains(view.GetVisualDescendants().OfType<Expander>(),
             e => e.Header as string == "Windows Ink plugin (not in use)");
+    }
+
+    [AvaloniaFact]
+    public void ThePluginsTab_ListsPlugins_WithoutThePenOutputSection()
+    {
+        var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
+
+        using var errors = BindingErrors.Capture();
+        var view = new PluginsView { DataContext = new PluginsViewModel(session, session) };
+        HarnessTests.Show(view);
+        errors.AssertNone(nameof(PluginsView));
+
+        var texts = Texts(view);
+        Assert.Contains("installed plugins", texts);
+        Assert.DoesNotContain("pen input method", texts);
     }
 
     [AvaloniaFact]
@@ -69,7 +82,7 @@ public class PenOutputPagesTests : IDisposable
         var visible = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
             .Select(t => t.Text ?? "").ToArray();
         Assert.Contains(visible, t => t.StartsWith("Not needed on this PC"));
-        Assert.DoesNotContain("Pairs with the Windows Ink plugin, on Advanced → Plugins.", visible);
+        Assert.DoesNotContain("Pairs with the Windows Ink plugin, on Advanced → Output.", visible);
     }
 
     [AvaloniaFact]
@@ -83,6 +96,6 @@ public class PenOutputPagesTests : IDisposable
         var visible = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
             .Select(t => t.Text ?? "").ToArray();
         Assert.DoesNotContain(visible, t => t.StartsWith("Not needed on this PC"));
-        Assert.Contains("Pairs with the Windows Ink plugin, on Advanced → Plugins.", visible);
+        Assert.Contains("Pairs with the Windows Ink plugin, on Advanced → Output.", visible);
     }
 }

@@ -43,8 +43,8 @@ public partial class SettingsViewModel : ObservableObject
     private readonly HotkeysViewModel _hotkeys;
 
     public SettingsViewModel(StartupViewModel startup, HotkeysViewModel hotkeys, ThemeViewModel theme,
-        ShortcutViewModel shortcut, DesktopEntryViewModel desktopEntry, DriverCleanupViewModel driverCleanup,
-        VMultiViewModel vmulti, PresetsViewModel presets, DeveloperViewModel developer)
+        ShortcutViewModel shortcut, DesktopEntryViewModel desktopEntry,
+        PresetsViewModel presets, DeveloperViewModel developer)
     {
         _hotkeys = hotkeys;
         // The "System" pivot holds each OS's own integration capabilities, kept deliberately separate so
@@ -53,25 +53,18 @@ public partial class SettingsViewModel : ObservableObject
         // to the Windows Start-menu shortcut. macOS has no equivalent yet, so the pivot is hidden there (see
         // TabAppliesToOs).
         //
-        // Driver Cleanup used to be System's right column (#drivers-tab). It is not an integration
-        // capability — it removes somebody else's driver — and it is the longest page of the three, so it
-        // took the whole right side while Startup and Shortcut are a toggle and a checkbox. Its own pivot
-        // now, which also leaves System as a single column of two small cards.
+        // Driver Cleanup used to be System's right column (#drivers-tab), then its own DRIVERS pivot here
+        // beside VMulti; that pivot now lives on ADVANCED.
         object system = OperatingSystem.IsWindows()
             ? new CompositeSectionViewModel(startup, shortcut)
             : desktopEntry;
 
-        // Both drivers the app manages, side by side: what is wrong with the machine's existing drivers on
-        // the left, the virtual pen driver OTD needs on the right. VMulti had its own ADVANCED pivot until
-        // #vmulti-to-drivers, which is where a user looking for "drivers" would never have found it.
-        var drivers = new TwoColumnSectionViewModel(new object[] { driverCleanup }, new object[] { vmulti });
         var tabs = new SettingsTabItem[]
         {
             new("PRESETS", SettingsTab.Presets, presets),
             new("HOTKEYS", SettingsTab.Hotkeys, hotkeys),
             new("THEME", SettingsTab.Theme, theme),
             new("SYSTEM", SettingsTab.System, system),
-            new("DRIVERS", SettingsTab.Drivers, drivers),
             new("DEV", SettingsTab.Developer, developer),
         }.Where(t => TabAppliesToOs(t.Tab, OperatingSystem.IsWindows(), OperatingSystem.IsLinux())).ToArray();
         Tabs = tabs;
@@ -86,14 +79,11 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>Whether a SETTINGS pivot applies on the given OS. The <b>System</b> pivot holds OS-specific
     /// integration capabilities — the Windows pages (Startup Run key + Shortcut .lnk) on Windows, the
     /// application-menu-entry card on Linux — so it shows on both but is hidden on macOS, which has no
-    /// equivalent yet. <b>Drivers</b> is Windows-only: the conflicting drivers it finds and the cleanup tool
-    /// it runs are both Windows things, and it inherits that from the Driver Cleanup page it holds, which was
-    /// Windows-only inside System. Every other pivot is cross-platform. Pure (OS passed in, not checked
-    /// inline) so it's unit-testable — matching <see cref="AdvancedViewModel.RailTabAppliesToOs"/>.</summary>
+    /// equivalent yet. Every other pivot is cross-platform. Pure (OS passed in, not checked inline) so it's
+    /// unit-testable.</summary>
     public static bool TabAppliesToOs(SettingsTab tab, bool isWindows, bool isLinux) => tab switch
     {
         SettingsTab.System => isWindows || isLinux,
-        SettingsTab.Drivers => isWindows,
         _ => true,
     };
 

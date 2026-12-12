@@ -99,9 +99,9 @@ $targets = @(
     @('settings-hotkeys',   'settings', 'hotkeys'),
     @('settings-theme',     'settings', 'theme'),
     @('settings-system',    'settings', 'system'),
-    @('settings-drivers',   'settings', 'drivers'),
     @('advanced-daemon',    'advanced', 'daemon'),
     @('advanced-console',   'advanced', 'console'),
+    @('advanced-drivers',   'advanced', 'drivers'),
     @('advanced-configs',   'advanced', 'configs'),
     @('advanced-filters',   'advanced', 'filters'),
     @('advanced-plugins',   'advanced', 'plugins')

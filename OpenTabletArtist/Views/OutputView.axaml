@@ -1,0 +1,51 @@
+<UserControl x:Class="OpenTabletArtist.Views.OutputView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:OpenTabletArtist.Controls">
+
+    <!-- ADVANCED → OUTPUT (Windows only). DataContext is the PenOutputMethodViewModel, supplied by the
+         typed-nav DataTemplate. How the pen reaches Windows: the pen input method in use, why, the override,
+         and the plugin that method needs (with the other method's plugin collapsed below it). It used to
+         share the PLUGINS tab with the installed-plugin list; on its own tab it is the obvious place to look
+         when asking "which output is this PC using?".
+
+         The same two-column grid as PLUGINS, so the section keeps the width it had there and lines up with
+         the tab menu above it. -->
+    <Grid ColumnDefinitions="*,32,*">
+        <StackPanel Grid.Column="0">
+
+            <!-- The pen input method: which plugin delivers pressure and tilt on this PC, why, and the
+                 override (docs/design/windows-pen-pointer.md, section 6). -->
+            <c:Section>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="Display section" Text="pen input method" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding MethodName}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Reason}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasWarning}">
+                        <TextBlock Classes="warning" />
+                        <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+                    <ComboBox Margin="0,8,0,0" MinWidth="220"
+                              ItemsSource="{Binding Options}"
+                              SelectedItem="{Binding SelectedOption}"
+                              AutomationProperties.Name="Pen input method" />
+                    <TextBlock Text="{Binding ChangeNote}" TextWrapping="Wrap" FontStyle="Italic"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </c:Section>
+
+            <!-- The plugin the method in use needs. -->
+            <ContentControl Content="{Binding ActivePlugin}" />
+
+            <!-- The other method's plugin, collapsed: still reachable, so a plugin that is no longer used
+                 can be removed. -->
+            <Expander Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                      Header="{Binding OtherPluginHeader}">
+                <ContentControl Content="{Binding OtherPlugin}" />
+            </Expander>
+        </StackPanel>
+    </Grid>
+</UserControl>

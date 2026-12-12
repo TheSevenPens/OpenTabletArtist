@@ -30,8 +30,8 @@ public partial class AdvancedTabItem : ObservableObject
 
 /// <summary>
 /// The ADVANCED page: a single page in the page menu whose content has its own tab menu
-/// (a <b>flat</b> tab rail, #477), hosting OpenTabletDriver's own subpages (Daemon, Windows Ink Plugin,
-/// Configs, Diagnostics, Console, Plugins) plus the driver-management pages (VMulti, Driver Cleanup). It
+/// (a <b>flat</b> tab rail, #477), hosting OpenTabletDriver's own subpages (Daemon, Console, Output,
+/// Configs, Diagnostics, Filters, Plugins) plus the driver-management pages (VMulti, Driver Cleanup). It
 /// doesn't own those view models; it holds the shared instances so each tab can display the existing view.
 /// <see cref="SelectedTab"/> lets callers deep-link to a specific tab (e.g. a health-issue "Fix" opening
 /// the Windows Ink tab). OTA's own preference pages (Startup / Developer / Theme) live on the SETTINGS
@@ -52,27 +52,35 @@ public partial class AdvancedViewModel : ObservableObject
 
     public AdvancedViewModel(
         DaemonViewModel daemon, CustomTabletConfigsViewModel configs,
-        DiagnosticsViewModel diagnostics, LogViewModel log, PluginsViewModel plugins, FiltersViewModel filters)
+        DiagnosticsViewModel diagnostics, LogViewModel log, PluginsViewModel plugins, FiltersViewModel filters,
+        PenOutputMethodViewModel? output = null, object? drivers = null)
     {
         _diagnostics = diagnostics;
         _configs = configs;
         _filters = filters;
 
         // Daemon status + version get their own tab; the Console log is its own tab beside it. The VMULTI
-        // pivot is gone: it held one card, and that card moved to SETTINGS → DRIVERS beside driver cleanup
-        // (#vmulti-to-drivers). With it went the only Windows-only pivot here, so the rail no longer filters
-        // by OS at all.
-        var tabs = new AdvancedTabItem[]
+        // pivot is gone: it held one card, and that card joined driver cleanup on DRIVERS (#vmulti-to-drivers),
+        // which has since moved here from SETTINGS.
+        //
+        // OUTPUT (the pen input method and its plugins) and DRIVERS (driver cleanup + VMulti) are Windows-only:
+        // the composition root passes null for them elsewhere and the tabs are left out.
+        var tabs = new List<AdvancedTabItem>
         {
             new("DAEMON", AdvancedTab.Daemon, daemon),
             new("CONSOLE", AdvancedTab.Console, log),
+        };
+        if (output != null) tabs.Add(new("OUTPUT", AdvancedTab.Output, output));
+        if (drivers != null) tabs.Add(new("DRIVERS", AdvancedTab.Drivers, drivers));
+        tabs.AddRange(new AdvancedTabItem[]
+        {
             new("CONFIGS", AdvancedTab.CustomTabletConfigs, configs),
             new("DIAGNOSTICS", AdvancedTab.Diagnostics, diagnostics),
             new("FILTERS", AdvancedTab.Filters, filters),
             new("PLUGINS", AdvancedTab.Plugins, plugins),
-        };
+        });
         Tabs = tabs;
-        _allTabs = tabs;
+        _allTabs = tabs.ToArray();
         UpdateSelection();
 
         // Diagnostics and Filters are developer views: hidden unless Settings → Dev → Interface turns them on.

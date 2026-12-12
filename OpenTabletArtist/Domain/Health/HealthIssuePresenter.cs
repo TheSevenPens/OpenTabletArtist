@@ -111,7 +111,8 @@ internal static class HealthIssuePresenter
                     "Pointer, which needs no driver. Pen buttons set to a mouse click or scroll don't work with " +
                     "Windows Pen Pointer.",
                     new Remediation("Switch", RemediationArea.SwitchTabletToPenPointer, f.TabletName),
-                    Secondary: new Remediation("Review", RemediationArea.TabletPenBehavior, f.TabletName)),
+                    // Review opens ADVANCED → OUTPUT, where the pen input method is chosen.
+                    Secondary: new Remediation("Review", RemediationArea.PenPointer, f.TabletName)),
         HealthCheckCodes.TabletDynamicsOff => new HealthIssue($"tablet.dynamicsOff:{f.TabletName}", Severity(f.Severity),
                 $"{f.TabletName}: Pen Dynamics filter is off",
                 "The Pen Dynamics filter is required for pressure curve and smoothing.",
