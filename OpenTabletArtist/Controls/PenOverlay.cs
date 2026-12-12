@@ -11,7 +11,7 @@ namespace OpenTabletArtist.Controls;
 /// being part of the drawing, such as the crosshair. Moving an annotation repaints only this layer, never the
 /// ink underneath, and however many reports move it between frames, it is drawn once per frame, at the newest
 /// position. It ignores the pointer, so clicks go to whatever is under it. It draws the crosshair brush's crosshair,
-/// and the Tilt Azimuth brush's azimuth ellipse.
+/// and the orientation ellipse of the Tilt Azimuth and Barrel Rotation brushes.
 /// </summary>
 public class PenOverlay : Control
 {
@@ -19,25 +19,32 @@ public class PenOverlay : Control
     public const double CrosshairArm = 10;
 
     private static readonly IPen CrosshairPen = new ImmutablePen(Brushes.Red, 1);
-    private static readonly IPen AzimuthPen = new ImmutablePen(Brushes.Red, 1.5);
+    private static readonly IPen OrientationPen = new ImmutablePen(Brushes.Red, 1.5);
 
-    /// <summary>How much bigger the azimuth ellipse is than the Tilt Azimuth brush's stamp. Bigger, so it shows
-    /// round the ink rather than hiding under it, with the stamp's proportions, so it reads as the brush's shape.</summary>
-    public const double AzimuthMarkScale = 2;
+    /// <summary>How much bigger the orientation ellipse is than the brush's stamp. Bigger, so it shows round the ink
+    /// rather than hiding under it, with the stamp's proportions, so it reads as the brush's shape.</summary>
+    public const double OrientationMarkScale = 2;
 
-    /// <summary>The azimuth annotation: an ellipse along the pen's lean, and a line from its centre out to the
-    /// end it leans toward (the ellipse alone looks the same both ways round).</summary>
-    /// <param name="AngleDeg">The azimuth: 0 toward +X, increasing toward +Y (clockwise on screen).</param>
-    /// <param name="ShowsDirection">False when the pen reports no lean at all, so there is no direction to show.</param>
-    public sealed record AzimuthMark(Point Center, double AngleDeg, double RadiusX, double RadiusY, bool ShowsDirection);
+    /// <summary>The orientation annotation: an ellipse turned to the angle the brush uses, and a line from its centre
+    /// out to the end that angle points to (the ellipse alone looks the same both ways round).</summary>
+    /// <param name="AngleDeg">0 toward +X, increasing toward +Y (clockwise on screen), as the brush's stamp turns.</param>
+    /// <param name="ShowsDirection">False when the pen gives no angle at all, so there is no direction to show.</param>
+    public sealed record OrientationMark(Point Center, double AngleDeg, double RadiusX, double RadiusY, bool ShowsDirection);
 
-    /// <summary>The azimuth annotation for a pen at <paramref name="at"/> with the given per-axis tilt.</summary>
-    public static AzimuthMark AzimuthMarkFor(Point at, double tiltXDeg, double tiltYDeg)
+    /// <summary>The Tilt Azimuth brush's annotation: turned to the pen's azimuth, the way it leans. An upright pen
+    /// (no tilt at all) leans no way, so shows no direction.</summary>
+    public static OrientationMark AzimuthMarkFor(Point at, double tiltXDeg, double tiltYDeg) =>
+        MarkFor(at, TiltMath.Azimuth((float)tiltXDeg, (float)tiltYDeg), showsDirection: tiltXDeg != 0 || tiltYDeg != 0);
+
+    /// <summary>The Barrel Rotation brush's annotation: turned to the pen's barrel rotation. A pen that doesn't
+    /// report rotation shows no direction.</summary>
+    public static OrientationMark TwistMarkFor(Point at, double twistDeg, bool hasTwist) =>
+        MarkFor(at, twistDeg, showsDirection: hasTwist);
+
+    private static OrientationMark MarkFor(Point at, double angleDeg, bool showsDirection)
     {
-        var shortRadius = PenTestCanvas.AzimuthBrushRadius * AzimuthMarkScale;
-        return new AzimuthMark(at, TiltMath.Azimuth((float)tiltXDeg, (float)tiltYDeg),
-            shortRadius * PenTestCanvas.AzimuthBrushElongation, shortRadius,
-            ShowsDirection: tiltXDeg != 0 || tiltYDeg != 0);
+        var shortRadius = PenTestCanvas.OvalBrushRadius * OrientationMarkScale;
+        return new OrientationMark(at, angleDeg, shortRadius * PenTestCanvas.OvalBrushElongation, shortRadius, showsDirection);
     }
 
     public PenOverlay()
@@ -64,22 +71,22 @@ public class PenOverlay : Control
         InvalidateVisual();
     }
 
-    /// <summary>The azimuth annotation being drawn; null when there is none.</summary>
-    public AzimuthMark? Azimuth { get; private set; }
+    /// <summary>The orientation annotation being drawn; null when there is none.</summary>
+    public OrientationMark? Orientation { get; private set; }
 
     /// <summary>Draws <paramref name="mark"/> on the next frame.</summary>
-    public void ShowAzimuth(AzimuthMark mark)
+    public void ShowOrientation(OrientationMark mark)
     {
-        if (Azimuth == mark) return;
-        Azimuth = mark;
+        if (Orientation == mark) return;
+        Orientation = mark;
         InvalidateVisual();
     }
 
-    /// <summary>Removes the azimuth annotation on the next frame.</summary>
-    public void HideAzimuth()
+    /// <summary>Removes the orientation annotation on the next frame.</summary>
+    public void HideOrientation()
     {
-        if (Azimuth is null) return;
-        Azimuth = null;
+        if (Orientation is null) return;
+        Orientation = null;
         InvalidateVisual();
     }
 
@@ -87,7 +94,7 @@ public class PenOverlay : Control
     public void HideAll()
     {
         HideCrosshair();
-        HideAzimuth();
+        HideOrientation();
     }
 
     public override void Render(DrawingContext context)
@@ -98,16 +105,16 @@ public class PenOverlay : Control
             context.DrawLine(CrosshairPen, new Point(c.X, c.Y - CrosshairArm), new Point(c.X, c.Y + CrosshairArm));
         }
 
-        if (Azimuth is { } a)
+        if (Orientation is { } a)
         {
             // Draw it lying along +X round the origin, then rotate by the azimuth and move it to the pen. With Y down,
-            // a positive rotation turns clockwise on screen, which is the way the azimuth (and the brush's stamp) turns.
+            // a positive rotation turns clockwise on screen, which is the way the brush's stamp turns.
             var transform = Matrix.CreateRotation(a.AngleDeg * Math.PI / 180) * Matrix.CreateTranslation(a.Center.X, a.Center.Y);
             using (context.PushTransform(transform))
             {
-                context.DrawEllipse(null, AzimuthPen, default, a.RadiusX, a.RadiusY);
+                context.DrawEllipse(null, OrientationPen, default, a.RadiusX, a.RadiusY);
                 if (a.ShowsDirection)
-                    context.DrawLine(AzimuthPen, default, new Point(a.RadiusX, 0));
+                    context.DrawLine(OrientationPen, default, new Point(a.RadiusX, 0));
             }
         }
     }

@@ -301,7 +301,8 @@ public partial class TestViewModel : ObservableObject, IDisposable
         // The same formula as the pen page's tilt tab, so a pen reads the same on both.
         AzimuthText = TiltMath.Azimuth((float)s.TiltX, (float)s.TiltY).ToString("0.0") + "°";
         AltitudeText = TiltMath.Altitude((float)s.TiltX, (float)s.TiltY).ToString("0.0") + "°";
-        TwistText = s.Twist.ToString("0.0") + "°";
+        // A pen without barrel rotation shows a dash, not a twist of 0 it never measured.
+        TwistText = s.HasTwist ? s.Twist.ToString("0.0") + "°" : "—";
     }
 
     /// <summary>Publishes the report rate. Held at its last value while the pen is silent.</summary>

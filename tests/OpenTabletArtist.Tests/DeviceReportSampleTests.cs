@@ -143,4 +143,52 @@ public class DeviceReportSampleTests
         Assert.True(DeviceReportSample.TryParseWheelDeltas(r, out var deltas));
         Assert.Equal(new[] { -1, 0, 3 }, deltas);
     }
+
+    // --- Barrel rotation (OTD's IRotationReport, e.g. Wacom's Art Pen) ---
+
+    private static JObject WithRotation(int? rotation, int? minRotation = -899, int? maxRotation = 900)
+    {
+        var r = Report();
+        if (rotation is { } raw) r["Data"]!["Rotation"] = raw;
+        var pen = r["Tablet"]!["Properties"]!["Specifications"]!["Pen"]!;
+        if (minRotation is { } min) pen["MinRotation"] = min;
+        if (maxRotation is { } max) pen["MaxRotation"] = max;
+        return r;
+    }
+
+    /// <summary>The raw rotation turns into degrees over the pen's range, one full turn (the PTH-660's -899..900 is
+    /// 1800 steps of 0.2°), wrapped into 0..360.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(450, 90)]
+    [InlineData(900, 180)]
+    [InlineData(-450, 270)]
+    [InlineData(-5, 359)]
+    public void TryParse_ReadsBarrelRotation_InDegrees(int raw, double degrees)
+    {
+        Assert.True(DeviceReportSample.TryParse(WithRotation(raw), out var s));
+        Assert.True(s.HasTwist);
+        Assert.Equal(degrees, s.Twist, 3);
+    }
+
+    /// <summary>A range that starts at 0 reads the same way: steps over the range, as a fraction of a turn.</summary>
+    [Fact]
+    public void TryParse_ReadsBarrelRotation_FromARangeStartingAtZero()
+    {
+        Assert.True(DeviceReportSample.TryParse(WithRotation(900, minRotation: 0, maxRotation: 3599), out var s));
+        Assert.Equal(90, s.Twist, 3);
+    }
+
+    /// <summary>No rotation in the report, or no range to read it by: no twist, rather than a twist of 0.</summary>
+    [Theory]
+    [InlineData(null, -899, 900)]
+    [InlineData(450, null, 900)]
+    [InlineData(450, -899, null)]
+    [InlineData(450, 5, 5)]
+    public void TryParse_HasNoTwist_WithoutRotationOrItsRange(int? raw, int? min, int? max)
+    {
+        Assert.True(DeviceReportSample.TryParse(WithRotation(raw, min, max), out var s));
+        Assert.False(s.HasTwist);
+        Assert.Equal(0, s.Twist);
+    }
 }

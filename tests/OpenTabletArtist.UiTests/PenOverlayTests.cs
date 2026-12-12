@@ -129,14 +129,27 @@ public class PenOverlayTests
         Assert.Equal(new Point(50, 60), mark.Center);
         Assert.Equal(azimuth, mark.AngleDeg, 0.01);
         Assert.True(mark.ShowsDirection);
-        Assert.Equal(PenTestCanvas.AzimuthBrushRadius * 2, mark.RadiusY, 0.001);
-        Assert.Equal(PenTestCanvas.AzimuthBrushRadius * PenTestCanvas.AzimuthBrushElongation * 2, mark.RadiusX, 0.001);
+        Assert.Equal(PenTestCanvas.OvalBrushRadius * 2, mark.RadiusY, 0.001);
+        Assert.Equal(PenTestCanvas.OvalBrushRadius * PenTestCanvas.OvalBrushElongation * 2, mark.RadiusX, 0.001);
     }
 
     /// <summary>An upright pen has no lean, so the ellipse shows no direction.</summary>
     [AvaloniaFact]
     public void AnUprightPen_ShowsNoDirection() =>
         Assert.False(PenOverlay.AzimuthMarkFor(default, 0, 0).ShowsDirection);
+
+    /// <summary>The Barrel Rotation brush's ellipse turns with the barrel; a pen without rotation shows no direction.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheTwistEllipse_TurnsWithTheBarrel()
+    {
+        var mark = PenOverlay.TwistMarkFor(new Point(5, 6), 135, hasTwist: true);
+        Assert.Equal(135, mark.AngleDeg);
+        Assert.True(mark.ShowsDirection);
+        Assert.Equal(PenOverlay.AzimuthMarkFor(new Point(5, 6), 30, 0) with { AngleDeg = 135 }, mark);  // same size
+
+        Assert.False(PenOverlay.TwistMarkFor(default, 0, hasTwist: false).ShowsDirection);
+    }
 
     /// <summary>Each brush shows its own annotation, hovering or drawing, and none off the canvas: the ellipse with
     /// the Tilt Azimuth brush, the crosshair with the crosshair brush, nothing with the others.</summary>
@@ -149,25 +162,30 @@ public class PenOverlayTests
 
         vm.BrushMode = PenBrushMode.AzimuthToRotation;
         view.ShowAnnotations(Tilted(0, 30), at);
-        Assert.Equal(90, overlay.Azimuth!.AngleDeg, 0.01);
-        Assert.Equal(at, overlay.Azimuth.Center);
+        Assert.Equal(90, overlay.Orientation!.AngleDeg, 0.01);
+        Assert.Equal(at, overlay.Orientation.Center);
         Assert.Null(overlay.Crosshair);
 
         vm.BrushMode = PenBrushMode.PointerOnly;
-        Assert.Null(overlay.Azimuth);   // gone as soon as the brush changes
+        Assert.Null(overlay.Orientation);   // gone as soon as the brush changes
         view.ShowAnnotations(Tilted(0, 30), at);
         Assert.Equal(at, overlay.Crosshair);
-        Assert.Null(overlay.Azimuth);
+        Assert.Null(overlay.Orientation);
+
+        vm.BrushMode = PenBrushMode.TwistToRotation;
+        view.ShowAnnotations(Tilted(0, 30) with { Twist = 200, HasTwist = true }, at);
+        Assert.Equal(200, overlay.Orientation!.AngleDeg, 0.01);   // the barrel's turn, not the lean
+        Assert.Null(overlay.Crosshair);
 
         vm.BrushMode = PenBrushMode.PressureToSize;
         view.ShowAnnotations(Tilted(0, 30), at);
         Assert.Null(overlay.Crosshair);
-        Assert.Null(overlay.Azimuth);
+        Assert.Null(overlay.Orientation);
 
         vm.BrushMode = PenBrushMode.AzimuthToRotation;
         view.ShowAnnotations(Tilted(0, 30), at);
         view.ShowAnnotations(Tilted(0, 30), at: null);   // the pen left the canvas
-        Assert.Null(overlay.Azimuth);
+        Assert.Null(overlay.Orientation);
         window.Close();
     }
 

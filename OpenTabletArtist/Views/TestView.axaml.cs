@@ -72,8 +72,8 @@ public partial class TestView : UserControl
     /// <summary>
     /// Puts the current brush's annotation on the overlay, at <paramref name="at"/> (canvas position; the overlay
     /// lies exactly over the canvas), or clears it when the pen is off the canvas (null). Shown hovering as well as
-    /// drawing: the crosshair brush's crosshair, and the Tilt Azimuth brush's azimuth ellipse, so the pen's lean
-    /// is visible before it touches.
+    /// drawing: the crosshair brush's crosshair, and the Tilt Azimuth and Barrel Rotation brushes' orientation
+    /// ellipse, so the pen's lean or turn is visible before it touches.
     /// </summary>
     internal void ShowAnnotations(PenSample s, Point? at)
     {
@@ -86,8 +86,11 @@ public partial class TestView : UserControl
         if (_vm.BrushMode == PenBrushMode.PointerOnly) Overlay.ShowCrosshair(p);
         else Overlay.HideCrosshair();
 
-        if (_vm.BrushMode == PenBrushMode.AzimuthToRotation) Overlay.ShowAzimuth(Controls.PenOverlay.AzimuthMarkFor(p, s.TiltX, s.TiltY));
-        else Overlay.HideAzimuth();
+        if (_vm.BrushMode == PenBrushMode.AzimuthToRotation)
+            Overlay.ShowOrientation(Controls.PenOverlay.AzimuthMarkFor(p, s.TiltX, s.TiltY));
+        else if (_vm.BrushMode == PenBrushMode.TwistToRotation)
+            Overlay.ShowOrientation(Controls.PenOverlay.TwistMarkFor(p, s.Twist, s.HasTwist));
+        else Overlay.HideOrientation();
     }
 
     // Changing brush takes the old brush's annotation away at once, not at the pen's next report.
