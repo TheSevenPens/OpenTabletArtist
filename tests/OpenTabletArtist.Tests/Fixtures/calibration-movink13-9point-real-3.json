@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "tablet": "Wacom Movink 13 (DTH-135)",
+  "capturedAt": "2026-12-12 14:10",
+  "mode": "Corners",
+  "cols": 0,
+  "rows": 0,
+  "context": {
+    "digitizer": {
+      "width": 297.76,
+      "height": 169.24,
+      "maxX": 59552,
+      "maxY": 33848
+    },
+    "input": {
+      "centerX": 148.88,
+      "centerY": 84.62,
+      "width": 297.76,
+      "height": 167.49,
+      "rotation": 0
+    },
+    "output": {
+      "centerX": 3242,
+      "centerY": 2704,
+      "width": 1920,
+      "height": 1080,
+      "rotation": 0
+    },
+    "display": {
+      "number": 3,
+      "name": "Wacom DTH135",
+      "x": 2282,
+      "y": 2160,
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "points": [
+    {
+      "targetDesktopX": 2435.6,
+      "targetDesktopY": 2246.4,
+      "rawX": 5203.365,
+      "rawY": 3040.7134,
+      "samples": 600,
+      "tiltX": 38.628334,
+      "tiltY": 5.1983333
+    },
+    {
+      "targetDesktopX": 3242,
+      "targetDesktopY": 2246.4,
+      "rawX": 29766.625,
+      "rawY": 3064.4517,
+      "samples": 600,
+      "tiltX": 37.77667,
+      "tiltY": 11.235
+    },
+    {
+      "targetDesktopX": 4048.4,
+      "targetDesktopY": 2246.4,
+      "rawX": 54484.684,
+      "rawY": 3082.3933,
+      "samples": 600,
+      "tiltX": 36.013332,
+      "tiltY": 15.226666
+    },
+    {
+      "targetDesktopX": 2435.6,
+      "targetDesktopY": 2700,
+      "rawX": 5184.198,
+      "rawY": 16959.291,
+      "samples": 600,
+      "tiltX": 34.163334,
+      "tiltY": -3
+    },
+    {
+      "targetDesktopX": 3242,
+      "targetDesktopY": 2700,
+      "rawX": 29814.115,
+      "rawY": 16932.074,
+      "samples": 600,
+      "tiltX": 33.895,
+      "tiltY": 5.826667
+    },
+    {
+      "targetDesktopX": 4048.4,
+      "targetDesktopY": 2700,
+      "rawX": 54413.49,
+      "rawY": 16926.924,
+      "samples": 600,
+      "tiltX": 31.758333,
+      "tiltY": 9.691667
+    },
+    {
+      "targetDesktopX": 2435.6,
+      "targetDesktopY": 3153.6,
+      "rawX": 5198.3066,
+      "rawY": 30812.338,
+      "samples": 600,
+      "tiltX": 40.636665,
+      "tiltY": -15.316667
+    },
+    {
+      "targetDesktopX": 3242,
+      "targetDesktopY": 3153.6,
+      "rawX": 29753.008,
+      "rawY": 30758.623,
+      "samples": 600,
+      "tiltX": 37.406666,
+      "tiltY": -8
+    },
+    {
+      "targetDesktopX": 4048.4,
+      "targetDesktopY": 3153.6,
+      "rawX": 54518.688,
+      "rawY": 30763.035,
+      "samples": 600,
+      "tiltX": 33.238335,
+      "tiltY": 1.235
+    }
+  ],
+  "solved": {
+    "model": "Affine",
+    "transform": "1.0151486,0.00048272524,-0.000106839834,1.0152534,-0.0013351841,-0.00015955094",
+    "homography": "",
+    "grid": ""
+  }
+}

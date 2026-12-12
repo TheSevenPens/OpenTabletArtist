@@ -115,7 +115,11 @@ public class CalibrationErrorMapColumnTests
         var figures = view.FindControl<ItemsControl>("CalibrationFigures")!;
         var labels = figures.Items.Cast<CalibrationFigure>().Select(f => f.Label).ToArray();
         Assert.Equal(["Typical offset", "Worst offset", "Typical pen tilt azimuth", "Typical pen tilt altitude"], labels);
-        Assert.All(figures.Items.Cast<CalibrationFigure>(), f => Assert.Matches(@"^\d+ ?(px|°)", f.Value));
+        // The offsets lead with a physical distance, their pixels after; the tilt is in degrees.
+        var values = figures.Items.Cast<CalibrationFigure>().Select(f => f.Value).ToArray();
+        Assert.Matches(@"^\d+\.\d mm \(\d+ px\)$", values[0]);
+        Assert.Matches(@"^\d+\.\d mm \(\d+ px\)$", values[1]);
+        Assert.All(values[2..], v => Assert.Matches(@"^\d+°", v));
         window.Close();
     }
 

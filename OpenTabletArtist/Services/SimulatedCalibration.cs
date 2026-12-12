@@ -40,6 +40,8 @@ public static class SimulatedCalibration
 
         var fingerprint = CalibrationProfile.Fingerprint(input, output, display.Number);
         var report = BuildReport(display, targetsDesktop, measuredRaw, digi, input, output, rng);
+        var (mmX, mmY) = AbsolutePositionMapper.MmPerPixel(input, output);
+        report = report with { MmPerPixelX = mmX, MmPerPixelY = mmY };
         error = "";
         return new CalibrationProfile.CalibrationData(m, Enabled: true, Fingerprint: fingerprint) with { Report = report };
     }

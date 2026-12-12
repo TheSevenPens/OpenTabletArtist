@@ -1,6 +1,8 @@
+using System;
 using System.Linq;
 using System.Numerics;
 using OpenTabletArtist.Domain;
+using OpenTabletArtist.Services;
 using Xunit;
 
 namespace OpenTabletArtist.Tests;
@@ -172,6 +174,50 @@ public class CalibrationModelsTests
 
         Assert.Null(new CalibrationReport("Main", "t", pts).ScreenSize);
         Assert.Null(CalibrationReport.TryParse("Main|t|384,216,1,2,390,220,6|wide"));
+    }
+
+    /// <summary>A report records how much of the tablet a screen pixel covers, so its offsets can be given in
+    /// millimetres; it round-trips, and a report without it still reads, in pixels only.</summary>
+    [Fact]
+    public void CalibrationReport_GivesItsOffsetsInMillimetres()
+    {
+        // One tap 10 px right of its target, one 10 px below, at 0.155 mm a pixel across and 0.2 mm down.
+        var pts = new[]
+        {
+            new CalibrationReportPoint(100f, 100f, 1f, 1f, 110f, 100f, 6),
+            new CalibrationReportPoint(500f, 500f, 2f, 2f, 500f, 510f, 6),
+        };
+        var report = new CalibrationReport("D", "t", pts, 1920, 1080, 0.155f, 0.2f);
+
+        var parsed = CalibrationReport.TryParse(report.Serialize())!;
+        Assert.Equal(0.155f, parsed.MmPerPixelX);
+        Assert.Equal(0.2f, parsed.MmPerPixelY);
+        Assert.Equal(1.55f, parsed.ErrorMm(parsed.Points[0]), 3);
+        Assert.Equal(2.0f, parsed.ErrorMm(parsed.Points[1]), 3);
+        var fit = parsed.ComputeFit()!.Value;
+        Assert.Equal(2.0f, fit.MaxErrorMm, 3);
+        Assert.Equal(MathF.Sqrt((1.55f * 1.55f + 4f) / 2), fit.RmsErrorMm, 3);
+
+        var unscaled = CalibrationReport.TryParse(new CalibrationReport("D", "t", pts, 1920, 1080).Serialize())!;
+        Assert.False(unscaled.HasPhysicalScale);
+        Assert.False(unscaled.ComputeFit()!.Value.HasMm);
+    }
+
+    /// <summary>A real 9-point calibration on a MovInk 13, read the way an imported capture is: its offsets come
+    /// out in millimetres, as measured from its own taps (0.155 mm a pixel on that 1920×1080 screen).</summary>
+    [Fact]
+    public void ARealCapture_GivesItsOffsetsInMillimetres()
+    {
+        var json = System.IO.File.ReadAllText(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "Fixtures", "calibration-movink13-9point-real-1.json"));
+        var capture = CalibrationCapture.FromJson(json)!;
+        var report = CalibrationCaptureService.ToCalibrationData(capture, "fp")!.Report!;
+
+        Assert.Equal(297.76f / 1920, report.MmPerPixelX, 5);
+        Assert.Equal(167.49f / 1080, report.MmPerPixelY, 5);
+        var fit = report.ComputeFit()!.Value;
+        Assert.Equal(1.84f, fit.RmsErrorMm, 2);
+        Assert.Equal(2.75f, fit.MaxErrorMm, 2);
     }
 
     [Fact]

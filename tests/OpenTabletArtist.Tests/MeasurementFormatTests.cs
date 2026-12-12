@@ -29,6 +29,16 @@ public class MeasurementFormatTests
     public void Imperial_ALengthIsInInches(double mm, string expected) =>
         Assert.Equal(expected, TabletAboutInfo.FormatLength(mm, MeasurementUnits.Imperial));
 
+    /// <summary>A small distance, such as a calibration offset, keeps enough digits to tell 1.8 mm from 2.1 mm in
+    /// either unit.</summary>
+    [Theory]
+    [InlineData(1.84, MeasurementUnits.Metric, "1.8 mm")]
+    [InlineData(0.5, MeasurementUnits.Metric, "0.5 mm")]
+    [InlineData(1.84, MeasurementUnits.Imperial, "0.072 in")]
+    [InlineData(25.4, MeasurementUnits.Imperial, "1.000 in")]
+    public void ASmallLength_KeepsItsDigits(double mm, MeasurementUnits units, string expected) =>
+        Assert.Equal(expected, TabletAboutInfo.FormatSmallLength(mm, units));
+
     /// <summary>A size writes the unit once for the pair: "269 × 168 mm", not "269 mm × 168 mm".</summary>
     [Fact]
     public void ASizeWritesItsUnitOnce()

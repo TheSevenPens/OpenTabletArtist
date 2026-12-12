@@ -35,6 +35,11 @@ public static class AbsolutePositionMapper
         return res;
     }
 
+    /// <summary>How many millimetres of the tablet's surface one output pixel covers, across and down the screen:
+    /// the input area's size over the output's. Lengths only, so a rotated mapping gives the same answer.</summary>
+    public static (float X, float Y) MmPerPixel(MappingArea input, MappingArea output) =>
+        output.Width > 0 && output.Height > 0 ? (input.Width / output.Width, input.Height / output.Height) : (0, 0);
+
     /// <summary>Map a raw tablet point to a virtual-desktop pixel. Returns null when the inputs are
     /// degenerate, or when <paramref name="areaLimiting"/> is on and the point falls outside the
     /// output rect (matching OTD, where limiting drops the report). Clamps to the output rect when

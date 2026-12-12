@@ -465,8 +465,9 @@ public partial class CalibrationViewModel : ObservableObject
         var display = $"{_ctx.Display.DisplayTitle} ({_ctx.Display.Width}×{_ctx.Display.Height})";
         // The targets are spread over the output area (relative to its origin), so that is the screen they are in:
         // on a pen display, as calibration is meant for, the whole display.
+        var (mmX, mmY) = AbsolutePositionMapper.MmPerPixel(_ctx.Input, _ctx.Output);
         return new CalibrationReport(display, DateTime.Now.ToString("yyyy-MM-dd HH:mm"), points,
-            (int)MathF.Round(_ctx.Output.Width), (int)MathF.Round(_ctx.Output.Height));
+            (int)MathF.Round(_ctx.Output.Width), (int)MathF.Round(_ctx.Output.Height), mmX, mmY);
     }
 
     // --- Commands ---

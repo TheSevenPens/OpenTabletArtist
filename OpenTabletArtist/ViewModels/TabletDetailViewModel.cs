@@ -474,9 +474,19 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         finally { _refreshingCalibration = false; }
     }
 
+    // The report shown, kept so a change of units can print its figures again.
+    private CalibrationReport? _shownCalibrationReport;
+
+    // An offset as a distance on the tablet's surface, in the chosen unit, with its pixels after: pixels alone mean
+    // a different size at every display resolution. Pixels only, for a report that didn't record the scale.
+    private static string FormatOffset(float px, float mm) => float.IsNaN(mm)
+        ? $"{px:0} px"
+        : $"{TabletAboutInfo.FormatSmallLength(mm, UnitsSettings.Current)} ({px:0} px)";
+
     // Rebuild the report rows from the calibration's stored points (#460), or clear them if none.
     private void UpdateCalibrationReport(CalibrationReport? report)
     {
+        _shownCalibrationReport = report;
         CalibrationReportRows.Clear();
         CalibrationFitText = "";
         CalibrationFitWarning = "";
@@ -524,16 +534,16 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // is flagged as a likely misfire — the practical "this capture looks off" signal.
         if (report.ComputeFit() is { } fit)
         {
-            CalibrationFitText = $"Pointing error corrected: {fit.RmsErrorPx:0} px RMS · up to {fit.MaxErrorPx:0} px";
+            CalibrationFitText = $"Pointing error corrected: {FormatOffset(fit.RmsErrorPx, fit.RmsErrorMm)} RMS · up to {FormatOffset(fit.MaxErrorPx, fit.MaxErrorMm)}";
             // Both, deliberately. A single average is the thing the map exists to replace: the drift usually
             // grows toward one corner, and "typical" alone hides that.
-            CalibrationFigures.Add(new("Typical offset", $"{fit.RmsErrorPx:0} px"));
-            CalibrationFigures.Add(new("Worst offset", $"{fit.MaxErrorPx:0} px"));
+            CalibrationFigures.Add(new("Typical offset", FormatOffset(fit.RmsErrorPx, fit.RmsErrorMm)));
+            CalibrationFigures.Add(new("Worst offset", FormatOffset(fit.MaxErrorPx, fit.MaxErrorMm)));
             HasCalibrationFit = true;
             if (fit.HasOutlier && fit.OutlierIndex < report.Points.Count)
             {
                 CalibrationFitWarning =
-                    $"Point {fit.OutlierIndex + 1} stands out ({report.Points[fit.OutlierIndex].ErrorPx:0} px) — " +
+                    $"Point {fit.OutlierIndex + 1} stands out ({FormatOffset(report.Points[fit.OutlierIndex].ErrorPx, report.ErrorMm(report.Points[fit.OutlierIndex]))}) — " +
                     "that tap may have missed the target; consider redoing the calibration.";
                 HasCalibrationFitWarning = true;
             }
@@ -2553,6 +2563,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private void OnUnitsChanged()
     {
         RefreshAbout();
+        UpdateCalibrationReport(_shownCalibrationReport);   // its offsets are lengths too
         OnPropertyChanged(nameof(ActiveAreaFullText));
         OnPropertyChanged(nameof(ActiveAreaUsedText));
         OnPropertyChanged(nameof(FullDiagonalText));
