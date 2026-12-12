@@ -165,6 +165,27 @@ public class PenDiagramGeometryTests
         Assert.Equal(new Point2(column + CardGap + EndHeadingInset, ConnectorEndY), lines[1].Points[^1]);
     }
 
+    /// <summary>The lines point at the tip and the eraser from below, a gap short of them, rather than touching them:
+    /// each starts under the middle of its end, below the widest part of it.</summary>
+    [Fact]
+    public void TheEndLines_StartAGapBelowTheTipAndTheEraser()
+    {
+        foreach (var (start, end) in new[]
+                 {
+                     (TipPoint, OpenTabletArtist.Controls.PenArtwork.Tip(PenLength)),
+                     (EraserPoint, OpenTabletArtist.Controls.PenArtwork.Eraser(PenLength)),
+                 })
+        {
+            Assert.InRange(start.X, PenLeft + end.From, PenLeft + end.To);     // under the end, not past it
+            Assert.Equal(PenCenterY + end.HalfWidth + EndGap, start.Y, 6);      // below its widest point, by the gap
+            Assert.True(EndGap >= 6, "a gap you can see");
+        }
+        // The tip is the cone and the nib, not the nib alone; the eraser is the cap; neither is a sliver.
+        Assert.InRange(OpenTabletArtist.Controls.PenArtwork.Tip(PenLength).To, 50, 100);
+        Assert.InRange(OpenTabletArtist.Controls.PenArtwork.Eraser(PenLength).To
+                       - OpenTabletArtist.Controls.PenArtwork.Eraser(PenLength).From, 15, 40);
+    }
+
     [Theory]
     [InlineData(696)]
     [InlineData(1000)]

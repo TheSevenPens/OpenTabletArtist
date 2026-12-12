@@ -67,6 +67,33 @@ public static class PenArtwork
     /// <summary>The pen's largest half-thickness as a share of its length, so a caller can leave room for it.</summary>
     public const double MaxHalfWidthPerLength = (2536.306 - CenterX) / DrawingLength;
 
+    /// <summary>One end of the pen lying down: where it starts and ends along the pen, measured from the tip's end,
+    /// and its largest half-thickness, all at the pen's drawn <c>length</c>.</summary>
+    public readonly record struct EndSpan(double From, double To, double HalfWidth)
+    {
+        public double Middle => (From + To) / 2;
+    }
+
+    // Where the tip starts: the pen's widest point, its swell, from which it narrows all the way to the nib. Starting
+    // any later cuts the cone across its middle; the nib alone is a sliver at any size worth drawing.
+    private const double ConeStartY = 4037.548, ConeStartX = 2536.306;
+    // The eraser: its dome down to its seam, and its widest point, just above the seam.
+    private const double EraserSeamY = 391.864, EraserWidestX = 2428.795;
+
+    /// <summary>The tip as an artist means it: everything from the swell, where the pen is widest, to the nib.</summary>
+    public static EndSpan Tip(double length)
+    {
+        double s = length / DrawingLength;
+        return new EndSpan(0, (TipY - ConeStartY) * s, (ConeStartX - CenterX) * s);
+    }
+
+    /// <summary>The eraser: from its seam to the end of its dome.</summary>
+    public static EndSpan Eraser(double length)
+    {
+        double s = length / DrawingLength;
+        return new EndSpan((TipY - EraserSeamY) * s, length, (EraserWidestX - CenterX) * s);
+    }
+
     /// <summary>
     /// Draws the closed outline lying down: the tip's end at <paramref name="left"/>, the eraser's end
     /// <paramref name="length"/> further on, the centre line at <paramref name="centerY"/>.

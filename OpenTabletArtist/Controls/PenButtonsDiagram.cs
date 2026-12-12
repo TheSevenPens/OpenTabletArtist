@@ -28,6 +28,8 @@ public sealed class PenButtonsDiagram : Control
         AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(StrokeBrush));
     public static readonly StyledProperty<IBrush?> AccentBrushProperty =
         AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(AccentBrush));
+    public static readonly StyledProperty<IBrush?> EndFillBrushProperty =
+        AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(EndFillBrush));
 
     /// <summary>How many barrel buttons the pen has (1 to 3).</summary>
     public int ButtonCount { get => GetValue(ButtonCountProperty); set => SetValue(ButtonCountProperty, value); }
@@ -41,11 +43,16 @@ public sealed class PenButtonsDiagram : Control
     public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
     public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
+    /// <summary>With <see cref="PointAtEnds"/>, the colour of the tip and the eraser, so the two parts the tab is about
+    /// stand out from the rest of the pen. Laid over the pen's own fill at <see cref="EndFillOpacity"/>: a tint, not a
+    /// block of colour.</summary>
+    public IBrush? EndFillBrush { get => GetValue(EndFillBrushProperty); set => SetValue(EndFillBrushProperty, value); }
+    public const double EndFillOpacity = 0.35;
 
     static PenButtonsDiagram()
     {
         AffectsRender<PenButtonsDiagram>(ButtonCountProperty, ShowConnectorsProperty, CardGapProperty, PointAtEndsProperty,
-            FillBrushProperty, StrokeBrushProperty, AccentBrushProperty);
+            FillBrushProperty, StrokeBrushProperty, AccentBrushProperty, EndFillBrushProperty);
         AffectsMeasure<PenButtonsDiagram>(ShowConnectorsProperty);
     }
 
@@ -82,6 +89,16 @@ public sealed class PenButtonsDiagram : Control
     private void DrawPen(DrawingContext ctx, IPen? outline)
     {
         ctx.DrawGeometry(FillBrush, outline, PenBody);
+        if (PointAtEnds && EndFillBrush is ISolidColorBrush endColour)
+        {
+            var tint = new SolidColorBrush(endColour.Color, EndFillOpacity);
+            // The body's own outline, filled again inside a band across each end: the shape stays exact, and the
+            // outline is drawn over it again so the colour does not cover the edge.
+            double top = PenDiagramGeometry.PenCenterY - 40, height = 80;
+            foreach (var end in new[] { PenArtwork.Tip(PenDiagramGeometry.PenLength), PenArtwork.Eraser(PenDiagramGeometry.PenLength) })
+                using (ctx.PushClip(new Rect(PenDiagramGeometry.PenLeft + end.From, top, end.To - end.From, height)))
+                    ctx.DrawGeometry(tint, outline, PenBody);
+        }
         if (outline is not null) ctx.DrawGeometry(null, outline, PenSeams);
     }
 

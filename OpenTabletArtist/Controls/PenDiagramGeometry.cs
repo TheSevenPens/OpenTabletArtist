@@ -85,14 +85,20 @@ public static class PenDiagramGeometry
     /// column's heading ("tip", "eraser"), which sits at the column's edge.</summary>
     public const double EndHeadingInset = 12;
 
-    /// <summary>The ends of the pen, where the lines on the basics tab start: the nib's point and the far end of the
-    /// eraser cap, both on the centre line.</summary>
-    public static Point2 TipPoint => new(PenLeft, PenCenterY);
-    public static Point2 EraserPoint => new(PenLeft + PenLength, PenCenterY);
+    /// <summary>How far below the tip and the eraser the basics tab's lines start. They point at the ends rather than
+    /// touching them, so the ends read as what is being shown, not as where a wire is attached.</summary>
+    public const double EndGap = 8;
+
+    /// <summary>Where the basics tab's lines start: under the middle of the tip (the cone and the nib) and of the eraser,
+    /// <see cref="EndGap"/> below the widest part of each, so the gap is at least that everywhere along the end.</summary>
+    public static Point2 TipPoint => Under(PenArtwork.Tip(PenLength));
+    public static Point2 EraserPoint => Under(PenArtwork.Eraser(PenLength));
+
+    private static Point2 Under(PenArtwork.EndSpan end) => new(PenLeft + end.Middle, PenCenterY + end.HalfWidth + EndGap);
 
     /// <summary>
-    /// The basics tab's two lines: from the nib down to the tip's column (the first) and from the end of the eraser
-    /// down to the eraser's column (the second), in a row of two equal columns. Each drops straight down from its
+    /// The basics tab's two lines: from under the tip down to the tip's column (the first) and from under the eraser
+    /// down to the eraser's column (the second), in a row of two equal columns. Each drops straight down from below its
     /// end, runs along at one level below the pen and drops again to just above its column's heading. The tip's run
     /// stays at the far left and the eraser's at the right, so the two never meet.
     /// </summary>
