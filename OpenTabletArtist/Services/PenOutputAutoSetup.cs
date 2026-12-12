@@ -6,18 +6,16 @@ using OtdHealth;
 namespace OpenTabletArtist.Services;
 
 /// <summary>
-/// Makes pen pressure and tilt "just work" so the user never has to learn about output modes. On each
-/// data load it resolves the pen-output method (<see cref="PenOutputMethod.Current"/>: Windows Pen Pointer
-/// on PCs that support it, VMulti + Windows Ink otherwise), silently installs that method's plugin when
-/// it's missing, and switches detected tablets that have no pen-output mode onto the method's absolute mode.
+/// Makes pen pressure and tilt "just work" so the user never has to learn about output modes
+/// (docs/design/per-tablet-pen-output.md). On each data load it silently installs both pen-output plugins
+/// when missing (Windows Ink, and Windows Pen Pointer where this Windows may run it), and puts detected
+/// tablets that have no pen-output mode onto the default method, VMulti + Windows Ink.
 ///
 /// <list type="bullet">
-/// <item>VMulti + Windows Ink: the mode switch waits for VMulti to be functional, because Windows Ink
-/// without its virtual device stops the pointer.</item>
-/// <item>Windows Pen Pointer: no driver is needed. The switch stops once the plugin has failed to create
-/// its device this session (<see cref="PenPointerFailureMonitor"/>), so a broken PC isn't made worse.</item>
-/// <item>Tablets already on Windows Ink are never moved to Windows Pen Pointer silently (design decision 3):
-/// health offers that as a one-click recommendation instead.</item>
+/// <item>The mode switch waits for VMulti to be functional, because Windows Ink without its virtual device
+/// stops the pointer.</item>
+/// <item>The method is per tablet and the user's to change (About › Output): auto-setup never moves a
+/// tablet from one method to the other.</item>
 /// </list>
 ///
 /// Respects per-tablet opt-outs when the user deliberately chose another output mode (#380). Runs only on a
@@ -29,29 +27,20 @@ public sealed class PenOutputAutoSetup : IDisposable
     private readonly AppSession _session;
     private readonly SetupActions _setup;
     private readonly HealthService _health;
-    private readonly PenPointerFailureMonitor? _penPointerFailures;
-    private readonly Func<PenOutputBackend> _method;
+    private readonly Func<bool?> _penPointerSupported;
 
     private bool _busy;
     private readonly Dictionary<PenOutputBackend, int> _installAttempts = new(); // bounded retries per session (#397)
 
-    public PenOutputAutoSetup(AppSession session, HealthService health,
-        PenPointerFailureMonitor? penPointerFailures = null, Func<PenOutputBackend>? method = null)
+    public PenOutputAutoSetup(AppSession session, HealthService health, Func<bool?>? penPointerSupported = null)
     {
         _session = session;
         _health = health;
-        _penPointerFailures = penPointerFailures;
-        _method = method ?? (() => PenOutputMethod.Current);
+        _penPointerSupported = penPointerSupported ?? (() => PenOutputMethod.PenPointerSupported);
         _setup = new SetupActions(session, session);
         _session.DataLoaded += OnDataLoaded;
         _session.PropertyChanged += OnSessionPropertyChanged;
-        PenOutputSettings.Changed += OnPreferenceChanged;
     }
-
-    /// <summary>A new pen input method takes effect now, not at the next data load: install its plugin and
-    /// set up tablets that have no pen mode.</summary>
-    private void OnPreferenceChanged() =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(OnDataLoaded);
 
     private void OnSessionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -73,14 +62,24 @@ public sealed class PenOutputAutoSetup : IDisposable
         _busy = true;
         try
         {
-            var backend = _method();
-            var plugin = new PenOutputPluginService(backend);
-            await EnsurePluginInstalledAsync(backend, plugin);
-            await EnsurePenOutputEnabledAsync(backend, plugin);
+            foreach (var backend in PluginsToInstall(_penPointerSupported()))
+            {
+                try { await EnsurePluginInstalledAsync(backend, new PenOutputPluginService(backend)); }
+                catch { /* best-effort: one plugin failing must not stop the other */ }
+            }
+            await EnsureDefaultPenOutputAsync();
         }
         catch { /* best-effort — manual controls remain as a fallback */ }
         finally { _busy = false; }
     }
+
+    /// <summary>The plugins auto-setup keeps installed: both, except Windows Pen Pointer on a Windows known
+    /// not to run it. An unknown capability still installs it: the plugin is harmless, and the user may pick
+    /// it. Pure so it can be tested.</summary>
+    internal static IReadOnlyList<PenOutputBackend> PluginsToInstall(bool? penPointerSupported) =>
+        penPointerSupported == false
+            ? [PenOutputBackend.VMultiWindowsInk]
+            : [PenOutputBackend.VMultiWindowsInk, PenOutputBackend.PenPointer];
 
     private async Task EnsurePluginInstalledAsync(PenOutputBackend backend, PenOutputPluginService plugin)
     {
@@ -100,47 +99,19 @@ public sealed class PenOutputAutoSetup : IDisposable
         await PluginInstallApplier.ApplyAsync(_session, outcome);
     }
 
-    private async Task EnsurePenOutputEnabledAsync(PenOutputBackend backend, PenOutputPluginService plugin)
+    private async Task EnsureDefaultPenOutputAsync()
     {
-        // The plugin provides the output mode: without it, the mode can't load.
-        if (plugin.ReadInstalled(_session.PluginDirectory) == null) return;
-
-        var vmultiFunctional = backend == PenOutputBackend.VMultiWindowsInk && await VMultiIsFunctionalAsync();
-        var plan = Plan(backend, PenOutputSettings.Preference, PenOutputMethod.PenPointerSupported,
-            vmultiFunctional, _penPointerFailures?.HasFailed == true);
-        if (!plan.Switch) return;
+        const PenOutputBackend backend = PenOutput.DefaultBackend;
+        // The plugin provides the output mode: without it, the mode can't load. And Windows Ink without a
+        // working VMulti stops the pointer, so wait for the driver.
+        if (new PenOutputPluginService(backend).ReadInstalled(_session.PluginDirectory) == null) return;
+        if (!await VMultiIsFunctionalAsync()) return;
 
         // Delegate the mode-set to the shared SetupActions path (the same one the manual "enable" button
         // uses), passing a filter so tablets the user deliberately opted out of are skipped (#380/#406).
-        await _setup.SetDetectedTabletsToPenOutputAsync(backend, t => !WinInkAutoOptOut.IsOptedOut(t),
-            plan.ReplaceOtherPenOutput);
+        // Only tablets on no pen mode are touched: a tablet on either method keeps it.
+        await _setup.SetDetectedTabletsToPenOutputAsync(backend, t => !WinInkAutoOptOut.IsOptedOut(t));
     }
-
-    /// <summary>What auto-setup does with the tablets once the plugin is installed.</summary>
-    /// <param name="Switch">Whether to switch tablets onto the method's mode at all.</param>
-    /// <param name="ReplaceOtherPenOutput">Whether a tablet on the other pen-output method is switched too.</param>
-    public readonly record struct SetupPlan(bool Switch, bool ReplaceOtherPenOutput);
-
-    /// <summary>
-    /// The decision, pure so it can be tested.
-    ///
-    /// <list type="bullet">
-    /// <item>VMulti + Windows Ink switches only once VMulti is functional. It also moves tablets off Windows
-    /// Pen Pointer, but only when Pen Pointer can't be what the user wants: they chose VMulti explicitly, or
-    /// this Windows can't run Pen Pointer. An unknown capability is not enough, since a probe failure on a
-    /// PC where Pen Pointer works would otherwise undo it.</item>
-    /// <item>Windows Pen Pointer switches unless the plugin has failed to start this session. It never
-    /// moves tablets off Windows Ink (design decision 3).</item>
-    /// </list>
-    /// </summary>
-    public static SetupPlan Plan(PenOutputBackend backend, PenOutputPreference preference, bool? penPointerSupported,
-        bool vmultiFunctional, bool penPointerFailed) => backend switch
-    {
-        PenOutputBackend.VMultiWindowsInk => new SetupPlan(vmultiFunctional,
-            vmultiFunctional && (preference == PenOutputPreference.VMultiWindowsInk || penPointerSupported == false)),
-        PenOutputBackend.PenPointer => new SetupPlan(!penPointerFailed, false),
-        _ => new SetupPlan(false, false),
-    };
 
     /// <summary>Whether the virtual pen has a working HID control channel, from the shared health report
     /// rather than a probe of our own, so this agrees with Home and the VMulti page. Waits for the
@@ -153,6 +124,5 @@ public sealed class PenOutputAutoSetup : IDisposable
     {
         _session.DataLoaded -= OnDataLoaded;
         _session.PropertyChanged -= OnSessionPropertyChanged;
-        PenOutputSettings.Changed -= OnPreferenceChanged;
     }
 }

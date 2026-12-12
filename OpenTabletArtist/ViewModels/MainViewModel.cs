@@ -219,10 +219,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // doesn't span every monitor out of the box. Only ever acts once per tablet (persisted).
         _autoMapper = new TabletAutoMapper(_session);
 
-        // Pen-output auto-setup: install the plugin of the pen-output method in use (Windows Pen Pointer,
-        // or Windows Ink with VMulti) if missing, and switch tablets with no pen mode onto it, so the user
-        // never has to configure pressure and tilt themselves.
-        _penOutputAutoSetup = new PenOutputAutoSetup(_session, _health, _penPointerFailures);
+        // Pen-output auto-setup: install both pen-output plugins if missing, and put tablets with no pen mode
+        // on the default method, Windows Ink, so the user never has to configure pressure and tilt themselves.
+        _penOutputAutoSetup = new PenOutputAutoSetup(_session, _health);
 
         // Global hotkeys (#320, #89): one shared hotkey window; the profile-switch manager and the
         // monitor-cycle manager each register their own chords on it and filter presses by their ids.
