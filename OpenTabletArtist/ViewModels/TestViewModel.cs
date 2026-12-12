@@ -180,6 +180,9 @@ public partial class TestViewModel : ObservableObject, IDisposable
     [ObservableProperty][NotifyPropertyChangedFor(nameof(RawText))] private string _rawXText = "—";
     [ObservableProperty][NotifyPropertyChangedFor(nameof(RawText))] private string _rawYText = "—";
     [ObservableProperty] private string _pressureText = "—";
+    /// <summary>The pressure as the tablet counts it (0 up to its maximum, such as 8191), before it is divided
+    /// into the 0 to 1 that <see cref="PressureText"/> shows.</summary>
+    [ObservableProperty] private string _rawPressureText = "—";
     [ObservableProperty][NotifyPropertyChangedFor(nameof(TiltText))] private string _tiltXText = "—";
     [ObservableProperty][NotifyPropertyChangedFor(nameof(TiltText))] private string _tiltYText = "—";
     [ObservableProperty][NotifyPropertyChangedFor(nameof(AzAltText))] private string _azimuthText = "—";
@@ -270,7 +273,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
         const string none = "—";
         CanvasXText = CanvasYText = RawXText = RawYText = none;
         TiltXText = TiltYText = none;
-        PressureText = AzimuthText = AltitudeText = TwistText = HoverText = RateText = none;
+        PressureText = RawPressureText = AzimuthText = AltitudeText = TwistText = HoverText = RateText = none;
     }
 
     /// <summary>Formats the latest stashed values into the readout text. Runs on the refresh timer; public so
@@ -292,6 +295,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
         RawXText = s.RawX.ToString("0.#");
         RawYText = s.RawY.ToString("0.#");
         PressureText = s.Pressure.ToString("0.000");
+        RawPressureText = s.RawPressure.ToString("0");
         TiltXText = s.TiltX.ToString("0.0") + "°";
         TiltYText = s.TiltY.ToString("0.0") + "°";
         // The same formula as the pen page's tilt tab, so a pen reads the same on both.

@@ -56,8 +56,9 @@ public class ScribbleCanvasActionsTests
         var canvasRight = canvasTopLeft.X + canvas.Bounds.Width;
 
         var copy = Action(view, "Copy drawing");
+        var export = Action(view, "Export drawing as PNG");
         var clear = Action(view, "Clear canvas");
-        foreach (var button in new[] { copy, clear })
+        foreach (var button in new[] { copy, export, clear })
         {
             var at = button.TranslatePoint(default, view)!.Value;
             Assert.True(at.Y + button.Bounds.Height <= canvasTopLeft.Y, "the button is above the canvas");
@@ -66,7 +67,10 @@ public class ScribbleCanvasActionsTests
         }
         var clearAt = clear.TranslatePoint(default, view)!.Value;
         Assert.Equal(canvasRight, clearAt.X + clear.Bounds.Width, 0.5);
-        Assert.True(copy.TranslatePoint(default, view)!.Value.X < clearAt.X, "copy comes before clear");
+        var exportAt = export.TranslatePoint(default, view)!.Value;
+        Assert.True(copy.TranslatePoint(default, view)!.Value.X < exportAt.X, "export comes right after copy");
+        Assert.True(exportAt.X < clearAt.X, "and before clear");
+        Assert.IsNotType<string>(export.Content); // an icon, no word
 
         Assert.DoesNotContain(view.GetVisualDescendants().OfType<Button>(),
             b => b.Content is "Clear" or "Copy");
@@ -86,7 +90,7 @@ public class ScribbleCanvasActionsTests
         window.Close();
     }
 
-    /// <summary>All eight readouts, on one line directly under the canvas, inside its width, even with the window
+    /// <summary>All nine readouts, on one line directly under the canvas, inside its width, even with the window
     /// at its minimum (800, less the shell's page padding).</summary>
     [AvaloniaTheory]
     [InlineData(1280)]
@@ -99,7 +103,7 @@ public class ScribbleCanvasActionsTests
         var row = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("Readouts"));
         var items = row.Children.OfType<StackPanel>().ToList();
 
-        Assert.Equal(["Canvas", "Raw", "Tilt", "Pressure", "Twist", "Az/Al", "Hover", "Rate"],
+        Assert.Equal(["Canvas", "Raw", "Tilt", "Pressure", "Raw pressure", "Twist", "Az/Al", "Hover", "Rate"],
             items.Select(i => ((TextBlock)i.Children[0]).Text).ToArray());
         var rowAt = row.TranslatePoint(default, view)!.Value;
         Assert.True(rowAt.Y >= canvasAt.Y + canvas.Bounds.Height, "the readouts are under the canvas");

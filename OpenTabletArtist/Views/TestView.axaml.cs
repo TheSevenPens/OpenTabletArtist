@@ -2,6 +2,7 @@ using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.Helpers;
 using OpenTabletArtist.Services;
@@ -123,5 +124,36 @@ public partial class TestView : UserControl
         if (PaintCanvas.Snapshot() is not { } snap) return;
         if (!ClipboardImage.CopyBgra(snap.Bgra, snap.Width, snap.Height))
             ProfileToast.Show(ClipboardImage.FailureHint, "IconAlert");
+    }
+
+    private static readonly FilePickerFileType PngFileType = new("PNG image") { Patterns = ["*.png"], MimeTypes = ["image/png"] };
+
+    // Save the drawing as a PNG. The picker needs the window's StorageProvider, so it lives here, like Copy.
+    private async void OnExportPng(object? sender, RoutedEventArgs e)
+    {
+        if (PaintCanvas.Snapshot() is not { } snap) return;
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        if (PngImage.Encode(snap.Bgra, snap.Width, snap.Height) is not { } png)
+        { ProfileToast.Show("Couldn't turn the drawing into a PNG.", "IconAlert"); return; }
+
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export drawing as PNG",
+            SuggestedFileName = PngImage.SuggestedFileName(DateTime.Now),
+            DefaultExtension = "png",
+            FileTypeChoices = [PngFileType],
+        });
+        if (file is null) return; // cancelled
+
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(png);
+            ProfileToast.Show($"Saved {file.Name}", "IconCheckCircle");
+        }
+        catch (Exception ex)
+        {
+            ProfileToast.Show($"Couldn't save the drawing: {ex.Message}", "IconAlert");
+        }
     }
 }
