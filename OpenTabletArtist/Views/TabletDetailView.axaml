@@ -583,7 +583,10 @@
              Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not involved. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #DisplayToggleTab.IsChecked}">
-            <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14" x:Name="DisplayTogglePanel">
+            <!-- The words and choices keep the 600 px reading column; the filmstrip below them takes the tab's
+                 whole width, so the frames are as large as the window allows. -->
+            <StackPanel Spacing="14" x:Name="DisplayTogglePanel">
+              <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14">
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Choose the stops." />
                 <!-- One display: say why there is nothing to choose. The choices below are greyed out rather
@@ -606,6 +609,7 @@
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
+              </StackPanel>
                 <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
                      the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
                      Display 1 → …") is its accessible name. With one display it is a single frame. -->
