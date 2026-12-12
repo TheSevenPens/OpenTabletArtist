@@ -68,29 +68,54 @@ public class CalibrationErrorMapColumnTests
         window.Close();
     }
 
-    /// <summary>Under the map: Actual size draws the offsets unmagnified and the caption says so; Pen tilt adds the
-    /// tilt arrows. Both start off.</summary>
+    /// <summary>Under the map: "Magnify offsets 8×", on by default, and unticked draws them at their real size;
+    /// "Show pen tilt", off by default, adds the tilt arrows and a line saying what they are.</summary>
     [AvaloniaFact]
     public void TheCheckboxes_ChangeTheDrawing()
     {
         var (window, view) = Show(1400);
         var map = view.GetVisualDescendants().OfType<CalibrationErrorMap>().Single();
-        var actual = view.FindControl<CheckBox>("CalibrationActualSize")!;
+        var magnify = view.FindControl<CheckBox>("CalibrationMagnify")!;
         var tilt = view.FindControl<CheckBox>("CalibrationShowTilt")!;
-        var caption = view.FindControl<TextBlock>("CalibrationOffsetCaption")!;
+        var key = view.FindControl<StackPanel>("CalibrationKey")!;
+        string[] KeyLines() => key.Children.OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text!).ToArray();
 
+        Assert.Equal("Magnify offsets 8×", magnify.Content);
+        Assert.Equal("Show pen tilt", tilt.Content);
+        Assert.True(magnify.IsChecked);
         Assert.Equal(8, map.Exaggeration);
         Assert.False(map.ShowTilt);
-        Assert.Contains("8 times larger", caption.Text);
         Assert.True(tilt.IsEffectivelyVisible, "the simulated capture recorded tilt");
+        Assert.Equal(["•  Rings are where you aimed.", "•  Dots are where your pen landed."], KeyLines());
 
-        actual.IsChecked = true;
+        magnify.IsChecked = false;
         tilt.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(1, map.Exaggeration);
         Assert.True(map.ShowTilt);
-        Assert.Contains("real size", caption.Text);
+        Assert.Equal(3, KeyLines().Length);
+        window.Close();
+    }
+
+    /// <summary>The column is headed "CALIBRATION RESULTS", and its figures are one list of label and value, each
+    /// label saying exactly what it measures. The magnification is said on its checkbox, not in a caption.</summary>
+    [AvaloniaFact]
+    public void TheFigures_AreOneList_OfExactlyNamedValues()
+    {
+        var (window, view) = Show(1400);
+        var column = view.FindControl<StackPanel>("CalibrationErrorColumn")!;
+        var texts = column.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
+            .Select(t => t.Text).ToList();
+
+        Assert.Contains("CALIBRATION RESULTS", texts);
+        Assert.DoesNotContain("WHAT IT CORRECTED, PER POINT", texts);
+        Assert.DoesNotContain(texts, t => t is not null && t.Contains("times larger"));
+
+        var figures = view.FindControl<ItemsControl>("CalibrationFigures")!;
+        var labels = figures.Items.Cast<CalibrationFigure>().Select(f => f.Label).ToArray();
+        Assert.Equal(["Typical offset", "Worst offset", "Typical pen tilt azimuth", "Typical pen tilt altitude"], labels);
+        Assert.All(figures.Items.Cast<CalibrationFigure>(), f => Assert.Matches(@"^\d+ ?(px|°)", f.Value));
         window.Close();
     }
 

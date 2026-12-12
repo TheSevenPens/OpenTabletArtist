@@ -81,8 +81,9 @@ public class CalibrationErrorMapLayoutTests
         Assert.True(Length(layout[0].Target, layout[0].TiltEnd!.Value) < Length(layout[0].Target, layout[1].Target));
     }
 
+    /// <summary>Magnified by default; unticked, the real size.</summary>
     [Fact]
-    public void TheCaption_SaysWhetherTheOffsetsAreMagnified()
+    public void TheOffsets_AreMagnifiedUntilAskedNotToBe()
     {
         var settings = new OpenTabletDriver.Desktop.Settings
         {
@@ -93,11 +94,10 @@ public class CalibrationErrorMapLayoutTests
         };
         var vm = new TabletDetailViewModel(settings.Profiles[0], settings);
 
+        Assert.True(vm.MagnifyCalibrationOffsets);
         Assert.Equal(8, vm.CalibrationOffsetScale);
-        Assert.Contains("8 times larger", vm.CalibrationOffsetCaption);
 
-        vm.ShowCalibrationActualSize = true;
+        vm.MagnifyCalibrationOffsets = false;
         Assert.Equal(1, vm.CalibrationOffsetScale);
-        Assert.Contains("real size", vm.CalibrationOffsetCaption);
     }
 }

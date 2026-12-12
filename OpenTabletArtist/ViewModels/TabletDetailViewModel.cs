@@ -41,6 +41,9 @@ public enum TabletDetailTab
 /// are "—" for legacy reports captured before the pixel-equivalent was recorded.</summary>
 public sealed record CalibrationReportRow(string Index, string Target, string Measured, string Delta, string Raw, string Samples);
 
+/// <summary>One figure under the calibration results: a name that says exactly what it measures, and its value.</summary>
+public sealed record CalibrationFigure(string Label, string Value);
+
 /// <summary>One choice in the Display Mapping tab's Rotation dropdown: the angle, and how it reads.
 /// <c>None</c> rather than "0°" because not rotating is the normal state, not a measurement.</summary>
 public sealed record RotationOption(int Degrees, string Label);
@@ -327,9 +330,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>There are points to draw — gates the whole map block.</summary>
     [ObservableProperty] private bool _hasCalibrationErrorMap;
 
-    /// <summary>The map's caption: typical and worst, never one figure on its own.</summary>
-    [ObservableProperty] private string _calibrationErrorSummary = "";
-
     /// <summary>Flip the stored correction on or off. Was a two-way-bound ToggleSwitch; it is a button
     /// now so the state line can say what pressing it does ("Turn off" / "Turn on") rather than leaving
     /// you to read a switch position. The setter on <see cref="CalibrationEnabled"/> still does the work
@@ -408,22 +408,20 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>How much the calibration drawing magnifies each offset so it can be seen at all.</summary>
     public const double CalibrationOffsetExaggeration = 8;
 
-    /// <summary>Draw the offsets at their real size instead of magnified, to see how small they really are.</summary>
+    /// <summary>Magnify the offsets so they can be seen (on by default). Off, they are drawn at their real size, to
+    /// see how small they really are. The checkbox names the factor, so the magnification is never unsaid.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
-    [NotifyPropertyChangedFor(nameof(CalibrationOffsetCaption))]
-    private bool _showCalibrationActualSize;
+    private bool _magnifyCalibrationOffsets = true;
 
     /// <summary>Draw each tap's pen tilt as an arrow on the calibration drawing.</summary>
     [ObservableProperty] private bool _showCalibrationTilt;
 
-    public double CalibrationOffsetScale => ShowCalibrationActualSize ? 1 : CalibrationOffsetExaggeration;
+    public double CalibrationOffsetScale => MagnifyCalibrationOffsets ? CalibrationOffsetExaggeration : 1;
 
-    /// <summary>Says whether the offsets are magnified. Unsaid, a magnified offset reads as a far worse tablet
-    /// than you actually have.</summary>
-    public string CalibrationOffsetCaption => ShowCalibrationActualSize
-        ? "Offsets drawn at their real size, to scale with the screen."
-        : $"Offsets drawn {CalibrationOffsetExaggeration:0} times larger than they are, so you can see them. Tick Actual size to see how small they really are.";
+    /// <summary>The figures under the calibration results, all in one form: how far off the pen was, then how it
+    /// was held.</summary>
+    public ObservableCollection<CalibrationFigure> CalibrationFigures { get; } = new();
     public ObservableCollection<CalibrationReportRow> CalibrationReportRows { get; } = new();
 
     private void RefreshCalibrationStatus()
@@ -467,7 +465,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         HasCalibrationTilt = false;
         CalibrationErrorPoints = System.Array.Empty<CalibrationReportPoint>();
         HasCalibrationErrorMap = false;
-        CalibrationErrorSummary = "";
+        CalibrationFigures.Clear();
         if (report is null || report.Points.Count == 0)
         {
             HasCalibrationReport = false;
@@ -504,9 +502,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (report.ComputeFit() is { } fit)
         {
             CalibrationFitText = $"Pointing error corrected: {fit.RmsErrorPx:0} px RMS · up to {fit.MaxErrorPx:0} px";
-            // The map's caption, deliberately in the plural. A single average is the thing the map exists
-            // to replace — the drift usually grows toward one corner, and "typical" alone hides that.
-            CalibrationErrorSummary = $"Typical {fit.RmsErrorPx:0} px · worst {fit.MaxErrorPx:0} px";
+            // Both, deliberately. A single average is the thing the map exists to replace: the drift usually
+            // grows toward one corner, and "typical" alone hides that.
+            CalibrationFigures.Add(new("Typical offset", $"{fit.RmsErrorPx:0} px"));
+            CalibrationFigures.Add(new("Worst offset", $"{fit.MaxErrorPx:0} px"));
             HasCalibrationFit = true;
             if (fit.HasOutlier && fit.OutlierIndex < report.Points.Count)
             {
@@ -523,6 +522,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             CalibrationTiltText =
                 $"Pen tilt while calibrating: {tilt.AltitudeDeg:0}° from the surface, leaning {Compass(tilt.AzimuthDeg)}.";
             HasCalibrationTilt = true;
+            // Numbers, with the direction in words beside the azimuth: 0° points right and the angle grows
+            // clockwise, which few people can picture from the number alone.
+            CalibrationFigures.Add(new("Typical pen tilt azimuth", $"{tilt.AzimuthDeg:0}°, leaning {Compass(tilt.AzimuthDeg)}"));
+            CalibrationFigures.Add(new("Typical pen tilt altitude", $"{tilt.AltitudeDeg:0}° above the surface"));
         }
     }
 
