@@ -46,6 +46,9 @@ SWP_NOZORDER, SWP_NOACTIVATE = 0x0004, 0x0010
 def find(title):
     h = user32.FindWindowW(None, title)
     if not h:
+        # A Debug build titles itself "OpenTabletArtist (dev)". Docs shots come from the released build.
+        if user32.FindWindowW(None, f"{title} (dev)"):
+            sys.exit(f"Only a development build ('{title} (dev)') is running. Start the released build.")
         sys.exit(f"No window titled '{title}'.")
     return h
 

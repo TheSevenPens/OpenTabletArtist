@@ -30,9 +30,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        // Title stays the bare app name so the taskbar / Alt-Tab entry reads "OpenTabletArtist" (it also
-        // shows small in the extended-chrome caption top-left); the version lives on Home's About card.
-        Title = "OpenTabletArtist";
+        // Title stays the app name so the taskbar / Alt-Tab entry reads "OpenTabletArtist" (it also shows
+        // small in the extended-chrome caption top-left); the version lives on Home's About card. A Debug
+        // build adds " (dev)", so a development build is never taken for the released app.
+        Title = AppTitle.For(AppTitle.IsDevBuild);
         // DataContext is set in XAML (<vm:MainViewModel/>), so it's already assigned here and the
         // DataContextChanged from that assignment fired inside InitializeComponent, before we could
         // handle it. Wire the switch subscription now for the current VM, and keep the handler for
