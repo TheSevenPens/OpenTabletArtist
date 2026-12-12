@@ -213,6 +213,11 @@
                 <RadioButton Content="mapping" x:Name="MappingTab"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
                              IsVisible="{Binding HasAreaMapping}" />
+                <!-- Which stops the display toggle (the hotkey) steps through for this tablet. Gated like
+                     MAPPING: the toggle only moves an Absolute-mode mapping. -->
+                <RadioButton Content="display toggle" x:Name="DisplayToggleTab"
+                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             IsVisible="{Binding HasAreaMapping}" />
                 <!-- Calibration was merged into MAPPING (#252) but has since grown its own status card,
                      three density cards and backup/restore — enough to own a pivot. Gated the same as
                      MAPPING so it stays reachable in exactly the cases it used to be. -->
@@ -554,6 +559,37 @@
                     </StackPanel>
                 </Grid>
             </ctrl:Section>
+        </ScrollViewer>
+
+        <!-- Display toggle tab: one either/or for now. Each display on its own is the default; the other
+             choice adds "All displays" as a first stop. Picking exactly which displays take part is #1084.
+             Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not involved. -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #DisplayToggleTab.IsChecked}">
+            <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14" x:Name="DisplayTogglePanel">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Choose the stops." />
+                <StackPanel Spacing="10">
+                    <RadioButton GroupName="DisplayToggleStops" x:Name="EachDisplayOption"
+                                 IsChecked="{Binding DisplayToggleEachDisplay}">
+                        <StackPanel>
+                            <TextBlock Text="Each display on its own" FontWeight="SemiBold" />
+                            <TextBlock Classes="Detail" Text="Display 1, then Display 2, and so on." />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton GroupName="DisplayToggleStops" x:Name="AllDisplaysOption"
+                                 IsChecked="{Binding DisplayToggleIncludesAllDisplays}">
+                        <StackPanel>
+                            <TextBlock Text="All displays, then each display" FontWeight="SemiBold" />
+                            <TextBlock Classes="Detail" Text="All displays together as one stop, then Display 1, Display 2, and so on." />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="SectionLabel" Text="CYCLE" />
+                    <TextBlock x:Name="DisplayToggleCycle" Text="{Binding DisplayToggleCycleText}" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
         </ScrollViewer>
 
         <!-- Calibration tab content: split out of MAPPING (#252 merged it in; it has outgrown that).

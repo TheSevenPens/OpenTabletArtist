@@ -1834,6 +1834,51 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private bool _skipOutputModeChange;
     public bool HasAreaMapping { get; }
 
+    // ── Display toggle tab ─────────────────────────────────────────────────────────────────────────
+    // Whether the display toggle (the hotkey) also stops at "All displays" for this tablet. Two bools
+    // for the two radio buttons; each one's setter only acts when it is being checked, so the other
+    // button unchecking itself never writes.
+
+    /// <summary>The toggle also stops at "All displays", one stop covering every display.</summary>
+    public bool DisplayToggleIncludesAllDisplays
+    {
+        get => DisplayToggleSettings.IncludesAllDisplays(TabletName);
+        set
+        {
+            if (!value || DisplayToggleIncludesAllDisplays) return;
+            DisplayToggleSettings.SetIncludesAllDisplays(TabletName, true);
+            OnDisplayToggleChanged();
+        }
+    }
+
+    /// <summary>The toggle steps through each display on its own (the default).</summary>
+    public bool DisplayToggleEachDisplay
+    {
+        get => !DisplayToggleIncludesAllDisplays;
+        set
+        {
+            if (!value || DisplayToggleEachDisplay) return;
+            DisplayToggleSettings.SetIncludesAllDisplays(TabletName, false);
+            OnDisplayToggleChanged();
+        }
+    }
+
+    /// <summary>The cycle with the displays connected now, e.g. "Display 1 → Display 2 → Display 1".</summary>
+    public string DisplayToggleCycleText =>
+        Displays.Count < 2
+            ? "Only one display is connected, so there is nothing to toggle between."
+            : DisplayToggleStops.CycleText(DisplayToggleStops.Stops(Displays, DisplayToggleIncludesAllDisplays));
+
+    private void OnDisplayToggleChanged()
+    {
+        OnPropertyChanged(nameof(DisplayToggleIncludesAllDisplays));
+        OnPropertyChanged(nameof(DisplayToggleEachDisplay));
+        OnPropertyChanged(nameof(DisplayToggleCycleText));
+    }
+
+    partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value) =>
+        OnPropertyChanged(nameof(DisplayToggleCycleText));
+
     /// <summary>A tab the page should open on, set by a health-issue "Fix" deep-link (e.g. Display Mapping
     /// for an off-screen mapping) so the fix lands on the tab that carries it rather than the default
     /// About tab. The view reads and clears it on attach; <see cref="TabRequested"/> also fires so a page
