@@ -45,12 +45,12 @@ Window
 | **tablet** | about · mapping · calibration · buttons · wheels *(+ filters · json when enabled)* | — |
 | **pen** | basics · pressure · buttons *(buttons only for a pen with barrel buttons)* | — |
 | **scribble** | — | — |
-| **settings** | presets · hotkeys · theme · system · drivers · dev | **theme** → theme · backdrop · colors<br>**dev** → warnings · config errors · tablets · interface · screenshots |
-| **advanced** | daemon · console · configs · diagnostics · plugins | — |
+| **settings** | presets · hotkeys · theme · system | **theme** → theme · backdrop · colors |
+| **advanced** | daemon · console · drivers · configs · diagnostics · filters · plugins · dev | **dev** → warnings · config errors · tablets · interface · screenshots |
 
 Gated entries stay in their list and hide themselves rather than being removed: **per-app presets**
 while the feature is disabled, **drivers** off Windows, **system** on macOS, **filters** / **json**
-unless turned on under settings → dev.
+unless turned on under advanced → dev.
 
 ## Invariants
 

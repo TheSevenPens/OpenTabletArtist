@@ -49,7 +49,6 @@ public class SettingsRailTests
     [InlineData(SettingsTab.Presets)]
     [InlineData(SettingsTab.Theme)]
     [InlineData(SettingsTab.System)]
-    [InlineData(SettingsTab.Developer)]
     public void OtherTabs_DoNotRescan(SettingsTab tab)
         => Assert.False(SettingsViewModel.TabRescansPresets(tab));
 }

@@ -53,7 +53,7 @@ public partial class AdvancedViewModel : ObservableObject
     public AdvancedViewModel(
         DaemonViewModel daemon, CustomTabletConfigsViewModel configs,
         DiagnosticsViewModel diagnostics, LogViewModel log, PluginsViewModel plugins, FiltersViewModel filters,
-        object? drivers = null)
+        object? drivers = null, object? developer = null)
     {
         _diagnostics = diagnostics;
         _configs = configs;
@@ -78,11 +78,13 @@ public partial class AdvancedViewModel : ObservableObject
             new("FILTERS", AdvancedTab.Filters, filters),
             new("PLUGINS", AdvancedTab.Plugins, plugins),
         });
+        // DEV last: test aids and developer switches, not settings. It was SETTINGS → DEV until it moved here.
+        if (developer != null) tabs.Add(new("DEV", AdvancedTab.Developer, developer));
         Tabs = tabs;
         _allTabs = tabs.ToArray();
         UpdateSelection();
 
-        // Diagnostics and Filters are developer views: hidden unless Settings → Dev → Interface turns them on.
+        // Diagnostics and Filters are developer views: hidden unless Advanced → Dev → Interface turns them on.
         _diagnosticsItem = tabs.First(t => t.Tab == AdvancedTab.Diagnostics);
         _filtersItem = tabs.First(t => t.Tab == AdvancedTab.Filters);
         ApplyDeveloperTabs();

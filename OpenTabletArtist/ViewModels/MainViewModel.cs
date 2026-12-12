@@ -114,7 +114,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// Dev — split out of ADVANCED into their own page.</summary>
     public SettingsViewModel Settings { get; }
     public StartupViewModel Startup { get; } = new();
-    /// <summary>The DEVELOPER content, hosted as the SETTINGS → Dev tab. Assigned in the constructor (not a field
+    /// <summary>The DEVELOPER content, hosted as the ADVANCED → Dev tab. Assigned in the constructor (not a field
     /// initializer) so its break-config commands can reach the session's settings coordinator + device data.</summary>
     public DeveloperViewModel Developer { get; }
     public ThemeViewModel Theme { get; } = new();
@@ -286,10 +286,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Filters = new FiltersViewModel(_session);
         // DRIVERS (Windows only): what is wrong with the machine's existing drivers on the left, the virtual
         // pen driver OTD needs on the right. Moved here from SETTINGS.
+        // DEV is the last tab: warnings, config errors and other test aids (moved here from SETTINGS).
         Advanced = new AdvancedViewModel(Daemon, Configs, Diagnostics, Log, Plugins, Filters,
             OperatingSystem.IsWindows()
                 ? new TwoColumnSectionViewModel(new object[] { DriverCleanup }, new object[] { VMulti })
-                : null);
+                : null,
+            Developer);
         // The Console tab manages its own scroll, so the outer scroll toggles as the ADVANCED tab changes
         // (not just when the top-level page changes) — re-evaluate ContentScrollBarVisibility on tab switch.
         Advanced.PropertyChanged += (_, e) =>
@@ -301,9 +303,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
         };
         // The SETTINGS page holds OTA's own preferences as tabs, sharing the same VM instances,
-        // under its own page-menu entry in front of ADVANCED. Presets (#571) and Developer
-        // (#572) are folded in as tabs.
-        Settings = new SettingsViewModel(Startup, Hotkeys, Theme, Shortcut, DesktopEntry, Presets, Developer);
+        // under its own page-menu entry in front of ADVANCED. Presets (#571) is folded in as a tab; Developer
+        // (#572) was too, until it moved to ADVANCED as the last tab.
+        Settings = new SettingsViewModel(Startup, Hotkeys, Theme, Shortcut, DesktopEntry, Presets);
 
         // The single TABLET page (#542): a switcher dropdown over the selected tablet's headerless detail
         // view. It resolves detail VMs through the shell (which owns the per-tablet cache + daemon plumbing).

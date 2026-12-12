@@ -235,7 +235,7 @@
                      (and flip HoverFilter.LimiterEnabled) to restore. -->
                 <RadioButton Content="hover" x:Name="HoverTab" IsVisible="False"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                <!-- JSON is a developer-only view, hidden unless enabled on Settings → Developer. (Filters moved to
+                <!-- JSON is a developer-only view, hidden unless enabled on Advanced → Dev. (Filters moved to
                      the Advanced page, #1049.) -->
                 <RadioButton Content="json" x:Name="JsonTab"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
