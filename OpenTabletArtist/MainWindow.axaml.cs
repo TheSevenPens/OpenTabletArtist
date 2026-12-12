@@ -116,6 +116,7 @@ public partial class MainWindow : Window
         // Turn off Windows' pen/touch tap-feedback rings across the app — they're just visual noise on a
         // drawing-tablet UI. Per-window; gestures (e.g. right-click) still work.
         ShellPenFeedback.DisableFor(this);
+        OpenTabletArtist.Diagnostics.PenTrace.Attach(this); // PEN TEST (temporary, #1085)
     }
 
     /// <summary>
