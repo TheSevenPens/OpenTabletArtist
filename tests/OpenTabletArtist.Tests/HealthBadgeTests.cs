@@ -167,70 +167,6 @@ public class HealthBadgeTests
         Assert.Equal(1, badge.Count);
     }
 
-    // --- Home's health card: one message per tier, no list -----------------------------------------------
-
-    /// <summary>Only the two tiers that ask for action get the loud button. A suggestion or a note must not
-    /// look like something to hurry.</summary>
-    [Theory]
-    [InlineData(HealthBadgeTier.Broken, true)]
-    [InlineData(HealthBadgeTier.Misconfigured, true)]
-    [InlineData(HealthBadgeTier.Recommendation, false)]
-    [InlineData(HealthBadgeTier.Information, false)]
-    [InlineData(HealthBadgeTier.Healthy, false)]
-    public void OnlyTheTiersThatAskForAction_GetTheLoudButton(HealthBadgeTier tier, bool severe) =>
-        Assert.Equal(severe, HealthBadgeViewModel.CardFor(tier, tier == HealthBadgeTier.Healthy ? 0 : 1).Severe);
-
-    /// <summary>Every state says its own thing: the headline and the sentence differ, so the card can be read
-    /// without the colour.</summary>
-    [Fact]
-    public void EveryTierHasItsOwnHeadlineAndSentence()
-    {
-        var cards = new[]
-        {
-            HealthBadgeViewModel.CardFor(HealthBadgeTier.Healthy, 0),
-            HealthBadgeViewModel.CardFor(HealthBadgeTier.Information, 1),
-            HealthBadgeViewModel.CardFor(HealthBadgeTier.Recommendation, 1),
-            HealthBadgeViewModel.CardFor(HealthBadgeTier.Misconfigured, 1),
-            HealthBadgeViewModel.CardFor(HealthBadgeTier.Broken, 1),
-        };
-
-        Assert.Equal(cards.Length, cards.Select(c => c.Headline).Distinct().Count());
-        Assert.Equal(cards.Length, cards.Select(c => c.Line).Distinct().Count());
-    }
-
-    /// <summary>The card never says which finding it is about: that is the Health page's job, and listing
-    /// them is what would make the card grow.</summary>
-    [Fact]
-    public void TheCard_NamesNoSpecificFinding_ButCountsThem()
-    {
-        var one = HealthBadgeViewModel.CardFor(HealthBadgeTier.Misconfigured, 1);
-        var many = HealthBadgeViewModel.CardFor(HealthBadgeTier.Misconfigured, 4);
-
-        Assert.Equal(one.Headline, many.Headline);
-        Assert.Equal(one.Line, many.Line);
-        Assert.EndsWith("1 FINDING", one.Eyebrow);
-        Assert.EndsWith("4 FINDINGS", many.Eyebrow);
-        Assert.StartsWith("MISCONFIGURED", many.Eyebrow);
-    }
-
-    [Fact]
-    public void WithNothingToReport_TheCardSaysEverythingIsWorking_WithNoCount()
-    {
-        var card = HealthBadgeViewModel.CardFor(HealthBadgeTier.Healthy, 0);
-
-        Assert.Equal("ALL CLEAR", card.Eyebrow);
-        Assert.Equal("Everything's working fine", card.Headline);
-    }
-
-    [Fact]
-    public void TheCardTintFollowsTheTierTheSameWayTheHealthPageDoes()
-    {
-        Assert.Equal(AlertSeverity.Error, HealthBadgeViewModel.CardFor(HealthBadgeTier.Broken, 1).Severity);
-        Assert.Equal(AlertSeverity.Warning, HealthBadgeViewModel.CardFor(HealthBadgeTier.Misconfigured, 1).Severity);
-        Assert.Equal(AlertSeverity.Neutral, HealthBadgeViewModel.CardFor(HealthBadgeTier.Recommendation, 1).Severity);
-        Assert.Equal(AlertSeverity.Information, HealthBadgeViewModel.CardFor(HealthBadgeTier.Information, 1).Severity);
-    }
-
     /// <summary>
     /// Before the health check has answered there is no finding and also no all-clear: "everything's working
     /// fine" is a claim that a check came back empty (#1060).
@@ -241,8 +177,7 @@ public class HealthBadgeTests
         var (badge, _, _) = Make(reported: false);
 
         Assert.True(badge.IsChecking);
-        Assert.Equal("Checking your setup", badge.CardHeadline);
-        Assert.Equal("CHECKING", badge.CardEyebrow);
+        Assert.False(badge.IsAllClear);
         Assert.Equal("Health: checking.", badge.Summary);
         Assert.Equal(HealthBadgeTier.Healthy, badge.Tier);   // no badge is drawn for it
     }
@@ -251,7 +186,7 @@ public class HealthBadgeTests
     /// A check that failed outright is not one that has not answered yet: it said "checking" for good (#1060).
     /// </summary>
     [Fact]
-    public void WhenTheHealthCheckFails_TheCardSaysItCouldNotCheck_NotThatItIsChecking()
+    public void WhenTheHealthCheckFails_TheBadgeSaysItCouldNotCheck_NotThatItIsChecking()
     {
         var (badge, health, _) = MakeWith(_ => Task.FromException<OtdHealth.Collector.HealthAnalysisReport>(
             new InvalidOperationException("a probe blew up")));
@@ -260,8 +195,6 @@ public class HealthBadgeTests
         Assert.True(badge.CouldNotCheck);
         Assert.False(badge.IsChecking);
         Assert.False(badge.IsAllClear);
-        Assert.Equal("Couldn't check your setup", badge.CardHeadline);
-        Assert.Equal("COULD NOT CHECK", badge.CardEyebrow);
         Assert.Equal("Health: could not check.", badge.Summary);
     }
 
@@ -286,7 +219,6 @@ public class HealthBadgeTests
         Assert.NotNull(health.Analysis);   // the old report is kept
         Assert.True(badge.CouldNotCheck);
         Assert.False(badge.IsAllClear, "an old all-clear is not a current one");
-        Assert.Equal("Couldn't check your setup", badge.CardHeadline);
         Assert.Equal("Health: could not check.", badge.Summary);
 
         health.Refresh();
@@ -294,7 +226,7 @@ public class HealthBadgeTests
 
         Assert.False(badge.CouldNotCheck);
         Assert.True(badge.IsAllClear);
-        Assert.Equal("Everything's working fine", badge.CardHeadline);
+        Assert.Equal("Health: all clear.", badge.Summary);
     }
 
     /// <summary>Only the empty case changes: findings stand, and a check that has not failed is not "could not check".</summary>
@@ -322,7 +254,7 @@ public class HealthBadgeTests
         Assert.False(health.CollectionFailed);
         Assert.False(badge.CouldNotCheck);
         Assert.True(badge.IsAllClear);
-        Assert.Equal("Everything's working fine", badge.CardHeadline);
+        Assert.Equal("Health: all clear.", badge.Summary);
     }
 
     /// <summary>
@@ -353,7 +285,7 @@ public class HealthBadgeTests
         var (badge, _, _) = Make(reported: true);
 
         Assert.False(badge.IsChecking);
-        Assert.Equal("Everything's working fine", badge.CardHeadline);
+        Assert.True(badge.IsAllClear);
         Assert.Equal("Health: all clear.", badge.Summary);
     }
 
@@ -366,24 +298,25 @@ public class HealthBadgeTests
         health.Issues.Add(Issue("a", HealthSeverity.Misconfigured));
 
         Assert.False(badge.IsChecking);
-        Assert.Equal("Action recommended", badge.CardHeadline);
+        Assert.Equal(HealthBadgeTier.Misconfigured, badge.Tier);
+        Assert.Equal(1, badge.Count);
     }
 
     [Fact]
-    public void TheCardFollowsTheCatalog_AsFindingsComeAndGo()
+    public void TheAllClear_FollowsTheCatalog_AsFindingsComeAndGo()
     {
         var (badge, health, _) = Make();
-        Assert.False(badge.HasFindings);
-        Assert.Equal("Everything's working fine", badge.CardHeadline);
+        Assert.True(badge.IsAllClear);
+        Assert.Equal(0, badge.Count);
 
         health.Issues.Add(Issue("a", HealthSeverity.Broken));
-        Assert.True(badge.HasFindings);
-        Assert.Equal("Action needed", badge.CardHeadline);
-        Assert.True(badge.CardIsSevere);
+        Assert.False(badge.IsAllClear);
+        Assert.Equal(HealthBadgeTier.Broken, badge.Tier);
+        Assert.Equal(1, badge.Count);
 
         health.Issues.Clear();
-        Assert.Equal("Everything's working fine", badge.CardHeadline);
-        Assert.False(badge.CardIsSevere);
+        Assert.True(badge.IsAllClear);
+        Assert.Equal(HealthBadgeTier.Healthy, badge.Tier);
     }
 
     /// <summary>A badge over a health service whose check does what <paramref name="collect"/> says.</summary>
