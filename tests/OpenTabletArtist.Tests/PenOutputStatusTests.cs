@@ -69,7 +69,22 @@ public class PenOutputStatusTests
         Assert.True(ink.NotReady);
         Assert.Contains("DRIVERS", ink.Summary);
         Assert.True(ink.Lines.Single(l => l.Label == "VMulti driver").IsProblem);
-        Assert.False(ink.Lines.Single(l => l.Label == "Windows Ink plugin").IsProblem);
+        Assert.DoesNotContain(ink.Lines, l => l.Label == "Windows Ink plugin");
+    }
+
+    /// <summary>An installed plugin is in the installed-plugins list beside these columns, so its method does
+    /// not say again that it is installed. A missing one, which that list cannot show, is still listed.</summary>
+    [Fact]
+    public void AnInstalledPlugin_IsNotListedAgain_AMissingOneIs()
+    {
+        var (ink, pointer) = PenOutputStatus.Describe(AllReady());
+        Assert.DoesNotContain(ink.Lines, l => l.Label == "Windows Ink plugin");
+        Assert.DoesNotContain(pointer.Lines, l => l.Label == "Windows Pen Pointer plugin");
+        Assert.Equal("Installed", Value(ink, "VMulti driver")); // a driver is not in that list, so it stays
+
+        var missing = PenOutputStatus.WindowsInk(AllReady() with { WinInkInstalled = false });
+        Assert.Equal("Not installed", Value(missing, "Windows Ink plugin"));
+        Assert.True(missing.Lines.Single(l => l.Label == "Windows Ink plugin").IsProblem);
     }
 
     [Fact]
