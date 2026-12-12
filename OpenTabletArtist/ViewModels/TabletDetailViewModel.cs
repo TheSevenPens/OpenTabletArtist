@@ -416,28 +416,19 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             CalibrationStale = CalibrationProfile.IsStale(cal, CurrentMappingFingerprint());
             CalibrationEnabled = cal is { Enabled: true };
 
-            static string ModeLabel(CalibrationProfile.CalibrationData c) => c.Model switch
-            {
-                CalibrationProfile.CalibrationModel.Homography => "4 point (perspective)", // older stores
-                CalibrationProfile.CalibrationModel.Grid => $"{(c.Grid?.Cols ?? 0) * (c.Grid?.Rows ?? 0)} point",
-                _ => "4 point", // least-squares affine — the current 4-point model (#483)
-            };
+            static string ModeLabel(CalibrationProfile.CalibrationData c) =>
+                c.Model == CalibrationProfile.CalibrationModel.Homography
+                    ? "4 point (perspective)" // older stores
+                    : $"{CalibrationProfile.PointCount(c)} point";
             CalibrationStatusText = cal == null ? "Not calibrated"
                 : CalibrationEnabled ? $"Calibrated — {ModeLabel(cal)}"
                 : $"Calibration off — {ModeLabel(cal)}";
 
             // "In use" badges reflect the active correction, so nothing is "in use" while it's off.
-            CurrentCalibrationPoints = !CalibrationEnabled || cal == null ? 0 : PointsOf(cal);
+            CurrentCalibrationPoints = !CalibrationEnabled || cal == null ? 0 : CalibrationProfile.PointCount(cal);
             // The state line and the named action describe what is STORED, which survives turning the
             // correction off — that is the whole point of being able to turn it off.
-            StoredCalibrationPoints = cal == null ? 0 : PointsOf(cal);
-
-            static int PointsOf(CalibrationProfile.CalibrationData c) => c.Model switch
-            {
-                CalibrationProfile.CalibrationModel.Homography => 4,
-                CalibrationProfile.CalibrationModel.Grid => (c.Grid?.Cols ?? 0) * (c.Grid?.Rows ?? 0),
-                _ => 4,
-            };
+            StoredCalibrationPoints = cal == null ? 0 : CalibrationProfile.PointCount(cal);
             // The report describes the stored capture — show it whether the correction is on or off.
             UpdateCalibrationReport(cal?.Report);
         }
