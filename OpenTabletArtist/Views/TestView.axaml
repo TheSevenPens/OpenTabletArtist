@@ -132,10 +132,6 @@
                                FontFamily="{DynamicResource MonoFontFamily}"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
-                <!-- Marks every report that lands ink with a red dot, on a layer above the brush, so a stroke's
-                     individual reports are visible at high report rates. -->
-                <CheckBox Content="Mark positions" IsChecked="{Binding ShowReportDots}" VerticalAlignment="Center"
-                          ToolTip.Tip="Mark each pen report that lands ink with a red dot, to see where reports fall along a stroke" />
             </StackPanel>
         </DockPanel>
 
@@ -197,8 +193,7 @@
         <c:Canvas CornerRadius="0" Padding="0" ClipToBounds="True" MinHeight="320">
             <Grid>
                 <c:PenTestCanvas x:Name="PaintCanvas"
-                                 BrushMode="{Binding BrushMode}"
-                                 ShowReportDots="{Binding ShowReportDots}" />
+                                 BrushMode="{Binding BrushMode}" />
                 <!-- Annotations that follow the pen without being ink (the crosshair), on their own layer so
                      moving them repaints only this, once a frame. Sits exactly over the canvas. -->
                 <c:PenOverlay x:Name="Overlay" />

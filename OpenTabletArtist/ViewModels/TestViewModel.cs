@@ -157,10 +157,6 @@ public partial class TestViewModel : ObservableObject, IDisposable
     [ObservableProperty] private PenBrushMode _brushMode = PenBrushMode.PressureToSize;
     public Array BrushModes { get; } = Enum.GetValues(typeof(PenBrushMode));
 
-    /// <summary>Mark every pen report that lands ink with a red dot (for judging strokes at high report rates).
-    /// Off by default.</summary>
-    [ObservableProperty] private bool _showReportDots;
-
     /// <summary>Where the firmware last saved with a recording is kept, one entry per tablet: firmware belongs to a
     /// tablet, and a different tablet must never open with another one's.</summary>
     internal static string FirmwareSettingKey(string tablet) => $"recording.firmware.{tablet}";

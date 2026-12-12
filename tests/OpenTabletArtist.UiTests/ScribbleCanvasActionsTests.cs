@@ -133,28 +133,25 @@ public class ScribbleCanvasActionsTests
         window.Close();
     }
 
-    /// <summary>Record, then Mark positions, share the icons' row above the canvas, starting at its left edge.
-    /// </summary>
+    /// <summary>Record shares the icons' row above the canvas, starting at its left edge. The Mark positions
+    /// checkbox that sat after it is gone.</summary>
     [AvaloniaFact]
-    public void RecordThenMarkPositions_StartTheIconRow_AtTheCanvasLeftEdge()
+    public void Record_StartsTheIconRow_AtTheCanvasLeftEdge()
     {
         var (window, view, _) = Show();
         var canvas = view.GetVisualDescendants().OfType<OpenTabletArtist.Controls.Canvas>().Single();
         var canvasAt = canvas.TranslatePoint(default, view)!.Value;
         var record = view.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Record");
-        var marks = view.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Content as string == "Mark positions");
         var copy = view.GetVisualDescendants().OfType<IconButton>()
             .Single(b => AutomationProperties.GetName(b) == "Copy drawing");
 
         var recordAt = record.TranslatePoint(default, view)!.Value;
-        var marksAt = marks.TranslatePoint(default, view)!.Value;
         Assert.Equal(canvasAt.X, recordAt.X, 0.5);
-        Assert.True(marksAt.X > recordAt.X + record.Bounds.Width, "Mark positions comes after Record");
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<CheckBox>(), c => c.Content as string == "Mark positions");
 
         // One row: every control's vertical middle lines up, and the row ends above the canvas.
         double Middle(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), view)!.Value.Y;
         Assert.Equal(Middle(copy), Middle(record), 1.5);
-        Assert.Equal(Middle(copy), Middle(marks), 1.5);
         Assert.True(recordAt.Y + record.Bounds.Height <= canvasAt.Y, "the row is above the canvas");
         window.Close();
     }
