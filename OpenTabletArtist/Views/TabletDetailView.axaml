@@ -579,52 +579,86 @@
             </ctrl:Section>
         </ScrollViewer>
 
-        <!-- Display toggle tab: one either/or for now. Each display on its own is the default; the other
-             choice adds "All displays" as a first stop. Picking exactly which displays take part is #1084.
-             Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not involved. -->
+        <!-- Display toggle tab: the cycle the hotkey steps through, arranged directly (#1084). The filmstrip is
+             the cycle; the tray under it holds a card for All displays and for each display. Drag a card up
+             into the strip, along it to reorder, or a frame back down to take it out; pressing a card adds or
+             removes it. Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not
+             involved. With one display there is nothing to arrange: both are greyed out, not hidden, so the
+             page does not jump when a second display is plugged in. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #DisplayToggleTab.IsChecked}">
-            <!-- The words and choices keep the 600 px reading column; the filmstrip below them takes the tab's
-                 whole width, so the frames are as large as the window allows. -->
-            <StackPanel Spacing="14" x:Name="DisplayTogglePanel">
-              <StackPanel Width="600" HorizontalAlignment="Left" Spacing="14">
-                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Choose the stops." />
-                <!-- One display: say why there is nothing to choose. The choices below are greyed out rather
-                     than hidden, so the page does not jump when a second display is plugged in. -->
-                <TextBlock TextWrapping="Wrap" IsVisible="{Binding !DisplayToggleHasStops}"
-                           Text="{Binding DisplayToggleCycleText}" />
-                <StackPanel Spacing="10" IsEnabled="{Binding DisplayToggleHasStops}">
-                    <RadioButton GroupName="DisplayToggleStops" x:Name="EachDisplayOption"
-                                 IsChecked="{Binding DisplayToggleEachDisplay}">
-                        <StackPanel>
-                            <TextBlock Text="Each display on its own" FontWeight="SemiBold" />
-                            <TextBlock Classes="Detail" Text="Display 1, then Display 2, and so on." />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton GroupName="DisplayToggleStops" x:Name="AllDisplaysOption"
-                                 IsChecked="{Binding DisplayToggleIncludesAllDisplays}">
-                        <StackPanel>
-                            <TextBlock Text="All displays, then each display" FontWeight="SemiBold" />
-                            <TextBlock Classes="Detail" Text="All displays together as one stop, then Display 1, Display 2, and so on." />
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
-              </StackPanel>
+            <!-- The words keep the 600 px reading column; the strip and tray take the tab's whole width, so
+                 the frames are as large as the window allows. -->
+            <StackPanel Spacing="12" x:Name="DisplayTogglePanel">
+                <TextBlock Width="600" HorizontalAlignment="Left" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Drag displays up into the cycle in the order you want. Drag a stop back down, or press its card below, to take it out." />
+                <TextBlock Width="600" HorizontalAlignment="Left" TextWrapping="Wrap"
+                           IsVisible="{Binding !DisplayToggleHasStops}" Text="{Binding DisplayToggleCycleText}" />
+
                 <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
                      the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
                      Display 1 → …") is its accessible name. With one display it is a single frame. -->
                 <StackPanel Spacing="6">
-                    <TextBlock Classes="SectionLabel" Text="CYCLE" IsVisible="{Binding DisplayToggleHasStops}" />
-                    <TextBlock Classes="SectionLabel" Text="DISPLAY" IsVisible="{Binding !DisplayToggleHasStops}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="SectionLabel" Text="CYCLE" VerticalAlignment="Center"
+                                   IsVisible="{Binding DisplayToggleHasStops}" />
+                        <TextBlock Classes="SectionLabel" Text="DISPLAY" VerticalAlignment="Center"
+                                   IsVisible="{Binding !DisplayToggleHasStops}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                    IsVisible="{Binding DisplayToggleHasStops}">
+                            <Button x:Name="DisplayToggleClear" Content="Clear" Command="{Binding ClearDisplayToggleCommand}"
+                                    Theme="{StaticResource GhostButton}" Padding="12,5"
+                                    ToolTip.Tip="Take every stop out, to build the cycle from nothing" />
+                            <Button x:Name="DisplayToggleReset" Content="Reset" Command="{Binding ResetDisplayToggleCommand}"
+                                    Theme="{StaticResource GhostButton}" Padding="12,5"
+                                    ToolTip.Tip="Back to each display on its own, following displays as they are connected" />
+                        </StackPanel>
+                    </Grid>
                     <ctrl:DisplayToggleFilmstrip x:Name="DisplayToggleCycle"
+                                                 IsEnabled="{Binding DisplayToggleHasStops}"
                                                  Displays="{Binding Displays}"
-                                                 IncludesAllDisplays="{Binding DisplayToggleIncludesAllDisplays}"
+                                                 StopNumbers="{Binding DisplayToggleStopNumbers}"
                                                  CurrentStop="{Binding DisplayToggleCurrentStop}"
+                                                 PlaceCommand="{Binding PlaceDisplayToggleStopCommand}"
+                                                 RemoveCommand="{Binding RemoveDisplayToggleStopCommand}"
+                                                 Tray="{Binding #DisplayToggleTray}"
                                                  AutomationProperties.Name="{Binding DisplayToggleCycleText}"
+                                                 AutomationProperties.HelpText="Left and Right pick a stop. Control with Left or Right moves it. Delete takes it out."
                                                  AccentBrush="{DynamicResource AccentBrush}"
                                                  InkBrush="{DynamicResource TextPrimaryBrush}"
                                                  FrameBrush="{DynamicResource BgSurfaceBrush}" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding DisplayToggleHasOneStop}">
+                    <PathIcon Data="{StaticResource IconAlert}" Width="14" Height="14" VerticalAlignment="Top"
+                              Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock x:Name="DisplayToggleOneStop" Text="{Binding DisplayToggleOneStopText}" TextWrapping="Wrap"
+                               MaxWidth="600" Foreground="{DynamicResource TextPrimaryBrush}" />
+                </StackPanel>
+                <TextBlock x:Name="DisplayToggleEmpty" IsVisible="{Binding DisplayToggleIsEmpty}" Width="600"
+                           HorizontalAlignment="Left" TextWrapping="Wrap"
+                           Text="The cycle is empty, so the shortcut does nothing. Drag a display up from below, or press its card." />
+
+                <StackPanel Spacing="6" IsVisible="{Binding DisplayToggleHasStops}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Classes="SectionLabel" Text="DISPLAYS" VerticalAlignment="Center" />
+                        <TextBlock Classes="Detail" VerticalAlignment="Center"
+                                   Text="Drag one up into the cycle, or press it to add it or take it out. Dimmed ones are in the cycle." />
+                    </StackPanel>
+                    <ctrl:DisplayToggleTray x:Name="DisplayToggleTray"
+                                            Displays="{Binding Displays}"
+                                            StopNumbers="{Binding DisplayToggleStopNumbers}"
+                                            ToggleCommand="{Binding ToggleDisplayToggleStopCommand}"
+                                            PlaceCommand="{Binding PlaceDisplayToggleStopCommand}"
+                                            Strip="{Binding #DisplayToggleCycle}"
+                                            AutomationProperties.Name="Displays you can add to the cycle"
+                                            AutomationProperties.HelpText="Left and Right pick a display. Enter adds it to the end of the cycle, or takes it out if it is in."
+                                            AccentBrush="{DynamicResource AccentBrush}"
+                                            InkBrush="{DynamicResource TextPrimaryBrush}"
+                                            FrameBrush="{DynamicResource BgSurfaceBrush}" />
+                    <TextBlock Classes="Detail" TextWrapping="Wrap"
+                               Text="No mouse: Tab to the cycle or the displays. Left and Right pick one; Enter adds or removes a display; Ctrl+Left and Ctrl+Right move a stop; Delete takes it out." />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

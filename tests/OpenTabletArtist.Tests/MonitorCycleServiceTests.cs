@@ -40,7 +40,7 @@ public class MonitorCycleServiceTests
 
     private static MonitorCycleService NewService(FakeSettingsCoordinator coord, FakeDeviceData device,
         IReadOnlyList<DisplayInfo>? displays = null, bool includesAllDisplays = false)
-        => new(coord, device, () => displays ?? TwoDisplays, _ => includesAllDisplays);
+        => new(coord, device, () => displays ?? TwoDisplays, (_, d) => DisplayToggleStops.Stops(d, includesAllDisplays));
 
     [Fact]
     public async Task Cycle_MovesActiveTabletToNextDisplay()
@@ -204,5 +204,40 @@ public class MonitorCycleServiceTests
         await svc.CycleAsync(backwards: true);
 
         Assert.Equal(0, MappedStop(coord.CurrentSettings!.Profiles[0], TwoDisplays));
+    }
+
+    [Fact]
+    public async Task ASavedOrder_IsTheCycle_SkippingDisplaysThatAreNotInIt()
+    {
+        DisplayInfo[] three =
+        [
+            .. TwoDisplays,
+            new DisplayInfo(3, "Monitor 3", 1920, 1080, 0, 1440, IsPrimary: false),
+        ];
+        var profile = MappedTo(three[2], three);
+        var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
+        // Display 3, then Display 1: Display 2 is not in the cycle.
+        var svc = new MonitorCycleService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, () => three,
+            (_, d) => DisplayToggleStops.Resolve(d, [3, 1], false));
+
+        await svc.CycleAsync();
+        Assert.Equal(1, MappedStop(coord.CurrentSettings!.Profiles[0], three));
+        await svc.CycleAsync();
+        Assert.Equal(3, MappedStop(coord.CurrentSettings!.Profiles[0], three));
+    }
+
+    [Fact]
+    public async Task AnEmptyCycle_ChangesNothing_AndSaysWhy()
+    {
+        var profile = MappedTo(TwoDisplays[0], TwoDisplays);
+        var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
+        var svc = new MonitorCycleService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, () => TwoDisplays,
+            (_, _) => []);
+        string? message = null; svc.Cycled += m => message = m;
+
+        await svc.CycleAsync();
+
+        Assert.Equal(1, MappedStop(coord.CurrentSettings!.Profiles[0], TwoDisplays));
+        Assert.Contains("no stops", message);
     }
 }
