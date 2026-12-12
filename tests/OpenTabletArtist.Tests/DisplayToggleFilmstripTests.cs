@@ -80,6 +80,18 @@ public class DisplayToggleFilmstripTests
     }
 
     [Fact]
+    public void OneDisplay_StaysSmall_HoweverWideTheStrip()
+    {
+        var one = new[] { Display(1, 0, 0, 2560, 1440) };
+        var narrow = DisplayToggleFilmstrip.Layout(one, 1, 600);
+        var wide = DisplayToggleFilmstrip.Layout(one, 1, 2400);
+
+        Assert.Equal(DisplayToggleFilmstrip.BaseFrameWidth, wide.Frames[0].Width);
+        Assert.Equal(narrow.Frames[0], wide.Frames[0]);
+        Assert.Equal(1, wide.TextScale);
+    }
+
+    [Fact]
     public void ManyStops_InANarrowStrip_ShrinkToFit_ButNoSmallerThanTheMinimum()
     {
         var six = Enumerable.Range(1, 6).Select(n => Display(n, (n - 1) * 1920, 0, 1920, 1080)).ToArray();

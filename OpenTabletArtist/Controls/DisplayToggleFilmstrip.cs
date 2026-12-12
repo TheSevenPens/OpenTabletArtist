@@ -88,6 +88,9 @@ public sealed class DisplayToggleFilmstrip : Control
     {
         if (displays.Count == 0 || stopCount == 0) return new Geometry([], 0, 0, 0, 1, 1);
         int n = stopCount;
+        // One stop (a single display) has nothing to toggle between, so it stays at the base size rather
+        // than filling the width: a big picture would give the page's least useful state its most space.
+        if (n == 1) width = Math.Min(width, BaseFrameWidth + 2 * BaseSide);
 
         // The width the row takes at scale u is u·(n·frame + (n−1)·gap + 2·side), so solve for u.
         double baseRow = n * BaseFrameWidth + (n - 1) * BaseGap + 2 * BaseSide;
