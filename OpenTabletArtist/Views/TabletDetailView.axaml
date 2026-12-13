@@ -241,7 +241,7 @@
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
                 <RadioButton Content="wheels" x:Name="WheelsTab"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
-                             IsVisible="{Binding HasWheels}" />
+                             IsVisible="{Binding WheelBindings.HasWheels}" />
                 <!-- #318: Hover-limit feature hidden temporarily while its behavior is validated. The
                      pivot (and its still-present content below) is unreachable while IsVisible=False, and
                      the HoverFilter plugin is neutered so it has no effect. Set IsVisible back to True
@@ -1004,7 +1004,7 @@
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #WheelsTab.IsChecked}">
             <WrapPanel ItemSpacing="32" LineSpacing="28">
-            <StackPanel Width="600">
+            <StackPanel x:Name="WheelsPanel" Width="600" DataContext="{Binding WheelBindings}">
                 <!-- Just the master enable toggle, matching Buttons. The heading here said "TABLET
                      WHEELS" under a tab called "wheels" — the same restatement, dropped for the same
                      reason. ("Clear all" left this header earlier, when every row got its own Clear:
@@ -1013,7 +1013,7 @@
                             HorizontalAlignment="Left" IsVisible="{Binding ShowWheelControls}">
                     <TextBlock Text="Enable wheels" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <ToggleSwitch IsChecked="{Binding WheelEnabled}" OnContent="" OffContent=""
+                    <ToggleSwitch x:Name="WheelEnabledSwitch" IsChecked="{Binding WheelEnabled}" OnContent="" OffContent=""
                                   MinWidth="0" VerticalAlignment="Center"
                                   ToolTip.Tip="Turn all wheel bindings on or off. Your mappings are kept and restored when you turn them back on." />
                 </StackPanel>
@@ -1084,22 +1084,22 @@
         <!-- Hover tab content (#188) -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #HoverTab.IsChecked}">
-            <StackPanel IsEnabled="{Binding CanEditHover}">
+            <StackPanel x:Name="HoverPanel" DataContext="{Binding HoverLimit}" IsEnabled="{Binding CanEditHover}">
                 <!-- Master On/Off header row. -->
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="2,2,2,10">
                     <TextBlock Grid.Column="0" Text="HOVER LIMIT" Classes="SectionLabel" VerticalAlignment="Center" />
-                    <ToggleSwitch Grid.Column="1" VerticalAlignment="Center"
+                    <ToggleSwitch x:Name="HoverLimitSwitch" Grid.Column="1" VerticalAlignment="Center"
                                   OnContent="On" OffContent="Off"
                                   IsChecked="{Binding HoverLimitEnabled}" />
                 </Grid>
 
-                <ctrl:Section Margin="0,0,0,10"
+                <ctrl:Section x:Name="HoverControls" Margin="0,0,0,10"
                         IsEnabled="{Binding HoverLimitEnabled}" Opacity="{Binding HoverControlsOpacity}">
                     <StackPanel>
                         <TextBlock Text="Stops the cursor tracking once the pen lifts past this distance — useful to keep a raised pen from dragging the cursor. Drawing is unaffected."
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" />
-                        <ctrl:LabeledSlider Label="Max hover" LabelWidth="80"
+                        <ctrl:LabeledSlider x:Name="MaxHoverSlider" Label="Max hover" LabelWidth="80"
                                             Minimum="1" Maximum="{Binding HoverDistanceMax}"
                                             Value="{Binding MaxHoverDistance}"
                                             DefaultValue="{Binding MaxHoverDistanceDefault}"
@@ -1120,7 +1120,7 @@
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                            <ToggleSwitch x:Name="NearProximitySwitch" Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
                                           OnContent="" OffContent=""
                                           IsChecked="{Binding NearProximityOnly}" />
                         </Grid>
