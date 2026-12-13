@@ -126,7 +126,7 @@ public class CalibrationErrorMapLayoutTests
                 new OpenTabletDriver.Desktop.Profiles.Profile { OutputMode = TestOtd.Output(), Tablet = "Tab" },
             },
         };
-        var vm = new TabletDetailViewModel(settings.Profiles[0], settings);
+        var vm = new TabletDetailViewModel(settings.Profiles[0], settings, displays: () => []);
 
         Assert.True(vm.CalibrationResults.MagnifyCalibrationOffsets);
         Assert.Equal(8, vm.CalibrationResults.CalibrationOffsetScale);

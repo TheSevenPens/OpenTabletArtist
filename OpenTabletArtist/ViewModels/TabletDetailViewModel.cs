@@ -166,6 +166,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private readonly Func<bool>? _isDetectedProbe;
     private readonly (float Width, float Height)? _tabletDigitizer;
 
+    // Where the connected displays come from: the OS by default, a fixed list in tests. Read here rather than
+    // from DisplayEnumerator directly, so a test that builds this editor neither reads the machine's monitors
+    // nor races a test that has a fake installed on that global (#729, #751).
+    private readonly Func<IReadOnlyList<DisplayInfo>> _enumerateDisplays = DisplayEnumerator.Enumerate;
+
     // External-change reconciliation: the same app-owned daemon can be edited by another client
     // (notably the OTD UX changing a mapping). The daemon pushes no "settings changed" event on a
     // successful apply, so the shell re-pulls (on window activation, TabletsChanged, and the poll) and
@@ -785,7 +790,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         Func<Task>? forgetAction = null,
         Func<CalibrationOptions, Task>? onCalibrate = null,
         Func<AuxBinding, string, BindingEditorOptions, Task<AuxBinding?>>? editBinding = null,
-        Action? openConfigsPage = null)
+        Action? openConfigsPage = null,
+        Func<IReadOnlyList<DisplayInfo>>? displays = null)
     {
         _profile = profile;
         _settings = settings;
@@ -804,6 +810,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _forgetAction = forgetAction;
         _onCalibrate = onCalibrate;
         _openConfigsPage = openConfigsPage;
+        if (displays != null) _enumerateDisplays = displays;
         HoverLimit = NewHoverLimitEditor();
         WheelBindings = NewWheelBindingsEditor();
         Dynamics = NewPenDynamicsEditor();
@@ -833,7 +840,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         TabletName = profile.Tablet ?? "Unknown Tablet";
         HasAreaMapping = profile.AbsoluteModeSettings != null;
 
-        Displays = DisplayEnumerator.Enumerate();
+        Displays = _enumerateDisplays();
         LoadAuxEnabledState();
         WheelBindings.LoadEnabledState(); // before the first reload: suspended rows show the stash
         RefreshFromProfile();
@@ -1375,7 +1382,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private void RefreshDisplays()
     {
         var keep = SelectedDisplayNumber;
-        Displays = DisplayEnumerator.Enumerate();
+        Displays = _enumerateDisplays();
         // A display hot-plug moves the selection programmatically — suppress auto-apply so re-enumerating
         // monitors never silently remaps the tablet.
         _suppressMappingApply = true;

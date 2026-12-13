@@ -14,10 +14,10 @@ namespace OpenTabletArtist.Tests;
 /// putting a collection on the seam test alone — the obvious reading of the flake — would change nothing.
 /// The other party has to join too.
 ///
-/// <b>If you write a test that constructs <c>TabletDetailViewModel</c>, put its class in this
-/// collection.</b> That constructor calls <c>DisplayEnumerator.Enumerate()</c>, which is easy to miss
-/// because nothing in the test mentions displays. The durable fix is for the view model to take an
-/// injected enumerator instead of reading a global — noted on #751, which would be doing that work anyway.
+/// <b>If you write a test that constructs <c>TabletDetailViewModel</c>, pass it a display list</b>
+/// (<c>displays: () => []</c>, or the displays the test needs). Without one its constructor calls
+/// <c>DisplayEnumerator.Enumerate()</c>, which is easy to miss because nothing in the test mentions displays,
+/// and the class then has to join this collection. The editor has taken the list as a parameter since #751.
 /// </summary>
 [CollectionDefinition(Name)]
 public sealed class DisplayEnumeratorCollection

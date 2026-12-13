@@ -156,6 +156,7 @@ public class ScribbleLinkAndSliderDefaultsTests
     {
         var profile = new Profile { Tablet = "Test Tablet", OutputMode = TestOtd.Output() };
         var settings = new Settings { Profiles = new ProfileCollection { profile } };
-        return new TabletDetailViewModel(profile, settings, applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+        return new TabletDetailViewModel(profile, settings, applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
+            displays: () => []);
     }
 }
