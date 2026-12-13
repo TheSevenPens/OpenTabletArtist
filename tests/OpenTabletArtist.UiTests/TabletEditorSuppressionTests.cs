@@ -112,7 +112,7 @@ public class TabletEditorSuppressionTests
         await Settle(PastDebounce);
         Assert.Empty(applies);      // the load, as above
 
-        vm.PressureSmoothing = 0.42;
+        vm.Dynamics.PressureSmoothing = 0.42;
         await Settle(PastDebounce);
 
         Assert.NotEmpty(applies);
@@ -141,7 +141,7 @@ public class TabletEditorSuppressionTests
         await Settle(PastDebounce);
         applies.Clear();
 
-        vm.PressureSmoothing = 0.42;
+        vm.Dynamics.PressureSmoothing = 0.42;
         await Settle(PastDebounce);
 
         var afterFirstSettle = applies.Count;

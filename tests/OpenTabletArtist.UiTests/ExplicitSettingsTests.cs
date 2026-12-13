@@ -218,19 +218,19 @@ public class ExplicitSettingsTests
         var settings = app.CurrentSettings!;
         using var editor = new TabletDetailViewModel(settings.Profiles[0], settings,
             applyAction: s => app.ApplyProfileAsync(s.Profiles[0]));
-        editor.PressureSmoothing = 0.25;
+        editor.Dynamics.PressureSmoothing = 0.25;
         Assert.True(editor.HasPendingEdits);
         Assert.Empty(daemon.Applied);
         await editor.FlushPendingEditsAsync();
         Assert.True(await app.SaveSettingsAsync());
         Assert.Equal(0.25, PressureCurveProfile.Read(store.Saved, "T")!.Value.Dynamics.PressureSmoothing);
         var writes = daemon.Applied.Count;
-        editor.PressureSmoothing = 0.5;
+        editor.Dynamics.PressureSmoothing = 0.5;
         editor.ResetPendingEdits();
         await app.ReloadSettingsAsync();
         editor.ReconcileExternalChange(app.CurrentSettings, app.CurrentSettings!.Profiles[0]);
         await editor.FlushPendingEditsAsync();
-        Assert.Equal(0.25, editor.PressureSmoothing);
+        Assert.Equal(0.25, editor.Dynamics.PressureSmoothing);
         Assert.Equal(writes, daemon.Applied.Count);
         Assert.False(editor.HasPendingEdits);
     }
