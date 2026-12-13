@@ -162,7 +162,7 @@ public class TabletEditorSuppressionTests
         await Settle(PastDebounce);
         applies.Clear();
 
-        vm.HoverLimitEnabled = true;
+        vm.HoverLimit.HoverLimitEnabled = true;
         await Settle(PastDebounce);
 
         var afterFirstSettle = applies.Count;
@@ -199,5 +199,74 @@ public class TabletEditorSuppressionTests
 
         Assert.Empty(applies);
         vm.Dispose();
+    }
+
+    // --- The Hover tab's own editor (#751) ---------------------------------------------------
+
+    /// <summary>Someone else's hover change is shown on the tab, and not written back.</summary>
+    [AvaloniaFact]
+    public async Task AdoptingAnExternalHoverChange_ShowsIt_AndDoesNotWriteItBack()
+    {
+        var settings = SettingsFor("T");
+        var (vm, applies) = Editor(settings,
+            refreshAction: () => Task.FromResult<(Settings?, Profile?)>((settings, settings.Profiles[0])));
+        await Settle(PastDebounce);
+        applies.Clear();
+
+        HoverProfile.Write(settings, "T", 33, enable: true, nearProximityOnly: true);
+        await vm.RefreshCommand.ExecuteAsync(null);
+        await Settle(PastDebounce);
+
+        Assert.Equal(33, vm.HoverLimit.MaxHoverDistance);
+        Assert.True(vm.HoverLimit.HoverLimitEnabled);
+        Assert.True(vm.HoverLimit.NearProximityOnly);
+        Assert.Empty(applies);
+        vm.Dispose();
+    }
+
+    /// <summary>A burst of hover edits is one pending edit, then one write of exactly what the tab shows.</summary>
+    [AvaloniaFact]
+    public async Task HoverEdits_ArePending_ThenWrittenAsShown()
+    {
+        var (vm, applies) = Editor(SettingsFor("T"));
+        await Settle(PastDebounce);
+        applies.Clear();
+
+        vm.HoverLimit.HoverLimitEnabled = true;
+        vm.HoverLimit.MaxHoverDistance = 42.6;
+        vm.HoverLimit.NearProximityOnly = true;
+        Assert.True(vm.HasPendingEdits);
+        Assert.Empty(applies);
+
+        await Settle(PastDebounce);
+
+        var written = Assert.Single(applies);
+        Assert.Equal(new HoverProfile.HoverData(42, true, true), HoverProfile.Read(written, "T"));
+        Assert.False(vm.HasPendingEdits);
+        vm.Dispose();
+    }
+
+    /// <summary>Save writes a hover edit the debounce is still holding; Reset drops it.</summary>
+    [AvaloniaFact]
+    public async Task Save_FlushesAHeldHoverEdit_AndReset_DropsIt()
+    {
+        var (saved, savedApplies) = Editor(SettingsFor("T"));
+        await Settle(PastDebounce);
+        savedApplies.Clear();
+        saved.HoverLimit.MaxHoverDistance = 20;
+        await saved.FlushPendingEditsAsync();
+        Assert.Equal(20, HoverProfile.Read(Assert.Single(savedApplies), "T")!.MaxHoverDistance);
+        saved.Dispose();
+
+        var (reset, resetApplies) = Editor(SettingsFor("T"));
+        await Settle(PastDebounce);
+        resetApplies.Clear();
+        reset.HoverLimit.MaxHoverDistance = 20;
+        reset.ResetPendingEdits();
+        await Settle(PastDebounce);
+        Assert.Empty(resetApplies);
+        Assert.Equal(HoverLimitEditor.DefaultMaxHoverDistance, reset.HoverLimit.MaxHoverDistance);
+        Assert.False(reset.HasPendingEdits);
+        reset.Dispose();
     }
 }

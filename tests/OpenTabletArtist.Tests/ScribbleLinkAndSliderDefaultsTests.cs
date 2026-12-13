@@ -134,8 +134,8 @@ public class ScribbleLinkAndSliderDefaultsTests
     [Fact]
     public void TheHoverLimit_ResetsToOtasOwnRecommendation()
     {
-        Assert.Equal(TabletDetailViewModel.DefaultMaxHoverDistance, Detail().MaxHoverDistanceDefault);
-        Assert.Equal(127, Detail().MaxHoverDistanceDefault);
+        Assert.Equal(HoverLimitEditor.DefaultMaxHoverDistance, Detail().HoverLimit.MaxHoverDistanceDefault);
+        Assert.Equal(127, Detail().HoverLimit.MaxHoverDistanceDefault);
     }
 
     /// <summary>A default outside its slider would be clamped and written back. Every default sits inside the range
@@ -149,7 +149,7 @@ public class ScribbleLinkAndSliderDefaultsTests
         Assert.InRange(vm.DeadzoneDefault, 0, 1);
         Assert.InRange(vm.PressureSmoothingDefault, 0, vm.PressureSmoothingMax);
         Assert.InRange(vm.PositionSmoothingDefault, 0, vm.PositionSmoothingMax);
-        Assert.InRange(vm.MaxHoverDistanceDefault, 1, vm.HoverDistanceMax);
+        Assert.InRange(vm.HoverLimit.MaxHoverDistanceDefault, 1, vm.HoverLimit.HoverDistanceMax);
     }
 
     private static TabletDetailViewModel Detail()
