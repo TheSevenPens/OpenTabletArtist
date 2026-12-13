@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenTabletArtist.Services;
 using OtdHealth;
 
 namespace OpenTabletArtist.Domain;
@@ -34,31 +35,54 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
 
     private const string Checking = "Checking...";
 
-    /// <summary>Both blocks from the latest health snapshot, so the page and the Health cards read the same
-    /// facts. A null snapshot (no report yet) reads as checking throughout.</summary>
-    public static (PenOutputStatus WindowsInk, PenOutputStatus PenPointer) Describe(HealthSnapshot? s) =>
-        (WindowsInk(s), PenPointer(s));
+    /// <summary>Both blocks from the health check, so the page and the Health cards read the same facts. A null
+    /// snapshot (no report yet) reads as checking throughout.</summary>
+    /// <param name="s">The snapshot with live observations merged in (<see cref="HealthService.EffectiveSnapshot"/>),
+    /// so a virtual pen that failed after the last collection is already a blocker here.</param>
+    /// <param name="vmulti">What the VMulti probe found beyond "installed": whether the driver is enabled and its
+    /// control channel works. Null when there is no probe evidence, which leaves Windows Ink unknown rather than
+    /// ready.</param>
+    public static (PenOutputStatus WindowsInk, PenOutputStatus PenPointer) Describe(HealthSnapshot? s,
+        VMultiStatus? vmulti = null) =>
+        (WindowsInk(s, vmulti), PenPointer(s));
 
-    public static PenOutputStatus WindowsInk(HealthSnapshot? s)
+    public static PenOutputStatus WindowsInk(HealthSnapshot? s, VMultiStatus? vmulti = null)
     {
         var plugin = s?.WinInkInstalled;
-        var vmulti = s?.VMultiInstalled;
+        var installed = s?.VMultiInstalled;
+        bool mismatch = plugin == true && s!.WinInkVersionMismatch;
+        // Installed is the device node; Windows Ink needs the driver enabled with a working control channel too
+        // (#1097). Known only when the VMulti probe completed; otherwise it is not assumed to work.
+        bool? working = installed != true ? installed
+            : vmulti is { Known: true } v ? v.Enabled && v.Functional
+            : null;
+
         var lines = new List<PenOutputStatusLine>();
         if (plugin != true) lines.Add(new("Windows Ink plugin", Installed(plugin), plugin));
-        lines.Add(new("VMulti driver", Installed(vmulti), vmulti));
+        if (mismatch) lines.Add(new("Windows Ink plugin", "Not the version OTA expected", false));
+        lines.Add(new("VMulti driver", installed != true ? Installed(installed)
+            : working == true ? "Installed"
+            : working == false ? (vmulti!.Enabled ? "Installed, not active" : "Installed but disabled")
+            : "Installed, couldn't check it works", installed != true ? installed : working));
 
-        bool? ready = plugin == false || vmulti == false ? false : plugin == true && vmulti == true ? true : null;
-        var summary = ready switch
-        {
-            true => "Ready. Tablets set to Windows Ink get pressure and tilt.",
-            null => Checking,
-            _ => (plugin, vmulti) switch
-            {
-                (false, false) => "Not ready: install the Windows Ink plugin below and the VMulti driver on ADVANCED → DRIVERS.",
-                (false, _) => "Not ready: install the Windows Ink plugin below.",
-                _ => "Not ready: install the VMulti driver on ADVANCED → DRIVERS.",
-            },
-        };
+        bool? ready = plugin == false || mismatch || working == false ? false
+            : plugin == true && working == true ? true
+            : null;
+        string summary;
+        if (ready == true) summary = "Ready. Tablets set to Windows Ink get pressure and tilt.";
+        else if (plugin == false && installed == false)
+            summary = "Not ready: install the Windows Ink plugin below and the VMulti driver on ADVANCED → DRIVERS.";
+        else if (plugin == false) summary = "Not ready: install the Windows Ink plugin below.";
+        else if (mismatch) summary = "Not ready: the Windows Ink plugin isn't the version OTA expected. Reinstall it below.";
+        else if (installed == false) summary = "Not ready: install the VMulti driver on ADVANCED → DRIVERS.";
+        else if (working == false)
+            summary = vmulti!.Enabled
+                ? "Not working: the VMulti driver is installed but not active. Check it on ADVANCED → DRIVERS."
+                : "Not working: the VMulti driver is installed but disabled. Check it on ADVANCED → DRIVERS.";
+        else if (s == null || plugin == null || installed == null || vmulti is null or { Check: VMultiCheck.Pending })
+            summary = Checking;
+        else summary = "Couldn't check whether the VMulti driver is working.";
+
         return new PenOutputStatus(WindowsInkName, ready, summary, lines,
             TabletsOn(s, t => t.OutputModeIsWinInk));
     }
@@ -68,6 +92,7 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         var supported = s?.PenPointerSupported;
         var plugin = s?.PenPointerInstalled;
         var failed = s?.PenPointerFailed == true;
+        bool mismatch = plugin == true && s!.PenPointerVersionMismatch;
         var version = string.IsNullOrEmpty(s?.WindowsVersion) ? "" : $" ({s!.WindowsVersion})";
 
         var lines = new List<PenOutputStatusLine>
@@ -81,15 +106,17 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         };
         // The plugin doesn't matter on a Windows that can't run it, so it isn't listed there.
         if (supported != false && plugin != true) lines.Add(new("Windows Pen Pointer plugin", Installed(plugin), plugin));
+        if (supported != false && mismatch) lines.Add(new("Windows Pen Pointer plugin", "Not the version OTA expected", false));
         if (failed) lines.Add(new("Virtual pen", "Couldn't start", false));
 
-        bool? ready = supported == false || plugin == false || failed ? false
+        bool? ready = supported == false || plugin == false || failed || mismatch ? false
             : supported == true && plugin == true ? true : null;
         string summary;
         if (ready == true) summary = "Ready. Tablets set to Windows Pen Pointer get pressure and tilt, with no driver.";
         else if (supported == false) summary = "Not available: this version of Windows can't run it. Use Windows Ink.";
         else if (failed) summary = "Not working: Windows couldn't start its virtual pen. Installing Windows updates usually fixes this.";
         else if (plugin == false) summary = "Not ready: install the Windows Pen Pointer plugin below.";
+        else if (mismatch) summary = "Not ready: the Windows Pen Pointer plugin isn't the version OTA expected. Reinstall it below.";
         else summary = s == null || plugin == null ? Checking : "Couldn't check whether this version of Windows can run it.";
 
         return new PenOutputStatus(PenPointerName, ready, summary, lines,
