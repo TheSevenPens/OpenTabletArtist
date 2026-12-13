@@ -20,6 +20,9 @@ namespace OpenTabletArtist.Services;
 /// Watches the daemon log for conflicting-driver warnings (#245) — shared by the Driver cleanup page
 /// and the Home alert so they agree. Seeds from the daemon's buffered log on (re)connect, then tracks
 /// live messages; dedupes by name and drops OTD's false positive on our own process.
+/// <para>A seed replaces the list with the buffered log, but keeps any driver a live message reported
+/// after the seed began; a seed from an earlier connection that finishes late is dropped, and nothing
+/// changes once the monitor is disposed (#1096, as in <see cref="PenPointerFailureMonitor"/>).</para>
 /// </summary>
 public partial class DriverConflictMonitor : ObservableObject, IDisposable
 {
@@ -33,6 +36,10 @@ public partial class DriverConflictMonitor : ObservableObject, IDisposable
     /// <summary>The conflicting drivers currently detected (one per manufacturer).</summary>
     public ObservableCollection<DetectedDriver> Drivers { get; } = new();
     [ObservableProperty] private bool _hasConflicts;
+
+    private int _generation;                                  // bumped as each seed starts
+    private readonly List<DetectedDriver> _liveSinceSeed = new(); // live reports after the newest seed began
+    private bool _disposed;
 
     /// <param name="packageSource">Every package in the Windows driver store; the real registry by default.</param>
     public DriverConflictMonitor(IDaemonLogSource? log = null, IConnectionState? connection = null,
@@ -58,11 +65,19 @@ public partial class DriverConflictMonitor : ObservableObject, IDisposable
     private async Task SeedAsync()
     {
         if (_log == null) return;
+        int generation = 0;
+        await PenPointerFailureMonitor.OnUiThread(() =>
+        {
+            generation = ++_generation;
+            _liveSinceSeed.Clear();
+        });
         var log = await _log.GetCurrentLogAsync();
         Dispatcher.UIThread.Post(() =>
         {
+            if (_disposed || generation != _generation) return; // a newer connection has seeded since
             Drivers.Clear();
             foreach (var m in log) Add(ConflictingDriverParser.TryParse(m));
+            foreach (var d in _liveSinceSeed) Add(d);
             HasConflicts = Drivers.Count > 0;
         });
     }
@@ -70,7 +85,10 @@ public partial class DriverConflictMonitor : ObservableObject, IDisposable
     private void OnLogReceived(LogMessage message) =>
         Dispatcher.UIThread.Post(() =>
         {
-            if (Add(ConflictingDriverParser.TryParse(message)))
+            if (_disposed) return;
+            var driver = ConflictingDriverParser.TryParse(message);
+            if (driver != null) _liveSinceSeed.Add(driver);
+            if (Add(driver))
                 HasConflicts = Drivers.Count > 0;
         });
 
@@ -101,6 +119,7 @@ public partial class DriverConflictMonitor : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         if (_log != null) _log.LogReceived -= OnLogReceived;
         if (_connection != null) _connection.PropertyChanged -= OnConnectionChanged;
     }
