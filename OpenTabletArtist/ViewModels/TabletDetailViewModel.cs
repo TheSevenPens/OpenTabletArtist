@@ -2080,16 +2080,13 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Two or more displays, so there is something to arrange. With one, the page says why not.</summary>
     public bool DisplayToggleHasStops => Displays.Count >= 2;
 
-    /// <summary>Every stop was taken out: the shortcut does nothing.</summary>
-    public bool DisplayToggleIsEmpty => DisplayToggleHasStops && DisplayToggleStopNumbers.Count == 0;
+    /// <summary>Fewer than two stops, so there is nothing to toggle between: the page asks for two.</summary>
+    public bool DisplayToggleNeedsMoreStops => DisplayToggleHasStops && DisplayToggleStopNumbers.Count < 2;
 
-    /// <summary>One stop: the shortcut maps the tablet there and leaves it there.</summary>
-    public bool DisplayToggleHasOneStop => DisplayToggleHasStops && DisplayToggleStopNumbers.Count == 1;
-
-    public string DisplayToggleOneStopText =>
-        DisplayToggleSettings.Stops(TabletName, Displays) is [var only]
-            ? $"One stop: the shortcut maps the tablet to {DisplayToggleStops.StopName(only)} and leaves it there. Add another display to make it toggle."
-            : "";
+    /// <summary>The Hotkeys page's model, so the tab can show and assign the display toggle shortcut. The
+    /// same object the Hotkeys page draws, so a shortcut set in one place shows in the other. Null where
+    /// there is no shell (tests, the designer); the shortcut row is then hidden.</summary>
+    [ObservableProperty] private HotkeysViewModel? _hotkeys;
 
     /// <summary>The stop the tablet is on now, for the filmstrip to mark: a display's number,
     /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays, or null when the mapping is on
@@ -2113,9 +2110,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(DisplayToggleStopNumbers));
         OnPropertyChanged(nameof(DisplayToggleCycleText));
-        OnPropertyChanged(nameof(DisplayToggleIsEmpty));
-        OnPropertyChanged(nameof(DisplayToggleHasOneStop));
-        OnPropertyChanged(nameof(DisplayToggleOneStopText));
+        OnPropertyChanged(nameof(DisplayToggleNeedsMoreStops));
         OnPropertyChanged(nameof(DisplayToggleCurrentStop));
     }
 

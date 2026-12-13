@@ -612,6 +612,36 @@
                      keeps the tab clear of a scroll bar on a 1080p screen. -->
                 <StackPanel Spacing="6">
                     <Grid ColumnDefinitions="*,Auto">
+                        <!-- The shortcut that runs the cycle, assigned here as well as on the Hotkeys page:
+                             both edit the one app-wide shortcut, through the Hotkeys page's own model. It
+                             moves whichever tablet is in use, so it is the same on every tablet's tab. -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
+                                    x:Name="DisplayToggleShortcut" DataContext="{Binding Hotkeys}"
+                                    IsVisible="{Binding $self.DataContext, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                            <TextBlock Classes="SectionLabel" Text="SHORTCUT" VerticalAlignment="Center" />
+                            <PathIcon Data="{StaticResource IconKeyboard}" Width="15" Height="15"
+                                      VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"
+                                      IsVisible="{Binding HasMonitorHotkey}" />
+                            <TextBlock x:Name="DisplayToggleShortcutKeys" Text="{Binding MonitorHotkeyDisplay}"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+                                       VerticalAlignment="Center" IsVisible="{Binding HasMonitorHotkey}" />
+                            <TextBlock Classes="Detail" Text="{Binding MonitorHotkeyBackText}" VerticalAlignment="Center"
+                                       IsVisible="{Binding HasMonitorHotkey}" />
+                            <TextBlock Text="Not set" FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" IsVisible="{Binding !HasMonitorHotkey}" />
+                            <Button x:Name="DisplayToggleAssignShortcut" Command="{Binding AssignMonitorHotkeyCommand}"
+                                    Theme="{StaticResource GhostButton}" Padding="12,5"
+                                    ToolTip.Tip="Pick the key combination that moves the tablet to the next stop">
+                                <Panel>
+                                    <TextBlock Text="Assign…" IsVisible="{Binding !HasMonitorHotkey}" />
+                                    <TextBlock Text="Change…" IsVisible="{Binding HasMonitorHotkey}" />
+                                </Panel>
+                            </Button>
+                            <Button x:Name="DisplayToggleRemoveShortcut" Content="Remove"
+                                    Command="{Binding ClearMonitorHotkeyCommand}" IsVisible="{Binding HasMonitorHotkey}"
+                                    Theme="{StaticResource GhostButton}" Padding="12,5"
+                                    ToolTip.Tip="Remove the shortcut, for every tablet" />
+                        </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                     IsVisible="{Binding DisplayToggleHasStops}">
                             <Button x:Name="DisplayToggleClear" Content="Clear" Command="{Binding ClearDisplayToggleCommand}"
@@ -637,15 +667,15 @@
                                                  FrameBrush="{DynamicResource BgSurfaceBrush}" />
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding DisplayToggleHasOneStop}">
+                <!-- Empty or one stop: there is nothing to toggle between. One short line says what to do
+                     rather than explaining what the shortcut would do with what is there. -->
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding DisplayToggleNeedsMoreStops}">
                     <PathIcon Data="{StaticResource IconAlert}" Width="14" Height="14" VerticalAlignment="Top"
                               Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
-                    <TextBlock x:Name="DisplayToggleOneStop" Text="{Binding DisplayToggleOneStopText}" TextWrapping="Wrap"
-                               MaxWidth="600" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="DisplayToggleNeedsMore" TextWrapping="Wrap" MaxWidth="600"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               Text="Add at least two to the cycle to use the toggle. Drag a card up from below, or press it." />
                 </StackPanel>
-                <TextBlock x:Name="DisplayToggleEmpty" IsVisible="{Binding DisplayToggleIsEmpty}" Width="600"
-                           HorizontalAlignment="Left" TextWrapping="Wrap"
-                           Text="The cycle is empty, so the shortcut does nothing. Drag a display up from below, or press its card." />
 
                 <StackPanel Spacing="6" IsVisible="{Binding DisplayToggleHasStops}">
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -664,8 +694,6 @@
                                             AccentBrush="{DynamicResource AccentBrush}"
                                             InkBrush="{DynamicResource TextPrimaryBrush}"
                                             FrameBrush="{DynamicResource BgSurfaceBrush}" />
-                    <TextBlock Classes="Detail" TextWrapping="Wrap"
-                               Text="No mouse: Tab to the cycle or the displays. Left and Right pick one; Enter adds or removes a display; Ctrl+Left and Ctrl+Right move a stop; Delete takes it out." />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
