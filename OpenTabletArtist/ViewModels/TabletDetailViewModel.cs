@@ -962,6 +962,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _openConfigsPage = openConfigsPage;
         HoverLimit = NewHoverLimitEditor();
         WheelBindings = NewWheelBindingsEditor();
+        Dynamics = NewPenDynamicsEditor();
 
         if (penInput != null)
         {
@@ -1025,6 +1026,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         Displays = [];
         HoverLimit = NewHoverLimitEditor();
         WheelBindings = NewWheelBindingsEditor();
+        Dynamics = NewPenDynamicsEditor();
     }
 
     private static string? GetPluginFriendlyName(string? path) =>
@@ -1226,7 +1228,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     {
         NoteDraftEdit();
         _unsubmitted = DraftGroup.None;
-        _persistDebounce.CancelPending();
+        Dynamics.CancelPending();
         HoverLimit.CancelPending();
         _sizeDebounce.CancelPending();
         WheelBindings.CancelPending();
@@ -1239,7 +1241,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Save flushes every input group before persisting the shared workspace.</summary>
     public async Task FlushPendingEditsAsync()
     {
-        await _persistDebounce.FlushAsync();
+        await Dynamics.FlushAsync();
         await HoverLimit.FlushAsync();
         await _sizeDebounce.FlushAsync();
         await WheelBindings.FlushAsync();
@@ -1421,20 +1423,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Active-area diagram (full + effective area + mapped display).
         RefreshTabletArea();
 
-        // Pen dynamics — curve + smoothing (load without triggering a persist)
-        var pc = PressureCurveProfile.Read(_settings, _profile.Tablet ?? "");
-        var dynamics = pc?.Dynamics ?? PenDynamicsSettings.Default;
-        _skipCurvePersist = true;
-        Curve = dynamics.Curve;
-        // Clamp both to their slider ceilings (#487, #496) so a profile saved with a heavier value (or one
-        // set by another tool) reads back within the usable range.
-        PressureSmoothing = Math.Min(dynamics.PressureSmoothing, PenSmoothing.MaxPressureSmoothingAmount);
-        PositionSmoothing = Math.Min(dynamics.PositionSmoothing, PenSmoothing.MaxPositionSmoothingAmount);
-        // Order is no longer user-configurable (#558): pressure smoothing always runs after the curve.
-        SmoothAfterCurve = true;
-        _skipCurvePersist = false;
-        CanEditPressure = _applyAction != null;
-        NotifyDynamicsStatus();
+        // Pen dynamics — curve + smoothing; the editor loads without triggering a persist.
+        Dynamics.Load(PressureCurveProfile.Read(_settings, _profile.Tablet ?? "")?.Dynamics, canEdit: _applyAction != null);
 
         // Hover limit (#188) — the editor loads without triggering a persist.
         HoverLimit.Load(HoverProfile.Read(_settings, _profile.Tablet ?? ""), canEdit: _applyAction != null);
@@ -1959,94 +1949,31 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     [ObservableProperty] private List<ButtonBinding> _auxButtons = [];
     [ObservableProperty] private string _rawJson = "";
 
-    // ── Pressure curve tab ──────────────────────────────────────
+    // ── Pressure tab: its own editor (#751) ──
 
-    [ObservableProperty] private PressureCurveSettings _curve = PressureCurveSettings.Default;
-    [ObservableProperty] private bool _canEditPressure;
+    /// <summary>Pen dynamics' own editor (#751): curve, smoothing, presets, debounce and the live processed dot.
+    /// The pressure pivot and Pen › basics bind through this property.</summary>
+    public PenDynamicsEditor Dynamics { get; }
 
-    /// <summary>The curve's softness (−0.9 hard … 0 linear … 0.9 soft) as a bindable value, so it has a
-    /// keyboard-operable slider alongside the drag node on the chart (#603). Both write the same
-    /// <see cref="PressureCurveSettings.Softness"/>, so they stay in sync.</summary>
-    public double Softness
-    {
-        get => Curve.Softness;
-        set { if (Math.Abs(Curve.Softness - value) > 1e-6) Curve = Curve with { Softness = value }; }
-    }
-
-    /// <summary>The pressure deadzone: how hard the pen must press before it registers, which is the curve's
-    /// input minimum, the horizontal position of its pink lower-left node. Dragging that node sideways and this
-    /// slider write the same <see cref="PressureCurveSettings.InputMinimum"/>, and under the same rule (two
-    /// decimals, and a hundredth short of the input maximum), so they stay in sync. The node's vertical drag is
-    /// the output minimum, a different setting that this does not touch.</summary>
-    public double Deadzone
-    {
-        get => Curve.InputMinimum;
-        set
+    private PenDynamicsEditor NewPenDynamicsEditor() => new(
+        noteEdit: () =>
         {
-            double want = Math.Min(Math.Round(Clamp01(value), 2), Curve.InputMaximum - 0.01);
-            if (Math.Abs(Curve.InputMinimum - want) > 1e-6) Curve = Curve with { InputMinimum = Clamp01(want) };
-            else OnPropertyChanged(nameof(Deadzone)); // a rounded or clamped value: put the slider back on it
-        }
-    }
+            // With no settings to write to there is no edit to track; the persist below writes nothing either.
+            if (_settings != null) NoteDraftEdit(DraftGroup.Curve);
+        },
+        persist: PersistDynamicsAsync);
 
-    // The Pen Dynamics filter is always enabled internally (#dynamics-always-on); there's no on/off toggle.
-    // Users neutralize dynamics by leaving the curve linear and smoothing at 0 (a genuine no-op).
-    private PenDynamicsSettings CurrentDynamics =>
-        new(Curve, PressureSmoothing, PositionSmoothing, SmoothAfterCurve);
-
-    private void NotifyDynamicsStatus() =>
-        OnPropertyChanged(nameof(ShowLiveProcessed)); // depends on curve + pressure smoothing (#559)
-
-    [ObservableProperty] private double _pressureSmoothing;
-    [ObservableProperty] private double _positionSmoothing;
-    [ObservableProperty] private bool _smoothAfterCurve = true;
-
-    // Where each slider's reset puts it back (#1048): OTA's recommended value where it has one, else OTD's. For the
-    // dynamics sliders the two are the same, a linear curve with no smoothing, which is a true no-op.
-    public double SoftnessDefault => PenDynamicsSettings.Default.Curve.Softness;
-    public double DeadzoneDefault => PenDynamicsSettings.Default.Curve.InputMinimum;
-    public double PressureSmoothingDefault => PenDynamicsSettings.Default.PressureSmoothing;
-    public double PositionSmoothingDefault => PenDynamicsSettings.Default.PositionSmoothing;
-
-    public string PressureSmoothingText => PressureSmoothing.ToString("0.00");
-    public string PositionSmoothingText => PositionSmoothing.ToString("0.00");
-
-    /// <summary>Upper bound for the position-smoothing slider (#487); heavier smoothing is too laggy to be
-    /// useful, so the slider stops here (see <see cref="PenSmoothing.MaxPositionSmoothingAmount"/>).</summary>
-    public double PositionSmoothingMax => PenSmoothing.MaxPositionSmoothingAmount;
-
-    /// <summary>Upper bound for the pressure-smoothing slider (#496); past this the lag outweighs the jitter
-    /// reduction, so the slider stops here (see <see cref="PenSmoothing.MaxPressureSmoothingAmount"/>).</summary>
-    public double PressureSmoothingMax => PenSmoothing.MaxPressureSmoothingAmount;
-
-    private bool _skipCurvePersist;
-    private readonly TrailingDebounce _persistDebounce = new(400, "pen dynamics");
-
-    partial void OnPressureSmoothingChanged(double value)
+    private async Task PersistDynamicsAsync(PenDynamicsSettings dynamics)
     {
-        OnPropertyChanged(nameof(PressureSmoothingText));
-        NotifyDynamicsStatus();
-        SchedulePersist();
-    }
-
-    partial void OnPositionSmoothingChanged(double value)
-    {
-        OnPropertyChanged(nameof(PositionSmoothingText));
-        NotifyDynamicsStatus();
-        SchedulePersist();
-    }
-
-    partial void OnSmoothAfterCurveChanged(bool value) => SchedulePersist();
-
-    /// <summary>Cut (dead-zone) vs Clamp (floor) below the input minimum.</summary>
-    public bool CutBelowMinimum
-    {
-        get => Curve.MinApproach == PressureMinApproach.Cut;
-        set
-        {
-            var want = value ? PressureMinApproach.Cut : PressureMinApproach.Clamp;
-            if (Curve.MinApproach != want) Curve = Curve with { MinApproach = want };
-        }
+        DraftSubmitted(DraftGroup.Curve);
+        if (_applyAction == null || _settings == null) return;
+        var draft = _draftGeneration;
+        // The filter is always enabled internally; users neutralize it with linear/zero settings, not a toggle.
+        PressureCurveProfile.Write(_settings, _profile.Tablet ?? "", dynamics, enable: true);
+        // The write mutated _profile.Filters (added/enabled/disabled the DynamicsFilter); reflect that
+        // in the JSON view immediately rather than waiting for a manual Refresh.
+        UpdateRawJson();
+        TakeOutcome(await SubmitAsync(_settings), draft);
     }
 
     // Live pressure read-out (#559): the current input pressure, for the LIVE PRESSURE bar's "raw" label.
@@ -2054,37 +1981,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // distinguishes "no data" from an actual 0).
     public string LiveInputText => LivePressure is { } v ? v.ToString("0.0000") : "—";
 
-    // Live processed pressure for the top pressure-level bar (#559): the raw pressure run through the SAME
-    // pipeline the daemon's Pen Dynamics filter uses — curve, then EMA smoothing — via a stateful
-    // PenDynamicsProcessor fed each pen sample. So the processed dot reflects smoothing's lag too, not just
-    // the curve. (Its exact magnitude tracks the UI sample rate, which may be coarser than the daemon's.)
-    private readonly PenDynamicsProcessor _liveProcessor = new();
-    [ObservableProperty] private double? _liveProcessed;
-    public string LiveProcessedText => LiveProcessed is { } v ? v.ToString("0.0000") : "—";
-    partial void OnLiveProcessedChanged(double? value) => OnPropertyChanged(nameof(LiveProcessedText));
-
-    /// <summary>Whether pen dynamics actually change the pressure, so the bar shows a processed dot.</summary>
-    public bool ShowLiveProcessed => CurrentDynamics.CurveShapesPressure || CurrentDynamics.HasPressureSmoothing;
-
     private static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
-
-    partial void OnCurveChanged(PressureCurveSettings value)
-    {
-        OnPropertyChanged(nameof(CutBelowMinimum));
-        OnPropertyChanged(nameof(Softness)); // keep the Softness slider in sync with node drags / presets
-        OnPropertyChanged(nameof(Deadzone)); // and the Deadzone slider with the lower-left node
-        NotifyDynamicsStatus();
-        SchedulePersist();
-    }
-
-    /// <summary>Quick-start curve presets (#103): a Soft→Hard ramp shown as curve thumbnails. The
-    /// parameter is the target <see cref="PressureCurveSettings.Softness"/> (0 = linear, &gt;0 soft/concave,
-    /// &lt;0 hard/convex); everything else resets to Default so a preset is a clean starting point.</summary>
-    [RelayCommand]
-    private void ApplyPreset(string softness) => Curve = PressureCurveSettings.Default with
-    {
-        Softness = double.Parse(softness, System.Globalization.CultureInfo.InvariantCulture),
-    };
 
     // ── Live device-report preview: pen-pressure dot (#102) + aux-button highlight + area map ──
     private readonly DaemonPenInputSource? _penInput;
@@ -2187,21 +2084,16 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             double raw = Clamp01(s.Pressure);
             LivePressure = raw;
             // Run the raw sample through the same curve+smoothing pipeline (#559) so the processed dot
-            // reflects smoothing's lag. Settings are refreshed each sample to track live edits.
-            _liveProcessor.Settings = CurrentDynamics;
-            // Same rule as the daemon's filter: a sample the curve maps to nothing (hover, the dead zone) is
-            // zero pressure and resets the smoothing. Without it, smoothing's tail from the last stroke kept
-            // the processed value above zero for hundreds of samples under a pen that reports hover pressure.
-            LiveProcessed = _liveProcessor.ProcessSample(raw);
+            // reflects smoothing's lag, with the dynamics as the tab shows them now.
+            var processed = Dynamics.ProcessLive(raw);
             // Preview canvases get the raw position (RawX/RawY, mapped by the view), the RAW pressure in the
             // sample, and the SHAPED pressure alongside it.
-            PreviewSample?.Invoke(s with { Pressure = raw }, LiveProcessed ?? raw);
+            PreviewSample?.Invoke(s with { Pressure = raw }, processed);
         }
         else
         {
             LivePressure = null;
-            _liveProcessor.ResetPressure(); // next press starts crisp, matching the filter
-            LiveProcessed = null;
+            Dynamics.ResetLive(); // next press starts crisp, matching the filter
             PreviewSample?.Invoke(s, s.Pressure); // IsDown = false → the canvases end the stroke
         }
     }
@@ -2231,8 +2123,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public void StopLiveInput()
     {
         LivePressure = null;
-        LiveProcessed = null;
-        _liveProcessor.ResetPressure();
+        Dynamics.ResetLive();
         LivePenX = null;
         LivePenY = null;
         LiveAzimuth = null;
@@ -2485,28 +2376,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public string ActiveAreaUsagePercentText => TabletArea is { FullWidth: > 0, FullHeight: > 0 } a
         ? $"{a.EffWidth * a.EffHeight / (a.FullWidth * a.FullHeight) * 100:0.0}%" : "—";
 
-    /// <summary>Debounce rapid edits (node drags / slider) into a single daemon apply.</summary>
-    private void SchedulePersist()
-    {
-        if (_skipCurvePersist || _applyAction == null || _settings == null) return;
-        NoteDraftEdit(DraftGroup.Curve);
-        _persistDebounce.Schedule(PersistCurveAsync);
-    }
-
-    private async Task PersistCurveAsync()
-    {
-        DraftSubmitted(DraftGroup.Curve);
-        if (_applyAction == null || _settings == null) return;
-        var draft = _draftGeneration;
-        var dynamics = new PenDynamicsSettings(Curve, PressureSmoothing, PositionSmoothing, SmoothAfterCurve);
-        // The filter is always enabled internally; users neutralize it with linear/zero settings, not a toggle.
-        PressureCurveProfile.Write(_settings, _profile.Tablet ?? "", dynamics, enable: true);
-        // The write mutated _profile.Filters (added/enabled/disabled the DynamicsFilter); reflect that
-        // in the JSON view immediately rather than waiting for a manual Refresh.
-        UpdateRawJson();
-        TakeOutcome(await SubmitAsync(_settings), draft);
-    }
-
     // ── Hover limit tab (#188) ──────────────────────────────────
 
     /// <summary>The Hover tab's own editor (#751): its state, debounce and load suppression live there.</summary>
@@ -2554,7 +2423,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         UnitsSettings.Changed -= OnUnitsChanged;
         StopLiveInput();
         WheelBindings.Dispose();
-        _persistDebounce.Dispose();
+        Dynamics.Dispose();
         _sizeDebounce.Dispose();
         HoverLimit.Dispose();
         _mappingApplyGate.Dispose();

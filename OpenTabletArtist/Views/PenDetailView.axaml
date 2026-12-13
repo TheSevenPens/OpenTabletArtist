@@ -93,11 +93,11 @@
                              gap under the radios that nothing else in the column came close to. The wrapper
                              did nothing else — a LabeledSlider stretches to the column width on its own. -->
                         <ctrl:LabeledSlider Label="Position smoothing" LabelWidth="130" Margin="0,20,0,0"
-                                            Minimum="0" Maximum="{Binding PositionSmoothingMax}"
+                                            Minimum="0" Maximum="{Binding Dynamics.PositionSmoothingMax}"
                                             Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
-                                            Value="{Binding PositionSmoothing}"
-                                            DefaultValue="{Binding PositionSmoothingDefault}"
-                                            ValueTextOverride="{Binding PositionSmoothingText}"
+                                            Value="{Binding Dynamics.PositionSmoothing}"
+                                            DefaultValue="{Binding Dynamics.PositionSmoothingDefault}"
+                                            ValueTextOverride="{Binding Dynamics.PositionSmoothingText}"
                                             Monospace="True" ValueWidth="44"
                                             ToolTip.Tip="EMA smoothing of the pen position — steadies wobbly lines, at a little lag." />
                     </StackPanel>

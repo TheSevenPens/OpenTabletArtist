@@ -8,7 +8,7 @@
          (#pen-dynamics-move). DataContext is a TabletDetailViewModel, inherited from the host. (Disable
          tilt → Pen › tilt, position smoothing → Pen › basics; the Enabled / Disabled choice for pressure is at
          the top of the curve card below.) -->
-    <StackPanel IsEnabled="{Binding CanEditPressure}">
+    <StackPanel IsEnabled="{Binding Dynamics.CanEditPressure}">
         <!-- Three definite-width blocks in a WrapPanel (#691). The widths are definite so the smoothing
              slider's star-sized track has something to divide; wrapping is what keeps 360+16+260+16+170
              = 822 from overflowing the window's 800px minimum, where the readouts column was clipped off
@@ -59,7 +59,7 @@
                     <!-- Two columns: compact chart on the left, controls on the right. -->
                     <Grid ColumnDefinitions="Auto,*">
                         <!-- Compact 1:1 chart; the green dot tracks live pen pressure (#102). -->
-                        <ctrl:PressureCurveChart Grid.Column="0" Curve="{Binding Curve, Mode=TwoWay}"
+                        <ctrl:PressureCurveChart Grid.Column="0" Curve="{Binding Dynamics.Curve, Mode=TwoWay}"
                                                  LivePressure="{Binding LivePressure}"
                                                  Width="180" Height="180"
                                                  VerticalAlignment="Top" Margin="0,0,16,0" />
@@ -70,17 +70,17 @@
                             <StackPanel HorizontalAlignment="Left" Spacing="3" Margin="0,0,0,8">
                                 <TextBlock Text="Soft" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <Button Command="{Binding ApplyPresetCommand}" CommandParameter="0.6"
+                                <Button Command="{Binding Dynamics.ApplyPresetCommand}" CommandParameter="0.6"
                                         Theme="{StaticResource GhostButton}" Padding="3" HorizontalAlignment="Center"
                                         ToolTip.Tip="Soft — lighter touch (concave)">
                                     <ctrl:PressureCurveThumbnail Softness="0.6" Width="30" Height="30" />
                                 </Button>
-                                <Button Command="{Binding ApplyPresetCommand}" CommandParameter="0"
+                                <Button Command="{Binding Dynamics.ApplyPresetCommand}" CommandParameter="0"
                                         Theme="{StaticResource GhostButton}" Padding="3" HorizontalAlignment="Center"
                                         ToolTip.Tip="Linear (no curve)">
                                     <ctrl:PressureCurveThumbnail Softness="0" Width="30" Height="30" />
                                 </Button>
-                                <Button Command="{Binding ApplyPresetCommand}" CommandParameter="-0.6"
+                                <Button Command="{Binding Dynamics.ApplyPresetCommand}" CommandParameter="-0.6"
                                         Theme="{StaticResource GhostButton}" Padding="3" HorizontalAlignment="Center"
                                         ToolTip.Tip="Hard — firmer touch (convex)">
                                     <ctrl:PressureCurveThumbnail Softness="-0.6" Width="30" Height="30" />
@@ -91,7 +91,7 @@
 
                             <!-- Hidden by default (#569); re-enabled from the Developer tab. -->
                             <CheckBox Content="Cut below input minimum (dead zone)"
-                                      IsChecked="{Binding CutBelowMinimum}" Margin="0,0,0,8"
+                                      IsChecked="{Binding Dynamics.CutBelowMinimum}" Margin="0,0,0,8"
                                       IsVisible="{Binding ShowCutBelowMinimum}"
                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                       ToolTip.Tip="Below the input minimum, produce zero output (a dead zone) instead of holding at the output minimum." />
@@ -106,11 +106,11 @@
                          it into the view-model (PressureSliderTests). -->
                     <ctrl:LabeledSlider Label="Softness" LabelWidth="130" Margin="0,10,0,0"
                                         Minimum="-0.9" Maximum="0.9"
-                                        Value="{Binding Softness}" ValueFormat="0.00"
-                                        DefaultValue="{Binding SoftnessDefault}"
+                                        Value="{Binding Dynamics.Softness}" ValueFormat="0.00"
+                                        DefaultValue="{Binding Dynamics.SoftnessDefault}"
                                         SmallChange="0.02" LargeChange="0.1"
                                         Ticks="-0.9,-0.45,0,0.45,0.9" TickPlacement="BottomRight"
-                                        IsEnabled="{Binding CanEditPressure}"
+                                        IsEnabled="{Binding Dynamics.CanEditPressure}"
                                         ToolTip.Tip="Curve softness: negative is firmer (convex), positive is lighter (concave). Same as dragging the amber node on the curve." />
 
                     <!-- Deadzone: the same setting as the pink lower-left node's horizontal position (the curve's input
@@ -119,21 +119,21 @@
                          write the clamped one back (see the Softness slider above). -->
                     <ctrl:LabeledSlider Label="Deadzone" LabelWidth="130" Margin="0,10,0,0"
                                         Minimum="0" Maximum="1"
-                                        Value="{Binding Deadzone}" ValueFormat="0.00"
-                                        DefaultValue="{Binding DeadzoneDefault}"
+                                        Value="{Binding Dynamics.Deadzone}" ValueFormat="0.00"
+                                        DefaultValue="{Binding Dynamics.DeadzoneDefault}"
                                         SmallChange="0.01" LargeChange="0.05"
                                         Ticks="0,0.25,0.5,0.75,1" TickPlacement="BottomRight"
-                                        IsEnabled="{Binding CanEditPressure}"
+                                        IsEnabled="{Binding Dynamics.CanEditPressure}"
                                         ToolTip.Tip="How hard the pen must press before it registers. Same as dragging the pink node at the lower left of the curve sideways." />
 
                     <!-- Pressure smoothing (EMA); capped at 0.5 (#496) — heavier lags more than it helps.
                          Position smoothing was moved out to the Pen page's movement tab. -->
                     <ctrl:LabeledSlider Label="Pressure smoothing" LabelWidth="130" Margin="0,10,0,0"
-                                        Minimum="0" Maximum="{Binding PressureSmoothingMax}"
+                                        Minimum="0" Maximum="{Binding Dynamics.PressureSmoothingMax}"
                                         Ticks="0,0.1,0.2,0.3,0.4,0.5" TickPlacement="BottomRight"
-                                        Value="{Binding PressureSmoothing}"
-                                        DefaultValue="{Binding PressureSmoothingDefault}"
-                                        ValueTextOverride="{Binding PressureSmoothingText}"
+                                        Value="{Binding Dynamics.PressureSmoothing}"
+                                        DefaultValue="{Binding Dynamics.PressureSmoothingDefault}"
+                                        ValueTextOverride="{Binding Dynamics.PressureSmoothingText}"
                                         Monospace="True" ValueWidth="44" />
 
                     <!-- Live pressure (#559): the raw value coming in, the processed value after the curve
@@ -153,15 +153,15 @@
                                 <TextBlock Text="{Binding LiveInputText, StringFormat='raw {0}'}"
                                            FontFamily="{DynamicResource MonoFontFamily}"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="{Binding LiveProcessedText, StringFormat='processed {0}'}"
+                                <TextBlock Text="{Binding Dynamics.LiveProcessedText, StringFormat='processed {0}'}"
                                            FontFamily="{DynamicResource MonoFontFamily}"
                                            Foreground="{DynamicResource TextPrimaryBrush}"
-                                           IsVisible="{Binding ShowLiveProcessed}" />
+                                           IsVisible="{Binding Dynamics.ShowLiveProcessed}" />
                             </StackPanel>
                         </Panel>
                         <ctrl:PressureLevelBar Height="18"
-                                               Raw="{Binding LivePressure}" Processed="{Binding LiveProcessed}"
-                                               ShowProcessed="{Binding ShowLiveProcessed}"
+                                               Raw="{Binding LivePressure}" Processed="{Binding Dynamics.LiveProcessed}"
+                                               ShowProcessed="{Binding Dynamics.ShowLiveProcessed}"
                                                RawBrush="{DynamicResource AccentBrush}"
                                                ProcessedBrush="{DynamicResource SuccessBrush}" />
                     </StackPanel>

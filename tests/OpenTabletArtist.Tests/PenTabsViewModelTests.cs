@@ -276,21 +276,21 @@ public class PenTabsViewModelTests
     {
         var vm = Open(WinInkAbsolute);
 
-        vm.Curve = vm.Curve with { InputMinimum = 0.3 };
+        vm.Dynamics.Curve = vm.Dynamics.Curve with { InputMinimum = 0.3 };
 
-        Assert.Equal(0.3, vm.Deadzone);
+        Assert.Equal(0.3, vm.Dynamics.Deadzone);
     }
 
     [Fact]
     public void SettingTheDeadzone_WritesTheInputMinimum_AndLeavesTheRestOfTheCurveAlone()
     {
         var vm = Open(WinInkAbsolute);
-        vm.Curve = vm.Curve with { Softness = 0.4, Minimum = 0.2, Maximum = 0.9, InputMaximum = 0.8 };
-        var before = vm.Curve;
+        vm.Dynamics.Curve = vm.Dynamics.Curve with { Softness = 0.4, Minimum = 0.2, Maximum = 0.9, InputMaximum = 0.8 };
+        var before = vm.Dynamics.Curve;
 
-        vm.Deadzone = 0.3;
+        vm.Dynamics.Deadzone = 0.3;
 
-        Assert.Equal(before with { InputMinimum = 0.3 }, vm.Curve);
+        Assert.Equal(before with { InputMinimum = 0.3 }, vm.Dynamics.Curve);
     }
 
     [Fact]
@@ -298,11 +298,11 @@ public class PenTabsViewModelTests
     {
         var vm = Open(WinInkAbsolute);
         var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.Dynamics.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
-        vm.Curve = vm.Curve with { InputMinimum = 0.25 };   // what dragging the node sideways does
+        vm.Dynamics.Curve = vm.Dynamics.Curve with { InputMinimum = 0.25 };   // what dragging the node sideways does
 
-        Assert.Contains(nameof(TabletDetailViewModel.Deadzone), raised);
+        Assert.Contains(nameof(PenDynamicsEditor.Deadzone), raised);
     }
 
     [Theory]
@@ -314,33 +314,33 @@ public class PenTabsViewModelTests
     {
         var vm = Open(WinInkAbsolute);
 
-        vm.Deadzone = asked;
+        vm.Dynamics.Deadzone = asked;
 
-        Assert.Equal(stored, vm.Deadzone, 6);
-        Assert.Equal(stored, vm.Curve.InputMinimum, 6);
+        Assert.Equal(stored, vm.Dynamics.Deadzone, 6);
+        Assert.Equal(stored, vm.Dynamics.Curve.InputMinimum, 6);
     }
 
     [Fact]
     public void TheDeadzone_StopsAHundredthShortOfAnInputMaximumThatWasPulledIn()
     {
         var vm = Open(WinInkAbsolute);
-        vm.Curve = vm.Curve with { InputMaximum = 0.6 };
+        vm.Dynamics.Curve = vm.Dynamics.Curve with { InputMaximum = 0.6 };
 
-        vm.Deadzone = 0.9;
+        vm.Dynamics.Deadzone = 0.9;
 
-        Assert.Equal(0.59, vm.Deadzone, 6);
+        Assert.Equal(0.59, vm.Dynamics.Deadzone, 6);
     }
 
     [Fact]
     public void AClampedDeadzone_IsAnnouncedSoTheSliderCanComeBackToIt()
     {
         var vm = Open(WinInkAbsolute);
-        vm.Deadzone = 0.99;
+        vm.Dynamics.Deadzone = 0.99;
         var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.Dynamics.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
-        vm.Deadzone = 1;      // clamps to what it already is: no curve change, but the slider is showing 1
+        vm.Dynamics.Deadzone = 1;      // clamps to what it already is: no curve change, but the slider is showing 1
 
-        Assert.Contains(nameof(TabletDetailViewModel.Deadzone), raised);
+        Assert.Contains(nameof(PenDynamicsEditor.Deadzone), raised);
     }
 }

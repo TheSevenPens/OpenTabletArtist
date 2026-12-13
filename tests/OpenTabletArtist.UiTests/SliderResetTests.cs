@@ -170,7 +170,7 @@ public class SliderResetTests
         submitted.Clear();   // only what the click causes
         PenButtonCardTests.Click(window, Reset(Named(view, "Softness")));
         await vm.FlushPendingEditsAsync();
-        Assert.Equal(0, vm.Softness, 6);
+        Assert.Equal(0, vm.Dynamics.Softness, 6);
         Assert.NotEmpty(submitted);   // it reached the document that is submitted to the daemon
         Assert.Equal(0, Saved(submitted).Curve.Softness, 6);
         Assert.Equal(0.3, Saved(submitted).PressureSmoothing, 6);   // and nothing else was touched
@@ -178,7 +178,7 @@ public class SliderResetTests
         submitted.Clear();
         PenButtonCardTests.Click(window, Reset(Named(view, "Pressure smoothing")));
         await vm.FlushPendingEditsAsync();
-        Assert.Equal(0, vm.PressureSmoothing, 6);
+        Assert.Equal(0, vm.Dynamics.PressureSmoothing, 6);
         Assert.NotEmpty(submitted);
         Assert.Equal(0, Saved(submitted).PressureSmoothing, 6);
         Assert.False(Reset(Named(view, "Softness")).IsEnabled);
@@ -204,7 +204,7 @@ public class SliderResetTests
         PenButtonCardTests.Click(window, Reset(slider));
         await vm.FlushPendingEditsAsync();
 
-        Assert.Equal(0, vm.PositionSmoothing, 6);
+        Assert.Equal(0, vm.Dynamics.PositionSmoothing, 6);
         Assert.NotEmpty(submitted);
         Assert.Equal(0, Saved(submitted).PositionSmoothing, 6);
         window.Close();

@@ -122,10 +122,10 @@ public class ScribbleLinkAndSliderDefaultsTests
     {
         var vm = Detail();
 
-        Assert.Equal(0, vm.SoftnessDefault);
-        Assert.Equal(0, vm.DeadzoneDefault);
-        Assert.Equal(0, vm.PressureSmoothingDefault);
-        Assert.Equal(0, vm.PositionSmoothingDefault);
+        Assert.Equal(0, vm.Dynamics.SoftnessDefault);
+        Assert.Equal(0, vm.Dynamics.DeadzoneDefault);
+        Assert.Equal(0, vm.Dynamics.PressureSmoothingDefault);
+        Assert.Equal(0, vm.Dynamics.PositionSmoothingDefault);
         Assert.True(PenDynamicsSettings.Default.IsNoOp);
     }
 
@@ -145,10 +145,10 @@ public class ScribbleLinkAndSliderDefaultsTests
     {
         var vm = Detail();
 
-        Assert.InRange(vm.SoftnessDefault, -PressureCurveSettings.MaxSoftness, PressureCurveSettings.MaxSoftness);
-        Assert.InRange(vm.DeadzoneDefault, 0, 1);
-        Assert.InRange(vm.PressureSmoothingDefault, 0, vm.PressureSmoothingMax);
-        Assert.InRange(vm.PositionSmoothingDefault, 0, vm.PositionSmoothingMax);
+        Assert.InRange(vm.Dynamics.SoftnessDefault, -PressureCurveSettings.MaxSoftness, PressureCurveSettings.MaxSoftness);
+        Assert.InRange(vm.Dynamics.DeadzoneDefault, 0, 1);
+        Assert.InRange(vm.Dynamics.PressureSmoothingDefault, 0, vm.Dynamics.PressureSmoothingMax);
+        Assert.InRange(vm.Dynamics.PositionSmoothingDefault, 0, vm.Dynamics.PositionSmoothingMax);
         Assert.InRange(vm.HoverLimit.MaxHoverDistanceDefault, 1, vm.HoverLimit.HoverDistanceMax);
     }
 
