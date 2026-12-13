@@ -437,6 +437,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _tabletDetails[name] = vm;
         }
         vm.ShowHeader = false;
+        vm.Hotkeys = Hotkeys; // the display toggle tab assigns the same shortcut the Hotkeys page does
         return vm;
     }
 

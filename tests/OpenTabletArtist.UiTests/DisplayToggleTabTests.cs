@@ -123,13 +123,13 @@ public class DisplayToggleTabTests
         window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None); // the focus followed Display 1
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { 2 }, strip.StopNumbers);
-        Assert.True(view.FindControl<TextBlock>("DisplayToggleOneStop")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<TextBlock>("DisplayToggleNeedsMore")!.IsEffectivelyVisible);
         DisplayToggleSettings.Reset(Tablet);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void Clear_EmptiesTheCycle_AndSaysTheShortcutDoesNothing_ResetBringsBackEachDisplay()
+    public void Clear_EmptiesTheCycle_AndAsksForTwo_ResetBringsBackEachDisplay()
     {
         DisplayToggleSettings.Reset(Tablet);
         var (window, view, _) = Show();
@@ -139,7 +139,7 @@ public class DisplayToggleTabTests
         view.FindControl<Button>("DisplayToggleClear")!.Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(strip.StopNumbers!);
-        Assert.True(view.FindControl<TextBlock>("DisplayToggleEmpty")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<TextBlock>("DisplayToggleNeedsMore")!.IsEffectivelyVisible);
         Assert.True(strip.Bounds.Height > 0, "the empty strip still draws its placeholder frame and loop");
         // The strip keeps one height as stops go in and out, so the tray under it does not move mid-drag.
         Assert.Equal(height, strip.Bounds.Height);
@@ -148,6 +148,71 @@ public class DisplayToggleTabTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
         Assert.Null(DisplayToggleSettings.StopOrder(Tablet));
+        Assert.False(view.FindControl<TextBlock>("DisplayToggleNeedsMore")!.IsEffectivelyVisible,
+            "two stops are enough: the request to add more goes away");
+        window.Close();
+    }
+
+    private sealed class FakeMonitorHotkey : IMonitorCycleHotkey
+    {
+        public HotkeyChord? Chord;
+        public HotkeyChord? GetChord() => Chord;
+        public HotkeySetResult SetHotkey(HotkeyChord c) { Chord = c; return HotkeySetResult.Ok; }
+        public void ClearHotkey() => Chord = null;
+    }
+
+    private sealed class NoProfileHotkeys : IProfileHotkeys
+    {
+        public HotkeyChord? GetChord(string s) => null;
+        public HotkeySetResult SetHotkey(string s, HotkeyChord c) => HotkeySetResult.Ok;
+        public void ClearHotkey(string s) { }
+        public void Sync(System.Collections.Generic.IEnumerable<string> names) { }
+        public void RenameSnapshot(string o, string n) { }
+    }
+
+    [AvaloniaFact]
+    public void TheShortcut_IsHidden_WithoutTheHotkeysPage()
+    {
+        DisplayToggleSettings.Reset(Tablet);
+        var (window, view, _) = Show();
+        Assert.False(view.FindControl<StackPanel>("DisplayToggleShortcut")!.IsEffectivelyVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task TheShortcut_ShowsTheHotkeysPagesChord_AndAssignsAndRemovesIt()
+    {
+        DisplayToggleSettings.Reset(Tablet);
+        var monitor = new FakeMonitorHotkey();
+        var dialogs = new Tests.FakeDialogService();
+        var hotkeys = new HotkeysViewModel(new NoProfileHotkeys(), monitor, dialogs, new Tests.FakeDeviceData());
+        await hotkeys.LoadAsync();
+        var (window, view, vm) = Show();
+        vm.Hotkeys = hotkeys;
+        Dispatcher.UIThread.RunJobs();
+
+        var row = view.FindControl<StackPanel>("DisplayToggleShortcut")!;
+        var keys = view.FindControl<TextBlock>("DisplayToggleShortcutKeys")!;
+        var remove = view.FindControl<Button>("DisplayToggleRemoveShortcut")!;
+        Assert.True(row.IsEffectivelyVisible);
+        Assert.False(keys.IsEffectivelyVisible);   // "Not set" instead
+        Assert.False(remove.IsEffectivelyVisible); // nothing to remove
+
+        dialogs.HotkeyResult = new HotkeyChord(KeyModifiers.Control | KeyModifiers.Alt, Key.M);
+        view.FindControl<Button>("DisplayToggleAssignShortcut")!.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(dialogs.HotkeyResult, monitor.Chord);
+        Assert.True(keys.IsEffectivelyVisible);
+        Assert.Equal(dialogs.HotkeyResult.Display, keys.Text);
+        // The Hotkeys page draws the same object, so it shows the new chord too.
+        Assert.Equal(dialogs.HotkeyResult.Display, hotkeys.Actions.Single().ChordDisplay);
+        Assert.EndsWith("goes back.", hotkeys.MonitorHotkeyBackText);
+
+        remove.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(monitor.Chord);
+        Assert.False(keys.IsEffectivelyVisible);
+        Assert.Equal("", hotkeys.MonitorHotkeyBackText);
         window.Close();
     }
 

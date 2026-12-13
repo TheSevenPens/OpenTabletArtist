@@ -32,7 +32,18 @@ public partial class HotkeysViewModel : ObservableObject, IDisposable
     [ObservableProperty] private List<HotkeyRowViewModel> _snapshots = [];
 
     public bool HasMonitorHotkey => !string.IsNullOrEmpty(MonitorHotkeyDisplay);
-    partial void OnMonitorHotkeyDisplayChanged(string value) => OnPropertyChanged(nameof(HasMonitorHotkey));
+    partial void OnMonitorHotkeyDisplayChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasMonitorHotkey));
+        OnPropertyChanged(nameof(MonitorHotkeyBackText));
+    }
+
+    /// <summary>"Ctrl+Shift+Alt+M goes back.", or empty when the shortcut already holds Shift or is unset:
+    /// the display toggle tab's line beside the shortcut.</summary>
+    public string MonitorHotkeyBackText =>
+        _monitor.GetChord() is { } chord && MonitorCycleHotkeys.BackChord(chord) is { } back
+            ? $"{back.Display} goes back."
+            : "";
 
     public bool HasSnapshots => Snapshots.Count > 0;
     partial void OnSnapshotsChanged(List<HotkeyRowViewModel> value) => OnPropertyChanged(nameof(HasSnapshots));
