@@ -108,7 +108,7 @@ public partial class WheelEditor : ObservableObject
     }
 
     /// <summary>
-    /// A slider rebuilt by RefreshWheels (which runs after every apply) can push its raw stored value back
+    /// A slider rebuilt by WheelBindingsEditor.Refresh (which runs after every apply) can push its raw stored value back
     /// through the TwoWay binding before its Minimum is applied. For wheels whose stored threshold sits
     /// below one full step, that lands below <see cref="ThresholdMin"/> — which the slider clamps user
     /// input to, so it's never a real gesture. Persisting it would clobber the just-applied value and, via
@@ -137,7 +137,7 @@ public partial class WheelEditor : ObservableObject
         {
             // OTD's delta sign is positive for its "clockwise", but the reported position runs opposite
             // to physical rotation on tested rings — so a negative delta is a physical clockwise turn.
-            // Kept in step with the inverted CW/CCW store mapping in TabletDetailViewModel.RefreshWheels.
+            // Kept in step with the inverted CW/CCW store mapping in WheelBindingsEditor.Refresh.
             double d = ((pos - (double)last + 1.5 * _wheelSteps) % _wheelSteps) - 0.5 * _wheelSteps;
             if (d < 0) Flash(clockwise: true);
             else if (d > 0) Flash(clockwise: false);
@@ -146,7 +146,7 @@ public partial class WheelEditor : ObservableObject
     }
 
     /// <summary>Relative-wheel step delta (signed steps since the last report). Inverted to match the
-    /// physical CW/CCW mapping used for the binding stores (see TabletDetailViewModel.RefreshWheels).</summary>
+    /// physical CW/CCW mapping used for the binding stores (see WheelBindingsEditor.Refresh).</summary>
     public void OnRelativeDelta(int delta)
     {
         if (delta == 0) return;

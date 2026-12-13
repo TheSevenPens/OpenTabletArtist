@@ -118,7 +118,7 @@ public class WheelEditorTests
     [Fact]
     public void Threshold_SubMinimumWriteback_IsIgnoredAndSnappedBack()
     {
-        // A slider rebuilt by RefreshWheels can push its raw stored value back through the TwoWay binding
+        // A slider rebuilt by WheelBindingsEditor.Refresh can push its raw stored value back through the TwoWay binding
         // before Minimum is applied, landing below ThresholdMin. That must not persist (it would clobber
         // the applied value and loop) — the display snaps back to a valid value instead (#wheel-sensitivity).
         var applied = new List<(bool Clockwise, double Deg)>();
