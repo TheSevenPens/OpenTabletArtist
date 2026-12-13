@@ -1084,22 +1084,22 @@
         <!-- Hover tab content (#188) -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #HoverTab.IsChecked}">
-            <StackPanel IsEnabled="{Binding CanEditHover}">
+            <StackPanel x:Name="HoverPanel" DataContext="{Binding HoverLimit}" IsEnabled="{Binding CanEditHover}">
                 <!-- Master On/Off header row. -->
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="2,2,2,10">
                     <TextBlock Grid.Column="0" Text="HOVER LIMIT" Classes="SectionLabel" VerticalAlignment="Center" />
-                    <ToggleSwitch Grid.Column="1" VerticalAlignment="Center"
+                    <ToggleSwitch x:Name="HoverLimitSwitch" Grid.Column="1" VerticalAlignment="Center"
                                   OnContent="On" OffContent="Off"
                                   IsChecked="{Binding HoverLimitEnabled}" />
                 </Grid>
 
-                <ctrl:Section Margin="0,0,0,10"
+                <ctrl:Section x:Name="HoverControls" Margin="0,0,0,10"
                         IsEnabled="{Binding HoverLimitEnabled}" Opacity="{Binding HoverControlsOpacity}">
                     <StackPanel>
                         <TextBlock Text="Stops the cursor tracking once the pen lifts past this distance — useful to keep a raised pen from dragging the cursor. Drawing is unaffected."
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" />
-                        <ctrl:LabeledSlider Label="Max hover" LabelWidth="80"
+                        <ctrl:LabeledSlider x:Name="MaxHoverSlider" Label="Max hover" LabelWidth="80"
                                             Minimum="1" Maximum="{Binding HoverDistanceMax}"
                                             Value="{Binding MaxHoverDistance}"
                                             DefaultValue="{Binding MaxHoverDistanceDefault}"
@@ -1120,7 +1120,7 @@
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                            <ToggleSwitch x:Name="NearProximitySwitch" Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
                                           OnContent="" OffContent=""
                                           IsChecked="{Binding NearProximityOnly}" />
                         </Grid>

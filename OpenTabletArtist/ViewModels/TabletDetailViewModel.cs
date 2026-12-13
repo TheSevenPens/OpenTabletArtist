@@ -960,6 +960,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _forgetAction = forgetAction;
         _onCalibrate = onCalibrate;
         _openConfigsPage = openConfigsPage;
+        HoverLimit = NewHoverLimitEditor();
 
         if (penInput != null)
         {
@@ -1021,6 +1022,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         };
         TabletName = "Design Tablet";
         Displays = [];
+        HoverLimit = NewHoverLimitEditor();
     }
 
     private static string? GetPluginFriendlyName(string? path) =>
@@ -1223,7 +1225,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         NoteDraftEdit();
         _unsubmitted = DraftGroup.None;
         _persistDebounce.CancelPending();
-        _hoverPersistDebounce.CancelPending();
+        HoverLimit.CancelPending();
         _sizeDebounce.CancelPending();
         _wheelThresholdDebounce.CancelPending();
         _pendingThresholds.Clear();
@@ -1237,7 +1239,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public async Task FlushPendingEditsAsync()
     {
         await _persistDebounce.FlushAsync();
-        await _hoverPersistDebounce.FlushAsync();
+        await HoverLimit.FlushAsync();
         await _sizeDebounce.FlushAsync();
         await _wheelThresholdDebounce.FlushAsync();
     }
@@ -1433,14 +1435,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         CanEditPressure = _applyAction != null;
         NotifyDynamicsStatus();
 
-        // Hover limit (#188) — load without triggering a persist.
-        var hover = HoverProfile.Read(_settings, _profile.Tablet ?? "");
-        _skipHoverPersist = true;
-        MaxHoverDistance = hover?.MaxHoverDistance ?? DefaultMaxHoverDistance;
-        HoverLimitEnabled = hover?.Enabled ?? false;
-        NearProximityOnly = hover?.NearProximityOnly ?? false;
-        _skipHoverPersist = false;
-        CanEditHover = _applyAction != null;
+        // Hover limit (#188) — the editor loads without triggering a persist.
+        HoverLimit.Load(HoverProfile.Read(_settings, _profile.Tablet ?? ""), canEdit: _applyAction != null);
 
         RefreshCalibrationStatus();
     }
@@ -2722,49 +2718,23 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     // ── Hover limit tab (#188) ──────────────────────────────────
 
-    public const int DefaultMaxHoverDistance = 127; // sensible mid-point when first enabled (range 0-255)
-    public int HoverDistanceMax => HoverProfile.MaxDistance;
+    /// <summary>The Hover tab's own editor (#751): its state, debounce and load suppression live there.</summary>
+    public HoverLimitEditor HoverLimit { get; }
 
-    /// <summary>The hover limit a reset goes back to: OTA's own recommendation, since OTD has no such filter (#1048).</summary>
-    public double MaxHoverDistanceDefault => DefaultMaxHoverDistance;
+    private HoverLimitEditor NewHoverLimitEditor() => new(
+        noteEdit: () =>
+        {
+            // With no settings to write to there is no edit to track; the persist below writes nothing either.
+            if (_settings != null) NoteDraftEdit(DraftGroup.Hover);
+        },
+        persist: PersistHoverAsync);
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HoverControlsOpacity))]
-    private bool _hoverLimitEnabled;
-    [ObservableProperty] private bool _canEditHover;
-    [ObservableProperty] private double _maxHoverDistance = DefaultMaxHoverDistance;
-    /// <summary>Only track while the pen is in the tablet's near-proximity band (Wacom's default). (#311)</summary>
-    [ObservableProperty] private bool _nearProximityOnly;
-
-    public string MaxHoverDistanceText => ((int)MaxHoverDistance).ToString();
-    /// <summary>Dim the hover controls when the limit is off so they read as inactive (like Dynamics).</summary>
-    public double HoverControlsOpacity => HoverLimitEnabled ? 1.0 : 0.4;
-
-    private bool _skipHoverPersist;
-    private readonly TrailingDebounce _hoverPersistDebounce = new(400, "hover");
-
-    partial void OnHoverLimitEnabledChanged(bool value) => SchedulePersistHover();
-    partial void OnNearProximityOnlyChanged(bool value) => SchedulePersistHover();
-
-    partial void OnMaxHoverDistanceChanged(double value)
-    {
-        OnPropertyChanged(nameof(MaxHoverDistanceText));
-        SchedulePersistHover();
-    }
-
-    private void SchedulePersistHover()
-    {
-        if (_skipHoverPersist || _applyAction == null || _settings == null) return;
-        NoteDraftEdit(DraftGroup.Hover);
-        _hoverPersistDebounce.Schedule(PersistHoverAsync);
-    }
-
-    private async Task PersistHoverAsync()
+    private async Task PersistHoverAsync(HoverLimitEditor.Values hover)
     {
         DraftSubmitted(DraftGroup.Hover);
         if (_applyAction == null || _settings == null) return;
         var draft = _draftGeneration;
-        HoverProfile.Write(_settings, _profile.Tablet ?? "", (int)MaxHoverDistance, HoverLimitEnabled, NearProximityOnly);
+        HoverProfile.Write(_settings, _profile.Tablet ?? "", hover.MaxHoverDistance, hover.Enabled, hover.NearProximityOnly);
         UpdateRawJson();
         TakeOutcome(await SubmitAsync(_settings), draft);
     }
@@ -2795,7 +2765,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _wheelThresholdDebounce.Dispose();
         _persistDebounce.Dispose();
         _sizeDebounce.Dispose();
-        _hoverPersistDebounce.Dispose();
+        HoverLimit.Dispose();
         _mappingApplyGate.Dispose();
     }
 }
