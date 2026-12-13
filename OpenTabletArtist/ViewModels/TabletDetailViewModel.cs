@@ -217,7 +217,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Picking a display applies immediately — consistent with every other edit on this tab, so there's
         // no separate Apply step. No-op when it's already the mapped display, so re-selecting the current
         // monitor doesn't needlessly re-fit the active area.
-        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
+        DisplayToggle.Refresh();
         if (_suppressMappingApply || _applyAction == null || value == null || value == CurrentlyMappedNumber())
             return;
         _ = _mappingApplyGate.RunAsync(ApplyDisplayAsync);
@@ -839,6 +839,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
         TabletName = profile.Tablet ?? "Unknown Tablet";
         HasAreaMapping = profile.AbsoluteModeSettings != null;
+        DisplayToggle = NewDisplayToggleEditor(); // after TabletName, before the displays are first read
 
         Displays = _enumerateDisplays();
         LoadAuxEnabledState();
@@ -874,6 +875,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             OutputMode = new PluginSettingStore(typeof(OpenTabletDriver.Desktop.Output.AbsoluteMode)),
         };
         TabletName = "Design Tablet";
+        DisplayToggle = NewDisplayToggleEditor();
         Displays = [];
         HoverLimit = NewHoverLimitEditor();
         WheelBindings = NewWheelBindingsEditor();
@@ -1063,7 +1065,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         SelectedDisplayNumber = DefaultSelectedDisplay();
         _suppressMappingApply = false;
         // The display toggle may have moved the mapping to All displays, which leaves no display selected.
-        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
+        DisplayToggle.Refresh();
         RefreshDetectionStatus();
     }
 
@@ -1636,106 +1638,15 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private bool _skipOutputModeChange;
     public bool HasAreaMapping { get; }
 
-    // ── Display toggle tab ─────────────────────────────────────────────────────────────────────────
-    // The stops the display toggle (the hotkey) steps through for this tablet, arranged on the tab by
-    // dragging cards between the filmstrip and the tray of displays under it, or with the keyboard. Each
-    // change is saved at once (an OTA preference, like the hotkeys), so Save/Revert are not involved.
+    // ── Display toggle tab: its own editor (#751) ──
+    // The stops the display toggle (the hotkey) steps through for this tablet, and its shortcut. Saved at once
+    // to OTA's own settings, so Save/Revert are not involved. It reads the displays, the Mapping tab's pick and
+    // the profile from here, and is told to refresh when any of them changes.
 
-    /// <summary>The stops in order, as numbers: a display's, or <see cref="DisplayToggleStops.AllDisplaysNumber"/>
-    /// for All displays. Only stops that are connected now; see <see cref="DisplayToggleSettings.Stops"/>.</summary>
-    public IReadOnlyList<int> DisplayToggleStopNumbers =>
-        DisplayToggleSettings.Stops(TabletName, Displays).Select(s => s.Number).ToList();
+    public DisplayToggleEditor DisplayToggle { get; }
 
-    /// <summary>Put a stop at a place in the cycle, from the tray (adding it) or from the strip (moving it).</summary>
-    [RelayCommand]
-    private void PlaceDisplayToggleStop(DisplayTogglePlacement placement) =>
-        SaveDisplayToggle(DisplayToggleStops.Place(DisplayToggleStopNumbers, DisplayToggleSettings.StopOrder(TabletName),
-            placement.Stop, placement.Index));
-
-    [RelayCommand]
-    private void RemoveDisplayToggleStop(int stop) =>
-        SaveDisplayToggle(DisplayToggleStops.Remove(DisplayToggleStopNumbers, DisplayToggleSettings.StopOrder(TabletName), stop));
-
-    /// <summary>A tray card pressed: in the cycle, it comes out; not in it, it goes on the end.</summary>
-    [RelayCommand]
-    private void ToggleDisplayToggleStop(int stop)
-    {
-        var visible = DisplayToggleStopNumbers;
-        if (visible.Contains(stop)) RemoveDisplayToggleStop(stop);
-        else PlaceDisplayToggleStop(new DisplayTogglePlacement(stop, visible.Count));
-    }
-
-    [RelayCommand]
-    private void ClearDisplayToggle() => SaveDisplayToggle([]);
-
-    /// <summary>Back to the default: each connected display, in order, following displays as they come and go.</summary>
-    [RelayCommand]
-    private void ResetDisplayToggle()
-    {
-        DisplayToggleSettings.Reset(TabletName);
-        OnDisplayToggleChanged();
-    }
-
-    private void SaveDisplayToggle(IReadOnlyList<int> stops)
-    {
-        DisplayToggleSettings.SetStopOrder(TabletName, stops);
-        OnDisplayToggleChanged();
-    }
-
-    /// <summary>The cycle with the displays connected now, e.g. "Display 1 → Display 2 → Display 1": the
-    /// filmstrip's accessible name. With one display, why there is nothing to arrange.</summary>
-    public string DisplayToggleCycleText
-    {
-        get
-        {
-            if (Displays.Count < 2)
-                return "Only one display is connected, so the display toggle has nowhere else to go. Connect another display to use it.";
-            var stops = DisplayToggleSettings.Stops(TabletName, Displays);
-            return stops.Count switch
-            {
-                0 => "The cycle is empty.",
-                1 => $"{DisplayToggleStops.StopName(stops[0])} only.",
-                _ => DisplayToggleStops.CycleText(stops),
-            };
-        }
-    }
-
-    /// <summary>Two or more displays, so there is something to arrange. With one, the page says why not.</summary>
-    public bool DisplayToggleHasStops => Displays.Count >= 2;
-
-    /// <summary>Fewer than two stops, so there is nothing to toggle between: the page asks for two.</summary>
-    public bool DisplayToggleNeedsMoreStops => DisplayToggleHasStops && DisplayToggleStopNumbers.Count < 2;
-
-    /// <summary>The Hotkeys page's model, so the tab can show and assign the display toggle shortcut. The
-    /// same object the Hotkeys page draws, so a shortcut set in one place shows in the other. Null where
-    /// there is no shell (tests, the designer); the shortcut row is then hidden.</summary>
-    [ObservableProperty] private HotkeysViewModel? _hotkeys;
-
-    /// <summary>The stop the tablet is on now, for the filmstrip to mark: a display's number,
-    /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays, or null when the mapping is on
-    /// none of the stops (a custom area, or All displays while the toggle doesn't stop there).</summary>
-    /// <remarks>A single display comes from <see cref="SelectedDisplayNumber"/>, not the profile: picking one
-    /// on the Mapping tab sets that first and writes the profile after an await, and the strip should move
-    /// with the pick.</remarks>
-    public int? DisplayToggleCurrentStop
-    {
-        get
-        {
-            if (SelectedDisplayNumber is { } n && Displays.Any(d => d.Number == n)) return n;
-            if (Displays.Count >= 2 && DisplayToggleStopNumbers.Contains(DisplayToggleStops.AllDisplaysNumber)
-                && DisplayMappingApplier.CurrentlyMapped(_profile, [DisplayToggleStops.AllDisplays(Displays)], Displays) != null)
-                return DisplayToggleStops.AllDisplaysNumber;
-            return null;
-        }
-    }
-
-    private void OnDisplayToggleChanged()
-    {
-        OnPropertyChanged(nameof(DisplayToggleStopNumbers));
-        OnPropertyChanged(nameof(DisplayToggleCycleText));
-        OnPropertyChanged(nameof(DisplayToggleNeedsMoreStops));
-        OnPropertyChanged(nameof(DisplayToggleCurrentStop));
-    }
+    private DisplayToggleEditor NewDisplayToggleEditor() => new(
+        TabletName, displays: () => Displays, selectedDisplay: () => SelectedDisplayNumber, profile: () => _profile);
 
     private void NotifyCalibrationDisplay()
     {
@@ -1749,8 +1660,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
     {
         NotifyCalibrationDisplay();
-        OnPropertyChanged(nameof(DisplayToggleHasStops));
-        OnDisplayToggleChanged();
+        DisplayToggle.Refresh();
     }
 
     /// <summary>A tab the page should open on, set by a health-issue "Fix" deep-link (e.g. Display Mapping

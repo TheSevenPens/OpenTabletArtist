@@ -603,7 +603,7 @@
                  the frames are as large as the window allows. -->
             <StackPanel Spacing="12" x:Name="DisplayTogglePanel">
                 <TextBlock Width="600" HorizontalAlignment="Left" TextWrapping="Wrap"
-                           IsVisible="{Binding !DisplayToggleHasStops}" Text="{Binding DisplayToggleCycleText}" />
+                           IsVisible="{Binding !DisplayToggle.HasStops}" Text="{Binding DisplayToggle.CycleText}" />
 
                 <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
                      the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
@@ -616,7 +616,7 @@
                              both edit the one app-wide shortcut, through the Hotkeys page's own model. It
                              moves whichever tablet is in use, so it is the same on every tablet's tab. -->
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
-                                    x:Name="DisplayToggleShortcut" DataContext="{Binding Hotkeys}"
+                                    x:Name="DisplayToggleShortcut" DataContext="{Binding DisplayToggle.Hotkeys}"
                                     IsVisible="{Binding $self.DataContext, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                             <TextBlock Classes="SectionLabel" Text="SHORTCUT" VerticalAlignment="Center" />
                             <PathIcon Data="{StaticResource IconKeyboard}" Width="15" Height="15"
@@ -643,24 +643,24 @@
                                     ToolTip.Tip="Remove the shortcut, for every tablet" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                    IsVisible="{Binding DisplayToggleHasStops}">
-                            <Button x:Name="DisplayToggleClear" Content="Clear" Command="{Binding ClearDisplayToggleCommand}"
+                                    IsVisible="{Binding DisplayToggle.HasStops}">
+                            <Button x:Name="DisplayToggleClear" Content="Clear" Command="{Binding DisplayToggle.ClearCommand}"
                                     Theme="{StaticResource GhostButton}" Padding="12,5"
                                     ToolTip.Tip="Take every stop out, to build the cycle from nothing" />
-                            <Button x:Name="DisplayToggleReset" Content="Reset" Command="{Binding ResetDisplayToggleCommand}"
+                            <Button x:Name="DisplayToggleReset" Content="Reset" Command="{Binding DisplayToggle.ResetCommand}"
                                     Theme="{StaticResource GhostButton}" Padding="12,5"
                                     ToolTip.Tip="Back to each display on its own, following displays as they are connected" />
                         </StackPanel>
                     </Grid>
                     <ctrl:DisplayToggleFilmstrip x:Name="DisplayToggleCycle"
-                                                 IsEnabled="{Binding DisplayToggleHasStops}"
+                                                 IsEnabled="{Binding DisplayToggle.HasStops}"
                                                  Displays="{Binding Displays}"
-                                                 StopNumbers="{Binding DisplayToggleStopNumbers}"
-                                                 CurrentStop="{Binding DisplayToggleCurrentStop}"
-                                                 PlaceCommand="{Binding PlaceDisplayToggleStopCommand}"
-                                                 RemoveCommand="{Binding RemoveDisplayToggleStopCommand}"
+                                                 StopNumbers="{Binding DisplayToggle.StopNumbers}"
+                                                 CurrentStop="{Binding DisplayToggle.CurrentStop}"
+                                                 PlaceCommand="{Binding DisplayToggle.PlaceStopCommand}"
+                                                 RemoveCommand="{Binding DisplayToggle.RemoveStopCommand}"
                                                  Tray="{Binding #DisplayToggleTray}"
-                                                 AutomationProperties.Name="{Binding DisplayToggleCycleText}"
+                                                 AutomationProperties.Name="{Binding DisplayToggle.CycleText}"
                                                  AutomationProperties.HelpText="Left and Right pick a stop. Control with Left or Right moves it. Delete takes it out."
                                                  AccentBrush="{DynamicResource AccentBrush}"
                                                  InkBrush="{DynamicResource TextPrimaryBrush}"
@@ -669,7 +669,7 @@
 
                 <!-- Empty or one stop: there is nothing to toggle between. One short line says what to do
                      rather than explaining what the shortcut would do with what is there. -->
-                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding DisplayToggleNeedsMoreStops}">
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding DisplayToggle.NeedsMoreStops}">
                     <PathIcon Data="{StaticResource IconAlert}" Width="14" Height="14" VerticalAlignment="Top"
                               Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
                     <TextBlock x:Name="DisplayToggleNeedsMore" TextWrapping="Wrap" MaxWidth="600"
@@ -677,7 +677,7 @@
                                Text="Add at least two to the cycle to use the toggle. Drag a card up from below, or press it." />
                 </StackPanel>
 
-                <StackPanel Spacing="6" IsVisible="{Binding DisplayToggleHasStops}">
+                <StackPanel Spacing="6" IsVisible="{Binding DisplayToggle.HasStops}">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Classes="SectionLabel" Text="DISPLAYS" VerticalAlignment="Center" />
                         <TextBlock Classes="Detail" VerticalAlignment="Center"
@@ -685,9 +685,9 @@
                     </StackPanel>
                     <ctrl:DisplayToggleTray x:Name="DisplayToggleTray"
                                             Displays="{Binding Displays}"
-                                            StopNumbers="{Binding DisplayToggleStopNumbers}"
-                                            ToggleCommand="{Binding ToggleDisplayToggleStopCommand}"
-                                            PlaceCommand="{Binding PlaceDisplayToggleStopCommand}"
+                                            StopNumbers="{Binding DisplayToggle.StopNumbers}"
+                                            ToggleCommand="{Binding DisplayToggle.ToggleStopCommand}"
+                                            PlaceCommand="{Binding DisplayToggle.PlaceStopCommand}"
                                             Strip="{Binding #DisplayToggleCycle}"
                                             AutomationProperties.Name="Displays you can add to the cycle"
                                             AutomationProperties.HelpText="Left and Right pick a display. Enter adds it to the end of the cycle, or takes it out if it is in."
