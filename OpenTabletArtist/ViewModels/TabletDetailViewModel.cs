@@ -341,17 +341,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         CalibrationModeChoices.FirstOrDefault(c => c.Points == StoredCalibrationPoints)
         ?? CalibrationModeChoices[0];
 
-    /// <summary>The recorded taps that carry a pixel-equivalent, for the error map. Empty for a legacy
-    /// capture, which has no measured position to draw against its target.</summary>
-    [ObservableProperty] private IReadOnlyList<CalibrationReportPoint> _calibrationErrorPoints = [];
-
-    /// <summary>The size of the screen the calibration ran on, so the map is drawn in that screen's shape. Empty for
-    /// a report that recorded none.</summary>
-    [ObservableProperty] private Avalonia.Size _calibrationScreenSize;
-
-    /// <summary>There are points to draw — gates the whole map block.</summary>
-    [ObservableProperty] private bool _hasCalibrationErrorMap;
-
     // ── The tab's layout: a ribbon of state and actions, the drawing below it as large as fits, the figures
     // beside it (#cal-ribbon). Where there is nothing to draw, the drawing's place keeps a rectangle in the
     // tablet's own shape, and the words inside it say what is missing — so the page never collapses to a line
@@ -359,7 +348,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>The drawing shows: an Absolute mode and a calibration with points to draw. A calibration keeps its
     /// drawing when the tablet is unplugged or mapped elsewhere; those are said in the notice row instead.</summary>
-    public bool ShowCalibrationDrawing => CanCalibrate && HasCalibrationErrorMap;
+    public bool ShowCalibrationDrawing => CanCalibrate && CalibrationResults.HasCalibrationErrorMap;
 
     /// <summary>The rectangle with words in it, in the drawing's place.</summary>
     public bool ShowCalibrationEmpty => !ShowCalibrationDrawing;
@@ -403,14 +392,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>The tilt checkbox: for a capture that recorded tilt, and (disabled) in the empty state, so the
     /// column keeps its shape.</summary>
-    public bool ShowCalibrationTiltOption => HasCalibrationTilt || !ShowCalibrationDrawing;
-
-    /// <summary>The figures' labels with a dash for each value, shown when there are no results.</summary>
-    public IReadOnlyList<CalibrationFigure> CalibrationFigurePlaceholders { get; } =
-    [
-        new("Typical offset", "—"), new("Worst offset", "—"),
-        new("Typical pen tilt azimuth", "—"), new("Typical pen tilt altitude", "—"),
-    ];
+    public bool ShowCalibrationTiltOption => CalibrationResults.HasCalibrationTilt || !ShowCalibrationDrawing;
 
     /// <summary>Turn off / Turn on, and the line saying a new calibration replaces this one only when it finishes:
     /// for a stored calibration, in an Absolute mode. In Relative mode the ribbon keeps only its state line.</summary>
@@ -433,8 +415,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowCalibrationTiltOption));
     }
 
-    partial void OnHasCalibrationErrorMapChanged(bool value) => NotifyCalibrationLayout();
-    partial void OnHasCalibrationTiltChanged(bool value) => NotifyCalibrationLayout();
     partial void OnTabletRotationChanged(int value) => OnPropertyChanged(nameof(CalibrationTabletShape));
 
     /// <summary>Flip the stored correction on or off. Was a two-way-bound ToggleSwitch; it is a button
@@ -500,41 +480,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         await ApplySettingsChange(p => CalibrationProfile.Write(_settings, p.Tablet ?? "", cal with { Enabled = enabled }));
     }
 
-    // Positional report of the recorded points from the current calibration (#460). Shown as a card on
-    // the Calibration tab whenever a calibration with stored points is active.
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanExportCalibration))]
-    private bool _hasCalibrationReport;
-    [ObservableProperty] private string _calibrationReportSummary = "";
-    // Fit quality derived from the recorded taps (#461): the pre-calibration pointing error, and a
-    // warning when one tap looks like a misfire.
-    [ObservableProperty] private bool _hasCalibrationFit;
-    [ObservableProperty] private string _calibrationFitText = "";
-    [ObservableProperty] private bool _hasCalibrationFitWarning;
-    [ObservableProperty] private string _calibrationFitWarning = "";
-    // Average pen tilt across the taps (#481) — surfaced so the natural drawing angle is visible.
-    [ObservableProperty] private bool _hasCalibrationTilt;
-    [ObservableProperty] private string _calibrationTiltText = "";
-
-    /// <summary>How much the calibration drawing magnifies each offset so it can be seen at all.</summary>
-    public const double CalibrationOffsetExaggeration = 8;
-
-    /// <summary>Magnify the offsets so they can be seen (on by default). Off, they are drawn at their real size, to
-    /// see how small they really are. The checkbox names the factor, so the magnification is never unsaid.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
-    private bool _magnifyCalibrationOffsets = true;
-
-    /// <summary>Draw each tap's pen tilt as an arrow on the calibration drawing.</summary>
-    [ObservableProperty] private bool _showCalibrationTilt;
-
-    public double CalibrationOffsetScale => MagnifyCalibrationOffsets ? CalibrationOffsetExaggeration : 1;
-
-    /// <summary>The figures under the calibration results, all in one form: how far off the pen was, then how it
-    /// was held.</summary>
-    public ObservableCollection<CalibrationFigure> CalibrationFigures { get; } = new();
-    public ObservableCollection<CalibrationReportRow> CalibrationReportRows { get; } = new();
-
     private void RefreshCalibrationStatus()
     {
         _refreshingCalibration = true;
@@ -559,122 +504,21 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             // correction off — that is the whole point of being able to turn it off.
             StoredCalibrationPoints = cal == null ? 0 : CalibrationProfile.PointCount(cal);
             // The report describes the stored capture — show it whether the correction is on or off.
-            UpdateCalibrationReport(cal?.Report);
+            ShowCalibrationReport(cal?.Report);
         }
         finally { _refreshingCalibration = false; }
     }
 
-    // The report shown, kept so a change of units can print its figures again.
-    private CalibrationReport? _shownCalibrationReport;
+    /// <summary>The calibration's results (#751): the report, its figures and the drawing's points. The Calibration
+    /// tab's results and the report dialog bind through this property.</summary>
+    public CalibrationResults CalibrationResults { get; } = new();
 
-    // An offset as a distance on the tablet's surface, in the chosen unit, with its pixels after: pixels alone mean
-    // a different size at every display resolution. Pixels only, for a report that didn't record the scale.
-    private static string FormatOffset(float px, float mm) => float.IsNaN(mm)
-        ? $"{px:0} px"
-        : $"{TabletAboutInfo.FormatSmallLength(mm, UnitsSettings.Current)} ({px:0} px)";
-
-    // Rebuild the report rows from the calibration's stored points (#460), or clear them if none.
-    private void UpdateCalibrationReport(CalibrationReport? report)
+    // Show a report, then tell what depends on it: the tab's layout and Export.
+    private void ShowCalibrationReport(CalibrationReport? report)
     {
-        _shownCalibrationReport = report;
-        CalibrationReportRows.Clear();
-        CalibrationFitText = "";
-        CalibrationFitWarning = "";
-        HasCalibrationFit = false;
-        HasCalibrationFitWarning = false;
-        CalibrationTiltText = "";
-        HasCalibrationTilt = false;
-        CalibrationErrorPoints = System.Array.Empty<CalibrationReportPoint>();
-        CalibrationScreenSize = default;
-        HasCalibrationErrorMap = false;
-        CalibrationFigures.Clear();
-        if (report is null || report.Points.Count == 0)
-        {
-            HasCalibrationReport = false;
-            CalibrationReportSummary = "";
-            return;
-        }
-
-        // The map draws target -> measured per point, so it needs the points that recorded a
-        // pixel-equivalent; legacy captures stored NaN there and simply have no map.
-        var mappable = report.Points.Where(p => !float.IsNaN(p.MeasuredX) && !float.IsNaN(p.MeasuredY)).ToList();
-        CalibrationScreenSize = report.ScreenSize is var (sw, sh) ? new Avalonia.Size(sw, sh) : default;
-        CalibrationErrorPoints = mappable;
-        HasCalibrationErrorMap = mappable.Count > 0;
-        for (int i = 0; i < report.Points.Count; i++)
-        {
-            var p = report.Points[i];
-            bool hasPx = !float.IsNaN(p.MeasuredX) && !float.IsNaN(p.MeasuredY);
-            // Δ is the signed per-axis offset (measured − target) so its direction is visible, e.g. "-7, 3".
-            string delta = hasPx
-                ? $"{(int)MathF.Round(p.MeasuredX - p.TargetX)}, {(int)MathF.Round(p.MeasuredY - p.TargetY)}"
-                : "—";
-            CalibrationReportRows.Add(new CalibrationReportRow(
-                (i + 1).ToString(),
-                $"{p.TargetX:0}×{p.TargetY:0}",
-                hasPx ? $"{p.MeasuredX:0}×{p.MeasuredY:0}" : "—",
-                delta,
-                $"{p.RawX:0}, {p.RawY:0}",
-                p.Samples.ToString()));
-        }
-        CalibrationReportSummary = $"{report.DisplayName} · captured {report.CapturedAt}";
-        HasCalibrationReport = true;
-
-        // Fit quality: the pre-calibration pointing error the taps recorded (#461). A single outlier tap
-        // is flagged as a likely misfire — the practical "this capture looks off" signal.
-        if (report.ComputeFit() is { } fit)
-        {
-            CalibrationFitText = $"Pointing error corrected: {FormatOffset(fit.RmsErrorPx, fit.RmsErrorMm)} RMS · up to {FormatOffset(fit.MaxErrorPx, fit.MaxErrorMm)}";
-            // Both, deliberately. A single average is the thing the map exists to replace: the drift usually
-            // grows toward one corner, and "typical" alone hides that.
-            CalibrationFigures.Add(new("Typical offset", FormatOffset(fit.RmsErrorPx, fit.RmsErrorMm)));
-            CalibrationFigures.Add(new("Worst offset", FormatOffset(fit.MaxErrorPx, fit.MaxErrorMm)));
-            HasCalibrationFit = true;
-            if (fit.HasOutlier && fit.OutlierIndex < report.Points.Count)
-            {
-                CalibrationFitWarning =
-                    $"Point {fit.OutlierIndex + 1} stands out ({FormatOffset(report.Points[fit.OutlierIndex].ErrorPx, report.ErrorMm(report.Points[fit.OutlierIndex]))}) — " +
-                    "that tap may have missed the target; consider redoing the calibration.";
-                HasCalibrationFitWarning = true;
-            }
-        }
-
-        // Natural pen tilt across the taps (#481). Absent when the tablet doesn't report tilt.
-        if (report.ComputeTilt() is { } tilt)
-        {
-            CalibrationTiltText =
-                $"Pen tilt while calibrating: {tilt.AltitudeDeg:0}° from the surface, leaning {Compass(tilt.AzimuthDeg)}.";
-            HasCalibrationTilt = true;
-            // Numbers, with the direction in words beside the azimuth: 0° points right and the angle grows
-            // clockwise, which few people can picture from the number alone.
-            CalibrationFigures.Add(new("Typical pen tilt azimuth", $"{tilt.AzimuthDeg:0}°, leaning {Compass(tilt.AzimuthDeg)}"));
-            CalibrationFigures.Add(new("Typical pen tilt altitude", $"{tilt.AltitudeDeg:0}° above the surface"));
-        }
-    }
-
-    // Azimuth (0° = +X / right, increasing toward +Y / down) → a rough compass word for the readout.
-    private static string Compass(float azimuthDeg)
-    {
-        string[] dirs = { "right", "down-right", "down", "down-left", "left", "up-left", "up", "up-right" };
-        int idx = (int)MathF.Round(azimuthDeg / 45f) & 7;
-        return dirs[idx];
-    }
-
-    /// <summary>Copy the calibration report as tab-separated text for sharing / debugging (#460).</summary>
-    [RelayCommand]
-    private void CopyCalibrationReport()
-    {
-        if (!HasCalibrationReport) return;
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"Calibration report — {CalibrationReportSummary}");
-        sb.AppendLine("#\tTarget (px)\tMeasured (px)\tΔ (px)\tMeasured raw (tablet)\tSamples");
-        foreach (var r in CalibrationReportRows)
-            sb.Append(r.Index).Append('\t').Append(r.Target).Append('\t').Append(r.Measured).Append('\t')
-              .Append(r.Delta).Append('\t').Append(r.Raw).Append('\t').Append(r.Samples).Append('\n');
-        if (HasCalibrationFit) sb.Append('\n').AppendLine(CalibrationFitText);
-        if (HasCalibrationFitWarning) sb.AppendLine(CalibrationFitWarning);
-        if (HasCalibrationTilt) sb.AppendLine(CalibrationTiltText);
-        ClipboardText.TrySet(sb.ToString());
+        CalibrationResults.Show(report);
+        NotifyCalibrationLayout();
+        OnPropertyChanged(nameof(CanExportCalibration));
     }
 
     /// <summary>Remove the calibration filter, returning the pointer to its uncorrected default.</summary>
@@ -707,7 +551,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public bool HasCaptureStatus => !string.IsNullOrEmpty(CaptureStatus);
 
     /// <summary>Export is only offered when there's a calibration with recorded taps to save.</summary>
-    public bool CanExportCalibration => HasCalibrationReport;
+    public bool CanExportCalibration => CalibrationResults.HasCalibrationReport;
 
     /// <summary>A default file name for the export dialog: <c>calibration-{N}point-{tablet}-{stamp}.json</c>.</summary>
     public string SuggestedCaptureFileName
@@ -2364,7 +2208,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private void OnUnitsChanged()
     {
         RefreshAbout();
-        UpdateCalibrationReport(_shownCalibrationReport);   // its offsets are lengths too
+        CalibrationResults.Reprint();   // its offsets are lengths too
         OnPropertyChanged(nameof(ActiveAreaFullText));
         OnPropertyChanged(nameof(ActiveAreaUsedText));
         OnPropertyChanged(nameof(FullDiagonalText));

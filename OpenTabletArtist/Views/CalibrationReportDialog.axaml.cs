@@ -28,10 +28,10 @@ public partial class CalibrationReportDialog : AppWindow
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
-    /// <summary>Open the report modally over <paramref name="owner"/>, bound to <paramref name="vm"/>.</summary>
-    public static Task ShowAsync(Window owner, TabletDetailViewModel vm)
+    /// <summary>Open the report modally over <paramref name="owner"/>, bound to <paramref name="results"/>.</summary>
+    public static Task ShowAsync(Window owner, CalibrationResults results)
     {
-        var dialog = new CalibrationReportDialog { DataContext = vm };
+        var dialog = new CalibrationReportDialog { DataContext = results };
         return dialog.ShowDialog(owner);
     }
 }

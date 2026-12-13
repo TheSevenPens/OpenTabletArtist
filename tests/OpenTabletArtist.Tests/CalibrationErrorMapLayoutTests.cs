@@ -128,10 +128,10 @@ public class CalibrationErrorMapLayoutTests
         };
         var vm = new TabletDetailViewModel(settings.Profiles[0], settings);
 
-        Assert.True(vm.MagnifyCalibrationOffsets);
-        Assert.Equal(8, vm.CalibrationOffsetScale);
+        Assert.True(vm.CalibrationResults.MagnifyCalibrationOffsets);
+        Assert.Equal(8, vm.CalibrationResults.CalibrationOffsetScale);
 
-        vm.MagnifyCalibrationOffsets = false;
-        Assert.Equal(1, vm.CalibrationOffsetScale);
+        vm.CalibrationResults.MagnifyCalibrationOffsets = false;
+        Assert.Equal(1, vm.CalibrationResults.CalibrationOffsetScale);
     }
 }
