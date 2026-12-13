@@ -603,20 +603,15 @@
                  the frames are as large as the window allows. -->
             <StackPanel Spacing="12" x:Name="DisplayTogglePanel">
                 <TextBlock Width="600" HorizontalAlignment="Left" TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="The display toggle moves this tablet's mapping to the next stop each time you press its shortcut. Drag displays up into the cycle in the order you want. Drag a stop back down, or press its card below, to take it out." />
-                <TextBlock Width="600" HorizontalAlignment="Left" TextWrapping="Wrap"
                            IsVisible="{Binding !DisplayToggleHasStops}" Text="{Binding DisplayToggleCycleText}" />
 
                 <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
                      the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
-                     Display 1 → …") is its accessible name. With one display it is a single frame. -->
+                     Display 1 → …") is its accessible name. With one display it is a single frame. No intro
+                     paragraph and no CYCLE heading: the strip and its tray explain themselves, and dropping both
+                     keeps the tab clear of a scroll bar on a 1080p screen. -->
                 <StackPanel Spacing="6">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="SectionLabel" Text="CYCLE" VerticalAlignment="Center"
-                                   IsVisible="{Binding DisplayToggleHasStops}" />
-                        <TextBlock Classes="SectionLabel" Text="DISPLAY" VerticalAlignment="Center"
-                                   IsVisible="{Binding !DisplayToggleHasStops}" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                     IsVisible="{Binding DisplayToggleHasStops}">
                             <Button x:Name="DisplayToggleClear" Content="Clear" Command="{Binding ClearDisplayToggleCommand}"
