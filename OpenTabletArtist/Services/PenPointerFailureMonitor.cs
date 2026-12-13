@@ -16,6 +16,10 @@ namespace OpenTabletArtist.Services;
 /// doesn't move. Modelled on <see cref="DriverConflictMonitor"/>: seeds from the daemon's buffered log on
 /// (re)connect, then follows live messages. A reconnect starts afresh, since the daemon may have restarted
 /// with a different output mode.
+/// <para>A seed is a snapshot taken at one moment, so it must not undo anything learnt after it began
+/// (#1096): a live failure that arrives while a seed is in flight stays latched, a seed from an earlier
+/// connection that finishes late is dropped, and nothing changes once the monitor is disposed. All of this
+/// state lives on the UI thread.</para>
 /// </summary>
 public partial class PenPointerFailureMonitor : ObservableObject, IDisposable
 {
@@ -24,6 +28,10 @@ public partial class PenPointerFailureMonitor : ObservableObject, IDisposable
 
     /// <summary>The daemon has reported a Windows Pen Pointer device failure since it last connected.</summary>
     [ObservableProperty] private bool _hasFailed;
+
+    private int _generation;            // bumped as each seed starts; only the newest may publish
+    private bool _liveFailureSinceSeed; // a live failure arrived after the newest seed began
+    private bool _disposed;
 
     public PenPointerFailureMonitor(IDaemonLogSource? log = null, IConnectionState? connection = null)
     {
@@ -46,21 +54,45 @@ public partial class PenPointerFailureMonitor : ObservableObject, IDisposable
     private async Task SeedAsync()
     {
         if (_log == null) return;
+        int generation = 0;
+        await OnUiThread(() =>
+        {
+            generation = ++_generation;
+            _liveFailureSinceSeed = false;
+        });
         var log = await _log.GetCurrentLogAsync();
         bool failed = false;
         foreach (var m in log)
             if (PenPointerFailureParser.IsDeviceCreationFailure(m)) { failed = true; break; }
-        Dispatcher.UIThread.Post(() => HasFailed = failed);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_disposed || generation != _generation) return; // a newer connection has seeded since
+            HasFailed = failed || _liveFailureSinceSeed;
+        });
     }
 
     private void OnLogReceived(LogMessage message)
     {
         if (!PenPointerFailureParser.IsDeviceCreationFailure(message)) return;
-        Dispatcher.UIThread.Post(() => HasFailed = true);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_disposed) return;
+            _liveFailureSinceSeed = true;
+            HasFailed = true;
+        });
+    }
+
+    /// <summary>Run <paramref name="action"/> on the UI thread: at once when already there, otherwise queued
+    /// ahead of anything posted later, so a seed is counted as started before later live messages land.</summary>
+    internal static Task OnUiThread(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) { action(); return Task.CompletedTask; }
+        return Dispatcher.UIThread.InvokeAsync(action).GetTask();
     }
 
     public void Dispose()
     {
+        _disposed = true;
         if (_log != null) _log.LogReceived -= OnLogReceived;
         if (_connection != null) _connection.PropertyChanged -= OnConnectionChanged;
     }

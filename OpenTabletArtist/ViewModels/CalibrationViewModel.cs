@@ -336,8 +336,8 @@ public partial class CalibrationViewModel : ObservableObject
     // the primary — common with 3+ monitors, and seen on macOS). Mixing the two put the live dot (and
     // the solver's targets) off by that shift, so hit-testing never matched and capture silently failed
     // even though the pen reports were perfect (#140).
-    private float OutputOriginX => _ctx.Output.CenterX - _ctx.Output.Width / 2;
-    private float OutputOriginY => _ctx.Output.CenterY - _ctx.Output.Height / 2;
+    private float OutputOriginX => AbsolutePositionMapper.OutputOrigin(_ctx.Output).X;
+    private float OutputOriginY => AbsolutePositionMapper.OutputOrigin(_ctx.Output).Y;
 
     // --- Capture (also the unit-testable core: feed PenSamples via OnSample) ---
 

@@ -29,7 +29,7 @@ public class PenButtonRowViewModelTests
 
     private static PenButtonRowViewModel Row(Recorder r, PluginSettingStore? store, bool ink = Ink, int index = 1,
         bool canEdit = true) =>
-        new(index, store, ink, canEdit, r.Apply, r.Edit);
+        new(index, store, ink ? OtdHealth.PenOutputBackend.VMultiWindowsInk : null, canEdit, r.Apply, r.Edit);
 
     private static AuxBinding Shortcut(bool ctrl, bool shift, bool alt, string key) =>
         new(AuxKind.Keyboard, new AuxCombo(ctrl, shift, alt, key), AuxKeyBinding.None, AuxKeyBinding.None);
@@ -133,7 +133,7 @@ public class PenButtonRowViewModelTests
     [InlineData(2, 2, "farthest from the tip")]
     public void PositionHint_SaysWhereTheButtonSitsOnThePen(int count, int index, string hint)
     {
-        var row = new PenButtonRowViewModel(index, null, Ink, true, new Recorder().Apply, null, count);
+        var row = new PenButtonRowViewModel(index, null, OtdHealth.PenOutputBackend.VMultiWindowsInk, true, new Recorder().Apply, null, count);
 
         Assert.Equal(hint, row.PositionHint);
         Assert.Equal(index, row.Number);
@@ -142,7 +142,7 @@ public class PenButtonRowViewModelTests
     [Fact]
     public void APenWithOneButton_HasNothingToTellApart()
     {
-        Assert.Null(new PenButtonRowViewModel(1, null, Ink, true, new Recorder().Apply, null, 1).PositionHint);
+        Assert.Null(new PenButtonRowViewModel(1, null, OtdHealth.PenOutputBackend.VMultiWindowsInk, true, new Recorder().Apply, null, 1).PositionHint);
     }
 
     [Fact]
@@ -337,6 +337,25 @@ public class PenButtonRowViewModelTests
         await row.UseShortcutCommand.ExecuteAsync(null);
 
         Assert.Equal(allowed, Assert.Single(r.EditorOpened).Options.AllowMouseAndScroll);
+    }
+
+    /// <summary>Both pen methods behave alike on a button card (#1101): the Default action is the Barrel Switch,
+    /// the shortcut is keyboard-only and the editor refuses mouse and scroll. Only the hazard's wording differs,
+    /// and with no pen method the card offers mouse clicks instead.</summary>
+    [Theory]
+    [InlineData(OtdHealth.PenOutputBackend.VMultiWindowsInk, "Keyboard shortcut", "Barrel Switch", false)]
+    [InlineData(OtdHealth.PenOutputBackend.PenPointer, "Keyboard shortcut", "Barrel Switch", false)]
+    [InlineData(null, "Shortcut or mouse click", "Right click", true)]
+    public async Task EachPenMethod_AndNone_GetTheirOwnButtonChoices(OtdHealth.PenOutputBackend? output,
+        string shortcutLabel, string defaultSummary, bool mouseAllowed)
+    {
+        var r = new Recorder { EditorResult = null };
+        var row = new PenButtonRowViewModel(1, PenButtonBinding.MakeDefault(1), output, true, r.Apply, r.Edit);
+
+        Assert.Equal(shortcutLabel, row.ShortcutLabel);
+        Assert.Equal(defaultSummary, row.Summary);
+        await row.UseShortcutCommand.ExecuteAsync(null);
+        Assert.Equal(mouseAllowed, Assert.Single(r.EditorOpened).Options.AllowMouseAndScroll);
     }
 
     [Fact]

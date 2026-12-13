@@ -35,7 +35,7 @@ public class PenButtonCardTests
         PluginSettingStore? store, bool ink = true, int index = 1, bool canEdit = true)
     {
         var spy = new Spy();
-        var row = new PenButtonRowViewModel(index, store, ink, canEdit,
+        var row = new PenButtonRowViewModel(index, store, ink ? OtdHealth.PenOutputBackend.VMultiWindowsInk : null, canEdit,
             applyAsync: (_, s) => { spy.Applied++; spy.Last = s; return Task.CompletedTask; },
             editShortcut: (_, _, _) => { spy.EditorOpened++; return Task.FromResult(spy.EditorResult); });
         var card = new PenButtonCard { DataContext = row, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
@@ -212,7 +212,7 @@ public class PenButtonCardTests
         Click(window, ButtonNamed(card, "Switch to Barrel Switch")!);
 
         Assert.Equal(1, spy.Applied);
-        Assert.Equal(PenButtonAction.Default, PenButtonBinding.Classify(spy.Last, 1, outputIsWindowsInk: true));
+        Assert.Equal(PenButtonAction.Default, PenButtonBinding.Classify(spy.Last, 1, onPenOutput: true));
         Assert.False(Shown(card, "Barrel Switch"), "the lit segment already says it (#1046)");
         Assert.True(ShownContaining(card, "drawing software"));
         Assert.Equal(new[] { "Default action" }, Lit(card));
@@ -245,7 +245,7 @@ public class PenButtonCardTests
         Click(window, Segments(card)["Default action"]);
 
         Assert.Equal(1, spy.Applied);
-        Assert.Equal(PenButtonAction.Default, PenButtonBinding.Classify(spy.Last, 1, outputIsWindowsInk: true));
+        Assert.Equal(PenButtonAction.Default, PenButtonBinding.Classify(spy.Last, 1, onPenOutput: true));
         Assert.Equal(new[] { "Default action" }, Lit(card));
         window.Close();
     }

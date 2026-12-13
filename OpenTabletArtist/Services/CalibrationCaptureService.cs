@@ -26,8 +26,10 @@ public static class CalibrationCaptureService
         if (cal.Report != null)
         {
             foreach (var p in cal.Report.Points)
-                // Report targets are display-relative; store desktop px (what the solver consumes). Tilt
-                // (TiltX/TiltY °) rides along so the capture carries the natural pen angle (#481).
+                // Report targets are display-relative; store screen px (the display's screen position plus
+                // the target), the convention every capture has used. Readers convert to OTD's space through
+                // the stored output area (CalibrationCapture.TargetsInOtdSpace, #1098). Tilt (TiltX/TiltY °)
+                // rides along so the capture carries the natural pen angle (#481).
                 points.Add(new CalibrationCapturePoint(
                     p.TargetX + display.X, p.TargetY + display.Y, p.RawX, p.RawY, p.Samples, p.TiltX, p.TiltY));
         }
@@ -90,7 +92,7 @@ public static class CalibrationCaptureService
         var digi = c.DigitizerSpec;
         var input = c.InputArea;
         var output = c.OutputArea;
-        var targets = c.TargetsDesktop;
+        var targets = c.TargetsInOtdSpace; // the space MapToDesktop and the solver use (#1098)
         var raw = c.MeasuredRaw;
         var report = BuildReport(c);
 
@@ -147,16 +149,21 @@ public static class CalibrationCaptureService
         var digi = c.DigitizerSpec;
         var input = c.InputArea;
         var output = c.OutputArea;
-        float ox = c.Context.Display.X, oy = c.Context.Display.Y;
+        // Measured taps come back in OTD's space, so they are made display-relative from the output's origin
+        // there; targets are stored in screen px, so from the display's screen position. Mixing the two put
+        // every tap off by the desktop's shift on a layout with a display left of or above the primary (#1098).
+        var origin = AbsolutePositionMapper.OutputOrigin(output);
+        var targets = c.TargetsOnDisplay;
 
         var points = new List<CalibrationReportPoint>(c.Points.Count);
-        foreach (var p in c.Points)
+        for (int i = 0; i < c.Points.Count; i++)
         {
+            var p = c.Points[i];
             var measuredPx = AbsolutePositionMapper.MapToDesktop(new Vector2(p.RawX, p.RawY), digi, input, output, false, false);
             float mx = float.NaN, my = float.NaN;
-            if (measuredPx is { } m) { mx = m.X - ox; my = m.Y - oy; }
+            if (measuredPx is { } m) { mx = m.X - origin.X; my = m.Y - origin.Y; }
             points.Add(new CalibrationReportPoint(
-                p.TargetDesktopX - ox, p.TargetDesktopY - oy, p.RawX, p.RawY, mx, my, p.Samples, p.TiltX, p.TiltY));
+                targets[i].X, targets[i].Y, p.RawX, p.RawY, mx, my, p.Samples, p.TiltX, p.TiltY));
         }
         var name = $"{c.Context.Display.Name} ({c.Context.Display.Width}×{c.Context.Display.Height})";
         var (mmX, mmY) = AbsolutePositionMapper.MmPerPixel(input, output);

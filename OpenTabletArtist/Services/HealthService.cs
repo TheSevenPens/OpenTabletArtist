@@ -69,6 +69,15 @@ public sealed partial class HealthService : ObservableObject, IDisposable
     internal Task CurrentCollection { get; private set; } = Task.CompletedTask;
     /// <summary>The last real collection report, before developer overrides or presentation.</summary>
     public HealthAnalysisReport? Analysis { get; private set; }
+
+    /// <summary>The collected snapshot with what is observed live merged in: today, a Windows Pen Pointer
+    /// failure the daemon logged after the collection ran. Null until the first report. The Health findings
+    /// and the Plugins page's readiness both read this, so neither can call something ready that the other
+    /// calls broken (#1095); <see cref="Analysis"/> keeps the collection's own evidence unchanged. Raises a
+    /// change whenever either source changes.</summary>
+    public OtdHealth.HealthSnapshot? EffectiveSnapshot => Analysis?.Snapshot is { } collected
+        ? collected with { PenPointerFailed = collected.PenPointerFailed || _penPointerFailures?.HasFailed == true }
+        : null;
     private readonly DriverConflictMonitor _conflicts;
 
     /// <summary>Active issues, worst severity first (see <see cref="HealthEvaluator"/>).</summary>
@@ -109,7 +118,9 @@ public sealed partial class HealthService : ObservableObject, IDisposable
 
     private void OnPenPointerFailuresChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PenPointerFailureMonitor.HasFailed)) Reevaluate();
+        if (e.PropertyName != nameof(PenPointerFailureMonitor.HasFailed)) return;
+        OnPropertyChanged(nameof(EffectiveSnapshot));
+        Reevaluate();
     }
 
     // Inducing/clearing a synthetic warning or forcing a real one from the Developer tab re-runs the
@@ -185,7 +196,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
     private void Reevaluate()
     {
         if (_disposed) return;
-        if (!_connection.IsConnected) { _dataLoaded = false; Analysis = null; }
+        if (!_connection.IsConnected) { _dataLoaded = false; Analysis = null; OnPropertyChanged(nameof(EffectiveSnapshot)); }
         TrackNoTablet();
         // Ownership and app notices react immediately. Capture detaches profiles and reads display
         // bounds on the UI thread; the collector then runs its probe delegates on worker threads.
@@ -257,6 +268,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
                 if (_disposed || cancellation.IsCancellationRequested) return;
                 Analysis = report;
                 OnPropertyChanged(nameof(Analysis));
+                OnPropertyChanged(nameof(EffectiveSnapshot));
                 PublishIssues();
             }
             catch (Exception ex)
@@ -304,7 +316,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
     // synthetic); true layers the Developer-tab induce/force overrides on top.
     private HealthInputs GatherInputs(bool applyDeveloper)
     {
-        var collected = HealthCollectionAdapter.ToInputs(Analysis?.Snapshot ?? new OtdHealth.HealthSnapshot
+        var collected = HealthCollectionAdapter.ToInputs(EffectiveSnapshot ?? new OtdHealth.HealthSnapshot
         {
             Platform = HostProbes.Platform,
         });
@@ -327,7 +339,8 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             TrayHostUnavailable = DesktopTrayEnvironment.TrayHostUnavailable,
             SettingsLoad = AppSettings.LoadOutcome.Status,
             SettingsBackupName = AppSettings.LoadOutcome.BackupName,
-            PenPointerFailed = _penPointerFailures?.HasFailed == true,
+            // Already merged into EffectiveSnapshot; said again for the moment before the first report.
+            PenPointerFailed = collected.PenPointerFailed || _penPointerFailures?.HasFailed == true,
         };
         if (!applyDeveloper) return inputs;
 

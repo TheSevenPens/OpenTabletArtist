@@ -20,15 +20,13 @@ public partial class ButtonBinding : ObservableObject
     private readonly OtdHealth.PenOutputBackend? _output;
     private readonly BindingHazard _otherHazard;
 
-    /// <param name="outputIsWindowsInk">Whether the tablet uses Windows Ink, for the warning below.</param>
-    /// <param name="outputIsPenPointer">Whether the tablet uses Windows Pen Pointer, for the same warning.</param>
+    /// <param name="output">The tablet's pen-output method, for the warning below; null for a mouse-like mode.</param>
     /// <param name="otherHazard">The hazard of a binding this editor cannot model (its own store was judged by
     /// the caller, since the row only holds a label for it).</param>
     public ButtonBinding(int index, AuxBinding binding, bool isOtherBinding, string otherLabel,
         bool canEdit, Func<int, AuxBinding, Task>? applyBinding, string? label = null,
         Func<AuxBinding, string, Task<AuxBinding?>>? editBinding = null,
-        bool outputIsWindowsInk = false, BindingHazard otherHazard = BindingHazard.None,
-        bool outputIsPenPointer = false)
+        OtdHealth.PenOutputBackend? output = null, BindingHazard otherHazard = BindingHazard.None)
     {
         Index = index;
         _label = label;
@@ -38,9 +36,7 @@ public partial class ButtonBinding : ObservableObject
         _applyBinding = applyBinding;
         _editBinding = editBinding;
         _applied = binding;
-        _output = outputIsWindowsInk ? OtdHealth.PenOutputBackend.VMultiWindowsInk
-            : outputIsPenPointer ? OtdHealth.PenOutputBackend.PenPointer
-            : null;
+        _output = output;
         _otherHazard = otherHazard;
     }
 

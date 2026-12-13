@@ -119,14 +119,23 @@ public static class DisplayMappingApplier
 
     /// <summary>The display this profile is currently mapped to (a full-monitor match against the
     /// stored display area), or null if it isn't mapped to a whole monitor / has no Absolute settings.</summary>
-    public static DisplayInfo? CurrentlyMapped(Profile profile, IReadOnlyList<DisplayInfo> displays)
+    public static DisplayInfo? CurrentlyMapped(Profile profile, IReadOnlyList<DisplayInfo> displays) =>
+        CurrentlyMapped(profile, displays, displays);
+
+    /// <summary>Which of <paramref name="candidates"/> this profile is mapped to, placing each one on the
+    /// whole desktop <paramref name="layout"/>. The two differ when the candidates are some of the displays,
+    /// such as a display toggle cycle that leaves one out: OTD's coordinates are 0-based from the top-left of
+    /// <em>every</em> connected display, so working that corner out from the candidates alone moves them all
+    /// when the top-left-most display is not among them, and the match lands on the wrong one (#1094).</summary>
+    public static DisplayInfo? CurrentlyMapped(Profile profile, IReadOnlyList<DisplayInfo> candidates,
+        IReadOnlyList<DisplayInfo> layout)
     {
         var disp = profile.AbsoluteModeSettings?.Display;
         if (disp == null) return null;
-        foreach (var d in displays)
+        foreach (var d in candidates)
         {
             // Match against the same centre ApplyToProfile would store for this monitor.
-            var (cx, cy) = MappedCenter(d, displays);
+            var (cx, cy) = MappedCenter(d, layout);
             if (Approx(disp.Width, d.Width) && Approx(disp.Height, d.Height)
                 && Approx(disp.X, cx) && Approx(disp.Y, cy))
                 return d;

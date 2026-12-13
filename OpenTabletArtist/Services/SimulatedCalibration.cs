@@ -22,11 +22,15 @@ public static class SimulatedCalibration
 
         float Jitter() => jitterPx <= 0 ? 0f : (float)((rng.NextDouble() * 2 - 1) * jitterPx);
 
+        // Targets in OTD's virtual-desktop space, as live capture places them: from the output's origin there,
+        // not the display's screen position, which differs when a display sits left of or above the primary
+        // (#1098).
+        var origin = AbsolutePositionMapper.OutputOrigin(output);
         var targetsDesktop = new List<Vector2>(targets.Count);
         var measuredRaw = new List<Vector2>(targets.Count);
         foreach (var (cx, cy) in targets)
         {
-            var target = new Vector2((float)(display.X + cx * display.Width), (float)(display.Y + cy * display.Height));
+            var target = new Vector2((float)(origin.X + cx * output.Width), (float)(origin.Y + cy * output.Height));
             var tapped = new Vector2(target.X + Jitter(), target.Y + Jitter());
             if (AbsolutePositionMapper.MapFromDesktop(tapped, digi, input, output) is not { } raw)
             { error = "Couldn't map the simulated taps back to tablet units."; return null; }
@@ -52,7 +56,8 @@ public static class SimulatedCalibration
         DisplayInfo display, List<Vector2> targetsDesktop, List<Vector2> measuredRaw,
         TabletDigitizerSpec digi, MappingArea input, MappingArea output, Random rng)
     {
-        float ox = display.X, oy = display.Y;
+        var origin = AbsolutePositionMapper.OutputOrigin(output);
+        float ox = origin.X, oy = origin.Y;
         var points = new List<CalibrationReportPoint>(measuredRaw.Count);
         for (int i = 0; i < measuredRaw.Count; i++)
         {

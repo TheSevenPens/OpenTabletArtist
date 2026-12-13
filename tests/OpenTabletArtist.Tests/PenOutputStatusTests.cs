@@ -1,5 +1,6 @@
 using System.Linq;
 using OpenTabletArtist.Domain;
+using OpenTabletArtist.Services;
 using OpenTabletArtist.ViewModels;
 using OtdHealth;
 using Xunit;
@@ -28,6 +29,10 @@ public class PenOutputStatusTests
         ],
     };
 
+    /// <summary>The VMulti probe's evidence for a driver that is installed, enabled and answering.</summary>
+    private static readonly VMultiStatus Working =
+        new(VMultiCheck.Read, true, true, true, "Installed & active", "Installed", "Visible, control channel open");
+
     private static string Value(PenOutputStatus s, string label) => s.Lines.Single(l => l.Label == label).Value;
 
     [Fact]
@@ -45,7 +50,7 @@ public class PenOutputStatusTests
     [Fact]
     public void BothReady_ListTheirConnectedTablets()
     {
-        var (ink, pointer) = PenOutputStatus.Describe(AllReady());
+        var (ink, pointer) = PenOutputStatus.Describe(AllReady(), Working);
         Assert.True(ink.Ready);
         Assert.True(pointer.Ready);
         Assert.Equal("Used by Wacom PTH-660.", ink.Tablets);         // not the unplugged one
@@ -56,7 +61,7 @@ public class PenOutputStatusTests
     [Fact]
     public void ATabletOnNoPenMode_IsOnNeitherList()
     {
-        var (ink, pointer) = PenOutputStatus.Describe(AllReady());
+        var (ink, pointer) = PenOutputStatus.Describe(AllReady(), Working);
         Assert.DoesNotContain("Plain", ink.Tablets);
         Assert.DoesNotContain("Plain", pointer.Tablets);
     }
@@ -77,7 +82,7 @@ public class PenOutputStatusTests
     [Fact]
     public void AnInstalledPlugin_IsNotListedAgain_AMissingOneIs()
     {
-        var (ink, pointer) = PenOutputStatus.Describe(AllReady());
+        var (ink, pointer) = PenOutputStatus.Describe(AllReady(), Working);
         Assert.DoesNotContain(ink.Lines, l => l.Label == "Windows Ink plugin");
         Assert.DoesNotContain(pointer.Lines, l => l.Label == "Windows Pen Pointer plugin");
         Assert.Equal("Installed", Value(ink, "VMulti driver")); // a driver is not in that list, so it stays
@@ -126,12 +131,69 @@ public class PenOutputStatusTests
     public void TheViewModel_FollowsRefresh()
     {
         HealthSnapshot? current = null;
-        using var vm = new PenOutputStatusViewModel(new object(), new object(), snapshot: () => current);
+        using var vm = new PenOutputStatusViewModel(new object(), new object(), snapshot: () => current, vmulti: () => Working);
         Assert.Null(vm.WindowsInk.Ready);
 
         current = AllReady() with { VMultiInstalled = false };
         vm.Refresh();
         Assert.False(vm.WindowsInk.Ready);
         Assert.True(vm.PenPointer.Ready);
+    }
+
+    // ── Installed is not the same as usable (#1097) ─────────────────────────────────────────────────
+
+    [Fact]
+    public void AnIncompatibleWindowsInkPlugin_IsNotReady_AndSaysWhatToDo()
+    {
+        var ink = PenOutputStatus.WindowsInk(AllReady() with { WinInkVersionMismatch = true }, Working);
+        Assert.False(ink.Ready);
+        Assert.Contains("isn't the version OTA expected", ink.Summary);
+        Assert.Contains("Reinstall it below", ink.Summary);
+        Assert.True(ink.Lines.Single(l => l.Label == "Windows Ink plugin").IsProblem);
+    }
+
+    [Fact]
+    public void AnIncompatiblePenPointerPlugin_IsNotReady_AndSaysWhatToDo()
+    {
+        var pointer = PenOutputStatus.PenPointer(AllReady() with { PenPointerVersionMismatch = true });
+        Assert.False(pointer.Ready);
+        Assert.Contains("isn't the version OTA expected", pointer.Summary);
+        Assert.True(pointer.Lines.Single(l => l.Label == "Windows Pen Pointer plugin").IsProblem);
+    }
+
+    [Theory]
+    [InlineData(false, false, "Installed but disabled", "disabled")]
+    [InlineData(true, false, "Installed, not active", "not active")]
+    public void AnInstalledButUnusableVMulti_IsNotReady(bool enabled, bool functional, string line, string said)
+    {
+        var vmulti = new VMultiStatus(VMultiCheck.Read, true, enabled, functional, "", "", "");
+        var ink = PenOutputStatus.WindowsInk(AllReady(), vmulti);
+        Assert.False(ink.Ready);
+        Assert.Equal(line, Value(ink, "VMulti driver"));
+        Assert.True(ink.Lines.Single(l => l.Label == "VMulti driver").IsProblem);
+        Assert.StartsWith("Not working", ink.Summary);
+        Assert.Contains(said, ink.Summary);
+    }
+
+    [Fact]
+    public void WithoutVMultiProbeEvidence_WindowsInkIsUnknown_NotReady()
+    {
+        var unread = PenOutputStatus.WindowsInk(AllReady(), VMultiStatus.Unreadable("The check did not run"));
+        Assert.Null(unread.Ready);
+        Assert.Equal("Couldn't check whether the VMulti driver is working.", unread.Summary);
+        Assert.Null(unread.Lines.Single(l => l.Label == "VMulti driver").Ok);
+
+        var pending = PenOutputStatus.WindowsInk(AllReady(), VMultiStatus.Pending);
+        Assert.Null(pending.Ready);
+        Assert.Equal("Checking...", pending.Summary);
+
+        Assert.Null(PenOutputStatus.WindowsInk(AllReady()).Ready); // no evidence at all
+    }
+
+    [Fact]
+    public void ALiveFailure_StillBlocksAnOtherwiseReadyPenPointer()
+    {
+        var pointer = PenOutputStatus.PenPointer(AllReady() with { PenPointerFailed = true, PenPointerVersionMismatch = false });
+        Assert.False(pointer.Ready);
     }
 }

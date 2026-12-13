@@ -20,7 +20,7 @@ public class BindingSafetyTests
     {
         var store = AuxKeyBinding.MakeMouseBinding(button);
 
-        Assert.Equal(BindingHazard.MouseClickUnderWindowsInk, BindingSafety.Assess(store, outputIsWindowsInk: true));
+        Assert.Equal(BindingHazard.MouseClickUnderWindowsInk, BindingSafety.Assess(store, OtdHealth.PenOutputBackend.VMultiWindowsInk));
     }
 
     [Theory]
@@ -32,14 +32,14 @@ public class BindingSafetyTests
     {
         var store = AuxKeyBinding.MakeScrollBinding(direction);
 
-        Assert.Equal(BindingHazard.ScrollUnderWindowsInk, BindingSafety.Assess(store, outputIsWindowsInk: true));
+        Assert.Equal(BindingHazard.ScrollUnderWindowsInk, BindingSafety.Assess(store, OtdHealth.PenOutputBackend.VMultiWindowsInk));
     }
 
     [Fact]
     public void MouseAndScroll_WithoutWindowsInk_AreFine()
     {
-        Assert.Equal(BindingHazard.None, BindingSafety.Assess(AuxKeyBinding.MakeMouseBinding("Left"), false));
-        Assert.Equal(BindingHazard.None, BindingSafety.Assess(AuxKeyBinding.MakeScrollBinding("Up"), false));
+        Assert.Equal(BindingHazard.None, BindingSafety.Assess(AuxKeyBinding.MakeMouseBinding("Left"), (OtdHealth.PenOutputBackend?)null));
+        Assert.Equal(BindingHazard.None, BindingSafety.Assess(AuxKeyBinding.MakeScrollBinding("Up"), (OtdHealth.PenOutputBackend?)null));
     }
 
     [Fact]
@@ -47,14 +47,14 @@ public class BindingSafetyTests
     {
         var store = PenSwitchBinding.MakeLegacyBinding(PenSwitchKind.PenButton);
 
-        Assert.Equal(BindingHazard.WindowsInkBindingWithoutWindowsInk, BindingSafety.Assess(store, outputIsWindowsInk: false));
-        Assert.Equal(BindingHazard.None, BindingSafety.Assess(store, outputIsWindowsInk: true));
+        Assert.Equal(BindingHazard.WindowsInkBindingWithoutWindowsInk, BindingSafety.Assess(store, (OtdHealth.PenOutputBackend?)null));
+        Assert.Equal(BindingHazard.None, BindingSafety.Assess(store, OtdHealth.PenOutputBackend.VMultiWindowsInk));
     }
 
     [Fact]
     public void KeyboardAdaptiveAndUnbound_AreNeverAHazard()
     {
-        foreach (var ink in new[] { true, false })
+        foreach (var ink in new OtdHealth.PenOutputBackend?[] { OtdHealth.PenOutputBackend.VMultiWindowsInk, OtdHealth.PenOutputBackend.PenPointer, null })
         {
             Assert.Equal(BindingHazard.None, BindingSafety.Assess(Key("A"), ink));
             Assert.Equal(BindingHazard.None, BindingSafety.Assess(AuxKeyBinding.MakeBinding(new AuxCombo(true, false, false, "Z")), ink));

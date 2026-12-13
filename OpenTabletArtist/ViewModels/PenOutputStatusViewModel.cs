@@ -21,6 +21,7 @@ public sealed partial class PenOutputStatusViewModel : ObservableObject, IDispos
 {
     private readonly INotifyPropertyChanged? _source;
     private readonly Func<HealthSnapshot?> _snapshot;
+    private readonly Func<VMultiStatus?> _vmulti;
 
     /// <summary>The two plugin cards. Typed as object so the page can be tested without a daemon session:
     /// it shows each through the <see cref="PenPluginViewModel"/> DataTemplate.</summary>
@@ -33,28 +34,30 @@ public sealed partial class PenOutputStatusViewModel : ObservableObject, IDispos
     public PenMethodSection WindowsInkSection => new(WindowsInk, WindowsInkPlugin);
     public PenMethodSection PenPointerSection => new(PenPointer, PenPointerPlugin);
 
-    /// <param name="health">Where the status comes from: the latest health report, so this page and the
-    /// Health cards read the same facts. Null in tests, with <paramref name="snapshot"/> instead.</param>
+    /// <param name="health">Where the status comes from: the health check's snapshot with live observations
+    /// merged in (<see cref="HealthService.EffectiveSnapshot"/>), the same facts the Health cards are made from,
+    /// and its VMulti probe. Null in tests, with <paramref name="snapshot"/> and <paramref name="vmulti"/> instead.</param>
     public PenOutputStatusViewModel(object penPointerPlugin, object windowsInkPlugin,
-        HealthService? health = null, Func<HealthSnapshot?>? snapshot = null)
+        HealthService? health = null, Func<HealthSnapshot?>? snapshot = null, Func<VMultiStatus?>? vmulti = null)
     {
         PenPointerPlugin = penPointerPlugin;
         WindowsInkPlugin = windowsInkPlugin;
         _source = health;
-        _snapshot = snapshot ?? (() => health?.Analysis?.Snapshot);
-        (_windowsInk, _penPointer) = PenOutputStatus.Describe(_snapshot());
+        _snapshot = snapshot ?? (() => health?.EffectiveSnapshot);
+        _vmulti = vmulti ?? (() => health == null ? null : VMultiStatus.From(health.Analysis));
+        (_windowsInk, _penPointer) = PenOutputStatus.Describe(_snapshot(), _vmulti());
         if (_source != null) _source.PropertyChanged += OnHealthChanged;
     }
 
     private void OnHealthChanged(object? sender, PropertyChangedEventArgs e)
     {
         // As on the VMulti card: a null report (the daemon went away) keeps the last answer on screen.
-        if (e.PropertyName == nameof(HealthService.Analysis) && _snapshot() is { } s) Refresh(s);
+        if (e.PropertyName == nameof(HealthService.EffectiveSnapshot) && _snapshot() is { } s) Refresh(s);
     }
 
     /// <summary>Re-reads the status. Public for tests that change the snapshot.</summary>
     public void Refresh(HealthSnapshot? snapshot = null) =>
-        (WindowsInk, PenPointer) = PenOutputStatus.Describe(snapshot ?? _snapshot());
+        (WindowsInk, PenPointer) = PenOutputStatus.Describe(snapshot ?? _snapshot(), _vmulti());
 
     public void Dispose()
     {
