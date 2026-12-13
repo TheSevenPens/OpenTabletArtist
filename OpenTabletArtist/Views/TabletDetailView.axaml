@@ -806,7 +806,7 @@
                                 <ctrl:IconButton.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                                         <MenuItem Header="View report…" Click="OnViewCalibrationReport"
-                                                  IsEnabled="{Binding HasCalibrationReport}" />
+                                                  IsEnabled="{Binding CalibrationResults.HasCalibrationReport}" />
                                         <MenuItem Header="Export calibration…" Click="OnExportCalibration"
                                                   IsEnabled="{Binding CanExportCalibration}" />
                                         <MenuItem Header="Import calibration…" Click="OnImportCalibration" />
@@ -863,10 +863,10 @@
                 <Panel Grid.Column="0" Grid.ColumnSpan="2" Margin="0,-14,0,0" ClipToBounds="True"
                        IsVisible="{Binding ShowCalibrationDrawing}">
                 <ctrl:CalibrationErrorMap VerticalAlignment="Top" Margin="0,14,36,0"
-                                          Points="{Binding CalibrationErrorPoints}"
-                                          ScreenSize="{Binding CalibrationScreenSize}"
-                                          Exaggeration="{Binding CalibrationOffsetScale}"
-                                          ShowTilt="{Binding ShowCalibrationTilt}"
+                                          Points="{Binding CalibrationResults.CalibrationErrorPoints}"
+                                          ScreenSize="{Binding CalibrationResults.CalibrationScreenSize}"
+                                          Exaggeration="{Binding CalibrationResults.CalibrationOffsetScale}"
+                                          ShowTilt="{Binding CalibrationResults.ShowCalibrationTilt}"
                                           DotBrush="{DynamicResource AccentBrush}"
                                           TiltBrush="{DynamicResource InfoBrush}"
                                           TargetBrush="{DynamicResource TextMutedBrush}" />
@@ -897,29 +897,29 @@
                         <!-- The figures, all in one form: label and value, each label saying exactly what it
                              measures. Dashes in their place while there is nothing to measure. -->
                         <Grid Grid.IsSharedSizeScope="True">
-                            <ItemsControl ItemsSource="{Binding CalibrationFigures}" x:Name="CalibrationFigures"
+                            <ItemsControl ItemsSource="{Binding CalibrationResults.CalibrationFigures}" x:Name="CalibrationFigures"
                                           IsVisible="{Binding ShowCalibrationDrawing}"
                                           ItemTemplate="{StaticResource CalibrationFigureRow}" />
-                            <ItemsControl ItemsSource="{Binding CalibrationFigurePlaceholders}"
+                            <ItemsControl ItemsSource="{Binding CalibrationResults.CalibrationFigurePlaceholders}"
                                           IsVisible="{Binding ShowCalibrationEmpty}"
                                           ItemTemplate="{StaticResource CalibrationFigureRow}"
                                           Foreground="{DynamicResource TextMutedBrush}" />
                         </Grid>
                         <!-- Under the figures it qualifies: one tap far off the others. -->
                         <TextBlock Classes="Detail" TextWrapping="Wrap"
-                                   IsVisible="{Binding HasCalibrationFitWarning}"
-                                   Text="{Binding CalibrationFitWarning}" />
+                                   IsVisible="{Binding CalibrationResults.HasCalibrationFitWarning}"
+                                   Text="{Binding CalibrationResults.CalibrationFitWarning}" />
                         <Border Height="1" Background="{DynamicResource DividerBrush}" />
                         <!-- The magnification is named on its own checkbox, which is on by default: unsaid, a
                              magnified offset reads as a far worse tablet than you actually have. -->
                         <StackPanel Spacing="6" IsEnabled="{Binding ShowCalibrationDrawing}">
                             <CheckBox x:Name="CalibrationMagnify" Content="Magnify offsets 8×"
-                                      IsChecked="{Binding MagnifyCalibrationOffsets}"
+                                      IsChecked="{Binding CalibrationResults.MagnifyCalibrationOffsets}"
                                       ToolTip.Tip="Untick to draw the offsets at their real size, to see how small they really are" />
                             <!-- Only for a capture that recorded tilt: on a tablet without it there is nothing to
                                  draw. Shown, disabled, while there are no results at all. -->
                             <CheckBox x:Name="CalibrationShowTilt" Content="Show pen tilt"
-                                      IsChecked="{Binding ShowCalibrationTilt}" IsVisible="{Binding ShowCalibrationTiltOption}"
+                                      IsChecked="{Binding CalibrationResults.ShowCalibrationTilt}" IsVisible="{Binding ShowCalibrationTiltOption}"
                                       ToolTip.Tip="Draw which way the pen leaned at each point, longer the further it leaned" />
                         </StackPanel>
                         <!-- The key: each line led by the mark it explains. -->
@@ -933,7 +933,7 @@
                                 <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="Dots are where your pen landed." />
                             </Grid>
-                            <Grid ColumnDefinitions="18,*" ColumnSpacing="10" IsVisible="{Binding ShowCalibrationTilt}">
+                            <Grid ColumnDefinitions="18,*" ColumnSpacing="10" IsVisible="{Binding CalibrationResults.ShowCalibrationTilt}">
                                 <Path Data="M 2,14 L 15,4 M 10,4.2 L 15,4 L 13.6,8.6" Stroke="{DynamicResource InfoBrush}"
                                       StrokeThickness="1.6" StrokeLineCap="Round" VerticalAlignment="Top" Margin="0,1,0,0" />
                                 <TextBlock Grid.Column="1" TextWrapping="Wrap" Foreground="{DynamicResource InfoBrush}"

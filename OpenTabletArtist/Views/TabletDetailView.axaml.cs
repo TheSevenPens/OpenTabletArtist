@@ -76,11 +76,11 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         _ = Vm?.CommitActiveArea(e.Width, e.Height, e.CenterX, e.CenterY);
 
     // Calibration report moved off the tab into a dialog (#500/#501): open it over this window, bound to
-    // the same VM so its report bindings resolve.
+    // the same results the tab shows.
     private void OnViewCalibrationReport(object? sender, RoutedEventArgs e)
     {
         if (Vm is { } vm && TopLevel.GetTopLevel(this) is Window owner)
-            _ = CalibrationReportDialog.ShowAsync(owner, vm);
+            _ = CalibrationReportDialog.ShowAsync(owner, vm.CalibrationResults);
     }
 
     /// <summary>Start the density picked in the calibrate button's flyout, and close it behind you.
