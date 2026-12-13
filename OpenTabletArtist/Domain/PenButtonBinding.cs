@@ -25,10 +25,11 @@ public static class PenButtonBinding
     public static bool CanUseDefaultAction(int penButtonIndex) =>
         penButtonIndex >= 1 && penButtonIndex <= MaxDefaultActionButton;
 
-    /// <param name="outputIsWindowsInk">Under Windows Ink only a keyboard binding is the "shortcut" choice: a
+    /// <param name="onPenOutput">The tablet is on a pen mode (Windows Ink or Windows Pen Pointer). There only a
+    /// keyboard binding is the "shortcut" choice: a
     /// mouse click or scroll is the hazard BindingSafety warns about, so it stays <see cref="PenButtonAction.Other"/>.
     /// Under mouse output the shortcut editor also offers those, so they count as the choice.</param>
-    public static PenButtonAction Classify(PluginSettingStore? store, int penButtonIndex, bool outputIsWindowsInk)
+    public static PenButtonAction Classify(PluginSettingStore? store, int penButtonIndex, bool onPenOutput)
     {
         if (store?.Path == null) return PenButtonAction.Disabled;
 
@@ -37,7 +38,7 @@ public static class PenButtonBinding
 
         var binding = AuxKeyBinding.ReadBinding(store);
         if (binding is not { IsBound: true }) return PenButtonAction.Other;
-        return binding.Kind == AuxKind.Keyboard || !outputIsWindowsInk ? PenButtonAction.Shortcut : PenButtonAction.Other;
+        return binding.Kind == AuxKind.Keyboard || !onPenOutput ? PenButtonAction.Shortcut : PenButtonAction.Other;
     }
 
     /// <summary>What the shortcut editor should open on: the saved keyboard / mouse / scroll binding, or
@@ -54,13 +55,13 @@ public static class PenButtonBinding
 
     /// <summary>A short plain-language name for what a button does now ("Barrel Switch", "Ctrl + Z", "Disabled"),
     /// for the summary line. <paramref name="otherLabel"/> names a binding the card cannot model.</summary>
-    public static string Describe(PluginSettingStore? store, int penButtonIndex, bool outputIsWindowsInk, string otherLabel)
+    public static string Describe(PluginSettingStore? store, int penButtonIndex, bool onPenOutput, string otherLabel)
     {
-        switch (Classify(store, penButtonIndex, outputIsWindowsInk))
+        switch (Classify(store, penButtonIndex, onPenOutput))
         {
             case PenButtonAction.Default:
                 // Under mouse output the Adaptive Binding is a plain mouse button: 1 right, 2 middle, 3 nothing.
-                return outputIsWindowsInk ? "Barrel Switch" : penButtonIndex switch
+                return onPenOutput ? "Barrel Switch" : penButtonIndex switch
                 {
                     1 => "Right click",
                     2 => "Middle click",

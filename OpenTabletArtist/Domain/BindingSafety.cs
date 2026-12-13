@@ -34,9 +34,6 @@ public static class BindingSafety
     /// (pass the method to <see cref="Assess(PluginSettingStore?, PenOutputBackend?)"/>).</summary>
     public static bool IsWindowsInkOutput(string? outputModePath) => PenOutput.IsWindowsInk(outputModePath);
 
-    public static BindingHazard Assess(PluginSettingStore? store, bool outputIsWindowsInk) =>
-        Assess(store, outputIsWindowsInk ? PenOutputBackend.VMultiWindowsInk : null);
-
     /// <param name="output">The tablet's pen-output method, from its output mode, or null for a mouse-like
     /// (non-pen) mode.</param>
     public static BindingHazard Assess(PluginSettingStore? store, PenOutputBackend? output)

@@ -104,8 +104,8 @@ public class PenOutputUiTests
     [Fact]
     public void ARightClickButton_UnderPenPointer_IsWarned_AndOffersTheBarrelSwitch()
     {
-        var row = new PenButtonRowViewModel(1, AuxKeyBinding.MakeMouseBinding("Right"), outputIsWindowsInk: false,
-            canEdit: true, Ignore, null, outputIsPenPointer: true);
+        var row = new PenButtonRowViewModel(1, AuxKeyBinding.MakeMouseBinding("Right"), OtdHealth.PenOutputBackend.PenPointer,
+            canEdit: true, Ignore, null);
 
         Assert.Contains("Windows Pen Pointer", row.Warning);
         Assert.True(row.CanSwitchToBarrel);
@@ -114,8 +114,8 @@ public class PenOutputUiTests
     [Fact]
     public void TheDefaultAction_UnderPenPointer_IsTheBarrelSwitch()
     {
-        var row = new PenButtonRowViewModel(1, PenButtonBinding.MakeDefault(1), outputIsWindowsInk: false,
-            canEdit: true, Ignore, null, outputIsPenPointer: true);
+        var row = new PenButtonRowViewModel(1, PenButtonBinding.MakeDefault(1), OtdHealth.PenOutputBackend.PenPointer,
+            canEdit: true, Ignore, null);
 
         Assert.Equal("Barrel Switch", row.Summary);
         Assert.Null(row.Warning);
@@ -126,7 +126,7 @@ public class PenOutputUiTests
     {
         var button = new ButtonBinding(1, new AuxBinding(AuxKind.Mouse, AuxCombo.Unbound, "Left", AuxKeyBinding.None),
             isOtherBinding: false, otherLabel: "", canEdit: true, applyBinding: (_, _) => Task.CompletedTask,
-            outputIsPenPointer: true);
+            output: OtdHealth.PenOutputBackend.PenPointer);
 
         Assert.Contains("Windows Pen Pointer", button.Warning);
     }

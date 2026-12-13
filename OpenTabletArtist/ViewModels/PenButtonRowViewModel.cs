@@ -19,35 +19,31 @@ public partial class PenButtonRowViewModel : ObservableObject
 {
     private readonly int _index;
     private readonly int _buttonCount;
-    /// <summary>The tablet is on a pen mode (Windows Ink or Windows Pen Pointer): the Default action is the
-    /// Barrel Switch, and a mouse click or scroll is a hazard rather than a choice.</summary>
-    private readonly bool _outputIsWindowsInk;
     /// <summary>The pen-output method, for the wording of the hazard; null for a mouse-like mode.</summary>
     private readonly OtdHealth.PenOutputBackend? _output;
+    /// <summary>The tablet is on a pen mode (Windows Ink or Windows Pen Pointer): the Default action is the
+    /// Barrel Switch, and a mouse click or scroll is a hazard rather than a choice. Both pen methods behave
+    /// alike here; only the hazard's wording, from <see cref="_output"/>, names the method.</summary>
+    private bool OnPenOutput => _output != null;
     private readonly Func<int, PluginSettingStore?, Task> _applyAsync;
     private readonly Func<AuxBinding, string, BindingEditorOptions, Task<AuxBinding?>>? _editShortcut;
     private PluginSettingStore? _store;
 
+    /// <param name="output">The tablet's pen-output method, or null for a mouse-like mode.</param>
     /// <param name="buttonCount">How many barrel buttons the pen has, so a card can say where its button is
     /// (closest to the tip, middle, farthest). Defaults to three, the most any pen has.</param>
     public PenButtonRowViewModel(
         int index,
         PluginSettingStore? store,
-        bool outputIsWindowsInk,
+        OtdHealth.PenOutputBackend? output,
         bool canEdit,
         Func<int, PluginSettingStore?, Task> applyAsync,
         Func<AuxBinding, string, BindingEditorOptions, Task<AuxBinding?>>? editShortcut,
-        int buttonCount = 3,
-        bool outputIsPenPointer = false)
+        int buttonCount = 3)
     {
         _index = index;
         _buttonCount = Math.Max(buttonCount, index);
-        // Both pen modes take the Barrel Switch and refuse mouse clicks, so the card treats them alike; only
-        // the hazard's wording names the method.
-        _outputIsWindowsInk = outputIsWindowsInk || outputIsPenPointer;
-        _output = outputIsWindowsInk ? OtdHealth.PenOutputBackend.VMultiWindowsInk
-            : outputIsPenPointer ? OtdHealth.PenOutputBackend.PenPointer
-            : null;
+        _output = output;
         _applyAsync = applyAsync;
         _editShortcut = editShortcut;
         _canEdit = canEdit;
@@ -91,7 +87,7 @@ public partial class PenButtonRowViewModel : ObservableObject
     /// Barrel Switch, so a title there only repeats it. It stays where it says something the segments do not:
     /// a binding set elsewhere ("Currently: ..."), and the Default action outside Windows Ink, where it is a
     /// particular mouse click.</summary>
-    public bool ShowTitle => Action == PenButtonAction.Other || (Action == PenButtonAction.Default && !_outputIsWindowsInk);
+    public bool ShowTitle => Action == PenButtonAction.Other || (Action == PenButtonAction.Default && !OnPenOutput);
 
     public bool HasWarning => Warning != null;
 
@@ -100,7 +96,7 @@ public partial class PenButtonRowViewModel : ObservableObject
 
     /// <summary>The segment that opens the shortcut editor. Under mouse output the editor also offers a mouse
     /// click, so the segment is named for both.</summary>
-    public string ShortcutLabel => _outputIsWindowsInk ? "Keyboard shortcut" : "Shortcut or mouse click";
+    public string ShortcutLabel => OnPenOutput ? "Keyboard shortcut" : "Shortcut or mouse click";
 
     /// <summary>What the button does now: "Barrel Switch", "Ctrl + Z", "Disabled", or, for a binding set
     /// elsewhere, "Currently: …" (none of the segments is lit for it).</summary>
@@ -156,12 +152,12 @@ public partial class PenButtonRowViewModel : ObservableObject
     private void Load(PluginSettingStore? store)
     {
         _store = store;
-        Action = PenButtonBinding.Classify(store, _index, _outputIsWindowsInk);
-        Summary = PenButtonBinding.Describe(store, _index, _outputIsWindowsInk,
+        Action = PenButtonBinding.Classify(store, _index, OnPenOutput);
+        Summary = PenButtonBinding.Describe(store, _index, OnPenOutput,
             otherLabel: store?.Path is { } p ? FriendlyName(p) : "Disabled");
         var hazard = BindingSafety.Assess(store, _output);
         StateText = Action == PenButtonAction.Other ? $"Currently: {Summary}" : Summary;
-        DefaultDetail = Action == PenButtonAction.Default && _outputIsWindowsInk ? DefaultActionHelp : null;
+        DefaultDetail = Action == PenButtonAction.Default && OnPenOutput ? DefaultActionHelp : null;
         ShortcutParts = Action == PenButtonAction.Shortcut ? AuxKeyBinding.DescribeParts(PenButtonBinding.ReadShortcut(store)) : [];
         Warning = BindingSafety.Message(hazard);
         _switchPossible = BindingSafety.IsMouseClickUnderPenMode(hazard)
@@ -199,7 +195,7 @@ public partial class PenButtonRowViewModel : ObservableObject
         if (_editShortcut == null) { RevertSelection(); return; }
 
         var current = PenButtonBinding.ReadShortcut(_store);
-        var options = new BindingEditorOptions(AllowMouseAndScroll: !_outputIsWindowsInk);
+        var options = new BindingEditorOptions(AllowMouseAndScroll: !OnPenOutput);
         var result = await _editShortcut(current, $"Button {_index}", options);
 
         if (result is not { } binding) { RevertSelection(); return; } // cancelled

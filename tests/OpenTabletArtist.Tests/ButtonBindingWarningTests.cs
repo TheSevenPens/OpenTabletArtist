@@ -21,7 +21,7 @@ public class ButtonBindingWarningTests
     private static ButtonBinding Row(AuxBinding binding, bool ink,
         Func<AuxBinding, string, Task<AuxBinding?>>? edit = null, Func<int, AuxBinding, Task>? apply = null) =>
         new(1, binding, isOtherBinding: false, otherLabel: "", canEdit: true,
-            applyBinding: apply ?? ((_, _) => Task.CompletedTask), editBinding: edit, outputIsWindowsInk: ink);
+            applyBinding: apply ?? ((_, _) => Task.CompletedTask), editBinding: edit, output: ink ? OtdHealth.PenOutputBackend.VMultiWindowsInk : null);
 
     [Fact]
     public void MouseClick_UnderWindowsInk_Warns()
@@ -91,7 +91,7 @@ public class ButtonBindingWarningTests
         // A binding the editor cannot model (here the Windows Ink plugin's own) is judged by the caller.
         var row = new ButtonBinding(1, AuxBinding.Unbound, isOtherBinding: true, otherLabel: "Windows Ink",
             canEdit: true, applyBinding: (_, _) => Task.CompletedTask,
-            outputIsWindowsInk: false, otherHazard: BindingHazard.WindowsInkBindingWithoutWindowsInk);
+            output: null, otherHazard: BindingHazard.WindowsInkBindingWithoutWindowsInk);
 
         Assert.Equal(BindingSafety.Message(BindingHazard.WindowsInkBindingWithoutWindowsInk), row.Warning);
         Assert.Equal("Windows Ink", row.Summary);

@@ -1401,9 +1401,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
                 canEdit: canEditAux,
                 applyBinding: ApplyAuxBindingAsync,
                 editBinding: AuxEditBinding,
-                outputIsWindowsInk: IsWindowsInkOutput,
-                otherHazard: binding == null ? BindingSafety.Assess(store, TabletPenOutput) : BindingHazard.None,
-                outputIsPenPointer: IsPenPointerOutput));
+                output: TabletPenOutput,
+                otherHazard: binding == null ? BindingSafety.Assess(store, TabletPenOutput) : BindingHazard.None));
         }
         AuxButtons = newAuxButtons;
         NoAuxButtons = newAuxButtons.Count == 0;
@@ -1579,8 +1578,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     {
         var bindings = _profile.BindingSettings;
         var canEdit = _applyAction != null;
-        var outputIsWindowsInk = IsWindowsInkOutput;
-        var outputIsPenPointer = IsPenPointerOutput;
+        var output = TabletPenOutput;
         var tip = new PenSwitchRowViewModel(PenSwitchKind.Tip, 1, bindings.TipButton, canEdit, ApplyPenSwitchBindingAsync,
             DisablePenTipAsync);
         var eraser = new PenSwitchRowViewModel(PenSwitchKind.Eraser, 1, bindings.EraserButton, canEdit, ApplyPenSwitchBindingAsync,
@@ -1590,8 +1588,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         // Barrel buttons are the three choices of #1015 (Default action / Keyboard shortcut / Disabled).
         var buttons = new List<PenButtonRowViewModel>();
         for (int i = 0; i < bindings.PenButtons.Count; i++)
-            buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], outputIsWindowsInk, canEdit,
-                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, outputIsPenPointer));
+            buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], output, canEdit,
+                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count));
         PenButtonRows = buttons;
 
         // Expose each switch by slot so the visual pen diagram can bind tip/eraser/buttons (#pen-switch-diagram).
@@ -1608,8 +1606,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         ? null
         : (binding, title) => _editBinding(binding, title, new BindingEditorOptions(AllowMouseAndScroll: TabletPenOutput == null));
 
-    private bool IsWindowsInkOutput => BindingSafety.IsWindowsInkOutput(_profile.OutputMode?.Path);
-    private bool IsPenPointerOutput => PenOutput.IsPenPointer(_profile.OutputMode?.Path);
     /// <summary>The tablet's pen-output method from its saved mode, or null for a mouse-like mode.</summary>
     private PenOutputBackend? TabletPenOutput => PenOutput.BackendOf(_profile.OutputMode?.Path);
 
@@ -1796,9 +1792,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             applyBinding: apply,
             label: label,
             editBinding: AuxEditBinding,
-            outputIsWindowsInk: IsWindowsInkOutput,
-            otherHazard: binding == null ? BindingSafety.Assess(store, TabletPenOutput) : BindingHazard.None,
-            outputIsPenPointer: IsPenPointerOutput);
+            output: TabletPenOutput,
+            otherHazard: binding == null ? BindingSafety.Assess(store, TabletPenOutput) : BindingHazard.None);
     }
 
     private Task ApplyWheelRotationAsync(int wheelIndex, bool clockwise, AuxBinding binding)
