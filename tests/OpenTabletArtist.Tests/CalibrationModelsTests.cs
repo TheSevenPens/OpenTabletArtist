@@ -216,8 +216,11 @@ public class CalibrationModelsTests
         Assert.Equal(297.76f / 1920, report.MmPerPixelX, 5);
         Assert.Equal(167.49f / 1080, report.MmPerPixelY, 5);
         var fit = report.ComputeFit()!.Value;
-        Assert.Equal(1.84f, fit.RmsErrorMm, 2);
-        Assert.Equal(2.75f, fit.MaxErrorMm, 2);
+        // This capture's display starts 4 px lower in OTD's space than on screen (Display 2 sits 4 px above
+        // Display 1). Before #1098 the restored report mixed the two and read 1.84 / 2.75 mm, with a false
+        // 0.6 mm downward shift; these are the taps as captured.
+        Assert.Equal(1.74f, fit.RmsErrorMm, 2);
+        Assert.Equal(2.52f, fit.MaxErrorMm, 2);
     }
 
     [Fact]

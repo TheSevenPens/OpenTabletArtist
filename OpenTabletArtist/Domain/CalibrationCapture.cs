@@ -13,8 +13,12 @@ namespace OpenTabletArtist.Domain;
 /// the same taps can be re-solved with any algorithm without re-tapping, plus the <see cref="Solved"/>
 /// model that was actually applied so it can be restored byte-for-byte as a known-good state.
 /// Serialized as JSON so captures are human-readable, diffable, and usable as test fixtures.
-/// Coordinates: <see cref="CalibrationCapturePoint.TargetDesktopX"/>/Y are virtual-desktop px (unlike the
-/// display-relative report), raw is tablet digitizer units — the exact pair the solver consumes.
+/// Coordinates: <see cref="CalibrationCapturePoint.TargetDesktopX"/>/Y are screen px — the display's screen
+/// position plus the display-relative target — and raw is tablet digitizer units. The solver works in OTD's
+/// virtual-desktop space instead, which is 0-based from the top-left of all displays; the two differ when a
+/// display sits left of or above the primary, so <see cref="TargetsInOtdSpace"/> converts through the stored
+/// display and output area. Captures written before #1098 used the same screen convention, so they read the
+/// same way.
 /// </summary>
 public sealed record CalibrationCapture(
     int SchemaVersion,
@@ -62,9 +66,22 @@ public sealed record CalibrationCapture(
     public MappingArea OutputArea =>
         new(Context.Output.CenterX, Context.Output.CenterY, Context.Output.Width, Context.Output.Height, Context.Output.Rotation);
 
+    /// <summary>The targets relative to the calibrated display's top-left, as the report draws them.</summary>
     [JsonIgnore]
-    public IReadOnlyList<Vector2> TargetsDesktop =>
-        Points.Select(p => new Vector2(p.TargetDesktopX, p.TargetDesktopY)).ToList();
+    public IReadOnlyList<Vector2> TargetsOnDisplay =>
+        Points.Select(p => new Vector2(p.TargetDesktopX - Context.Display.X, p.TargetDesktopY - Context.Display.Y)).ToList();
+
+    /// <summary>The targets in OTD's virtual-desktop space: the space the solver pairs them with the taps in,
+    /// placed from the output area's origin rather than the display's screen position (#1098).</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Vector2> TargetsInOtdSpace
+    {
+        get
+        {
+            var origin = AbsolutePositionMapper.OutputOrigin(OutputArea);
+            return TargetsOnDisplay.Select(t => t + origin).ToList();
+        }
+    }
 
     [JsonIgnore]
     public IReadOnlyList<Vector2> MeasuredRaw =>
