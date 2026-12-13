@@ -62,7 +62,9 @@ public sealed class MonitorCycleService
         // forwards starts at the first and backwards at the last.
         var stops = _stops(tabletName, displays);
         if (stops.Count == 0) { Cycled?.Invoke($"The display toggle has no stops for {tabletName}"); return; }
-        var current = DisplayMappingApplier.CurrentlyMapped(profile, stops);
+        // Recognise the stop on the whole desktop, not on the stops: a cycle that leaves out the top-left
+        // display would otherwise see every stop shifted and keep mapping to the same one (#1094).
+        var current = DisplayMappingApplier.CurrentlyMapped(profile, stops, displays);
         int idx = current == null ? -1 : IndexOf(stops, current.Number);
         int n = stops.Count;
         var next = backwards

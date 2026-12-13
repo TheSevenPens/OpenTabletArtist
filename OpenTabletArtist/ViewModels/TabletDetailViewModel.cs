@@ -2100,7 +2100,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         {
             if (SelectedDisplayNumber is { } n && Displays.Any(d => d.Number == n)) return n;
             if (Displays.Count >= 2 && DisplayToggleStopNumbers.Contains(DisplayToggleStops.AllDisplaysNumber)
-                && DisplayMappingApplier.CurrentlyMapped(_profile, [DisplayToggleStops.AllDisplays(Displays)]) != null)
+                && DisplayMappingApplier.CurrentlyMapped(_profile, [DisplayToggleStops.AllDisplays(Displays)], Displays) != null)
                 return DisplayToggleStops.AllDisplaysNumber;
             return null;
         }
