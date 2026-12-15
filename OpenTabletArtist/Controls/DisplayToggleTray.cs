@@ -11,8 +11,8 @@ using OpenTabletArtist.Domain;
 namespace OpenTabletArtist.Controls;
 
 /// <summary>
-/// The tray under the display toggle's filmstrip: one card per thing the toggle can stop at — All
-/// displays, then each display — drawn as the same miniature desktop the strip uses.
+/// The tray under the display toggle's filmstrip: one card per display the toggle can stop at,
+/// drawn as the same miniature desktop the strip uses.
 /// </summary>
 /// <remarks>
 /// Every card stays in the tray whether or not it is in the cycle; one that is in it is dimmed, with a
@@ -64,10 +64,6 @@ public sealed class DisplayToggleTray : Control
     internal const double CardWidth = 168, Gap = 14, Pad = 12, CardPad = 8;
     private const double MaxMiniHeight = 96, LineHeight = 16;
 
-    /// <summary>The cards, in order: All displays (with two or more displays), then each display.</summary>
-    internal static IReadOnlyList<DisplayInfo> Cards(IReadOnlyList<DisplayInfo> displays) =>
-        displays.Count >= 2 ? [DisplayToggleStops.AllDisplays(displays), .. displays] : displays;
-
     private static double MiniHeight(IReadOnlyList<DisplayInfo> displays)
     {
         var (dw, dh) = DisplayToggleFilmstrip.DesktopSize(displays);
@@ -80,11 +76,10 @@ public sealed class DisplayToggleTray : Control
     /// <summary>Each card's box: left to right, wrapping onto more rows when the tray is narrow.</summary>
     internal static IReadOnlyList<Rect> CardRects(IReadOnlyList<DisplayInfo> displays, double width)
     {
-        var cards = Cards(displays);
         double h = CardHeight(displays);
         int perRow = Math.Max(1, (int)((width - 2 * Pad + Gap) / (CardWidth + Gap)));
-        var rects = new Rect[cards.Count];
-        for (int i = 0; i < cards.Count; i++)
+        var rects = new Rect[displays.Count];
+        for (int i = 0; i < displays.Count; i++)
             rects[i] = new Rect(Pad + i % perRow * (CardWidth + Gap), Pad + i / perRow * (h + Gap), CardWidth, h);
         return rects;
     }
@@ -174,7 +169,7 @@ public sealed class DisplayToggleTray : Control
         _pointer = p;
         var strip = Strip;
         _overStrip = strip != null && this.TranslatePoint(p, strip) is { } s
-            && strip.DragFromTray(Cards(displays)[i].Number, s);
+            && strip.DragFromTray(displays[i].Number, s);
         InvalidateVisual();
     }
 
@@ -182,7 +177,7 @@ public sealed class DisplayToggleTray : Control
     {
         base.OnPointerReleased(e);
         if (_pressIndex is not { } i || Displays is not { Count: > 0 } displays) return;
-        int stop = Cards(displays)[i].Number;
+        int stop = displays[i].Number;
         if (_dragging)
         {
             if (Strip?.EndDragFromTray() is { } at)
@@ -214,7 +209,7 @@ public sealed class DisplayToggleTray : Control
     {
         base.OnKeyDown(e);
         if (e.Handled || Displays is not { Count: > 0 } displays) return;
-        int n = Cards(displays).Count;
+        int n = displays.Count;
         _focusIndex = Math.Clamp(_focusIndex, 0, n - 1);
         switch (e.Key)
         {
@@ -222,7 +217,7 @@ public sealed class DisplayToggleTray : Control
             case Key.Right: _focusIndex = Math.Min(n - 1, _focusIndex + 1); break;
             case Key.Home: _focusIndex = 0; break;
             case Key.End: _focusIndex = n - 1; break;
-            case Key.Enter or Key.Space: Run(ToggleCommand, Cards(displays)[_focusIndex].Number); break;
+            case Key.Enter or Key.Space: Run(ToggleCommand, displays[_focusIndex].Number); break;
             default: return;
         }
         _showFocus = true;
@@ -260,7 +255,6 @@ public sealed class DisplayToggleTray : Control
         var ink = (InkBrush as ISolidColorBrush)?.Color ?? DiagramDrawing.FallbackInk;
         var accentBrush = new SolidColorBrush(accent);
         var fill = FrameBrush ?? Brushes.White;
-        var cards = Cards(displays);
         var rects = CardRects(displays, Bounds.Width);
         var stops = StopNumbers?.ToList() ?? displays.Select(d => d.Number).ToList();
 
@@ -271,9 +265,9 @@ public sealed class DisplayToggleTray : Control
                  : new Pen(new SolidColorBrush(accent, 0.18), 1),
             new RoundedRect(well, 10));
 
-        for (int i = 0; i < cards.Count; i++)
+        for (int i = 0; i < displays.Count; i++)
         {
-            var card = cards[i];
+            var card = displays[i];
             var r = rects[i];
             int pos = stops.IndexOf(card.Number);
             bool used = pos >= 0;
@@ -313,7 +307,7 @@ public sealed class DisplayToggleTray : Control
             using (ctx.PushOpacity(_overStrip ? 0.85 : 0.6))
             {
                 ctx.DrawRectangle(fill, new Pen(accentBrush, 1.5), new RoundedRect(ghost, 8));
-                DrawCardBody(ctx, displays, cards[held], ghost, accent, ink);
+                DrawCardBody(ctx, displays, displays[held], ghost, accent, ink);
             }
         }
     }
@@ -337,11 +331,9 @@ public sealed class DisplayToggleTray : Control
         ctx.DrawText(detail, new Point(r.X + CardPad, y + LineHeight));
     }
 
-    /// <summary>The line under a card's name: the monitor, or what All displays spans.</summary>
+    /// <summary>The line under a card's name: the monitor.</summary>
     private static string Detail(DisplayInfo card)
     {
-        if (card.Number == DisplayToggleStops.AllDisplaysNumber)
-            return "the whole desktop";
         var name = string.IsNullOrWhiteSpace(card.Name) ? $"{card.Width} × {card.Height}" : card.Name;
         return card.IsPrimary ? $"{name} · primary" : name;
     }

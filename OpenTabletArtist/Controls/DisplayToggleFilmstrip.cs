@@ -16,10 +16,9 @@ namespace OpenTabletArtist.Controls;
 /// the strip runs from the last frame back into the first, because the toggle wraps.
 /// </summary>
 /// <remarks>
-/// It replaced a line of text, "All displays → Display 1 → Display 2 → …", which named displays without
+/// It replaced a line of text, "Display 1 → Display 2 → …", which named displays without
 /// showing where any of them was. Three drawings were tried (one desktop with a route of arrows, this
-/// strip, and the desktop beside a ring of stops); this one won because "All displays" needs no symbol of
-/// its own here — it is simply the frame where every display is lit — and because nothing has to be
+/// strip, and the desktop beside a ring of stops); this one won because nothing has to be
 /// routed round an awkward layout. A portrait display or one stacked above another just shows up in
 /// every frame where it really is.
 ///
@@ -39,12 +38,11 @@ public sealed class DisplayToggleFilmstrip : Control
 {
     public static readonly StyledProperty<IReadOnlyList<DisplayInfo>?> DisplaysProperty =
         AvaloniaProperty.Register<DisplayToggleFilmstrip, IReadOnlyList<DisplayInfo>?>(nameof(Displays));
-    /// <summary>The stops in order, as display numbers (<see cref="DisplayToggleStops.AllDisplaysNumber"/> for
-    /// All displays). Null: each display, in order.</summary>
+    /// <summary>The stops in order, as display numbers. Null: each display, in order.</summary>
     public static readonly StyledProperty<IReadOnlyList<int>?> StopNumbersProperty =
         AvaloniaProperty.Register<DisplayToggleFilmstrip, IReadOnlyList<int>?>(nameof(StopNumbers));
-    /// <summary>The <see cref="DisplayInfo.Number"/> of the stop the tablet is mapped to now —
-    /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays — or null when it is on none.</summary>
+    /// <summary>The <see cref="DisplayInfo.Number"/> of the stop the tablet is mapped to now, or null
+    /// when it is on none.</summary>
     public static readonly StyledProperty<int?> CurrentStopProperty =
         AvaloniaProperty.Register<DisplayToggleFilmstrip, int?>(nameof(CurrentStop));
     public static readonly StyledProperty<IBrush?> AccentBrushProperty =
@@ -156,7 +154,7 @@ public sealed class DisplayToggleFilmstrip : Control
     }
 
     private IReadOnlyList<DisplayInfo> CurrentStops() =>
-        Displays is { Count: > 0 } d ? DisplayToggleStops.Resolve(d, StopNumbers, false) : [];
+        Displays is { Count: > 0 } d ? DisplayToggleStops.Resolve(d, StopNumbers) : [];
 
     /// <summary>The cycle can be arranged: enabled, and two or more displays to arrange.</summary>
     private bool Editing => IsEffectivelyEnabled && Displays is { Count: >= 2 };
@@ -164,14 +162,14 @@ public sealed class DisplayToggleFilmstrip : Control
     /// <summary>Frames to draw: the stops, or while arranging an empty cycle, the one "nothing here yet" frame.</summary>
     private int Slots(int stops) => Editing ? Math.Max(1, stops) : stops;
 
-    /// <remarks>While arranging, the frames are sized as if every possible stop (All displays and each
-    /// display) were in the cycle, and only the first few are drawn. So the strip keeps one height as stops
-    /// go in and out: otherwise fewer stops meant bigger frames, the tray under the strip jumped up or down
-    /// mid-drag, and the page could scroll under the pointer.</remarks>
+    /// <remarks>While arranging, the frames are sized as if every display were in the cycle, and only the
+    /// first few are drawn. So the strip keeps one height as stops go in and out: otherwise fewer stops meant
+    /// bigger frames, the tray under the strip jumped up or down mid-drag, and the page could scroll under the
+    /// pointer.</remarks>
     private Geometry CurrentLayout(IReadOnlyList<DisplayInfo> displays, int stops, double width)
     {
         if (!Editing) return Layout(displays, stops, width);
-        var full = Layout(displays, DisplayToggleTray.Cards(displays).Count, width, loop: true);
+        var full = Layout(displays, displays.Count, width, loop: true);
         return full with { Frames = full.Frames.Take(Slots(stops)).ToArray() };
     }
 
@@ -527,7 +525,6 @@ public sealed class DisplayToggleFilmstrip : Control
         var (dw, dh) = DesktopSize(displays);
         var fit = DiagramDrawing.FitAspect(dw, dh, box);
         double s = fit.Width / dw;
-        bool all = stop.Number == DisplayToggleStops.AllDisplaysNumber;
 
         var litFill = new SolidColorBrush(accent, DiagramDrawing.ActiveAreaFillOpacity);
         var litPen = new Pen(new SolidColorBrush(accent), 1 * t);
@@ -540,7 +537,7 @@ public sealed class DisplayToggleFilmstrip : Control
             // A hair of space between neighbours: at this size, touching monitors merge into one block.
             var r = new Rect(fit.X + (d.X - minX) * s, fit.Y + (d.Y - minY) * s, d.Width * s, d.Height * s).Deflate(0.75 * t);
             if (r.Width <= 0 || r.Height <= 0) continue;
-            bool lit = all || d.Number == stop.Number;
+            bool lit = d.Number == stop.Number;
             ctx.DrawRectangle(lit ? litFill : plainFill, lit ? litPen : plainPen, new RoundedRect(r, 2 * t));
 
             if (Math.Min(r.Width, r.Height) >= 11)
@@ -551,13 +548,6 @@ public sealed class DisplayToggleFilmstrip : Control
                 num.SetFontWeight(FontWeight.SemiBold);
                 ctx.DrawText(num, new Point(r.Center.X - num.Width / 2, r.Center.Y - num.Height / 2));
             }
-        }
-
-        // "All displays" is one stop, not several lit at once: a thin dashed outline ties them together.
-        if (all)
-        {
-            var pen = new Pen(new SolidColorBrush(accent), 1 * t) { DashStyle = new DashStyle([3, 2], 0) };
-            ctx.DrawRectangle(null, pen, new RoundedRect(fit.Inflate(2.5 * t), 3 * t));
         }
     }
 

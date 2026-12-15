@@ -3,7 +3,6 @@ using System.ComponentModel;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 using OpenTabletArtist.ViewModels;
-using OpenTabletDriver.Desktop.Profiles;
 using Xunit;
 
 namespace OpenTabletArtist.Tests;
@@ -24,27 +23,10 @@ public class DisplayToggleEditorTests
 
     private IReadOnlyList<DisplayInfo> _displays = [One, Two];
     private int? _picked;
-    private Profile _profile = NewProfile();
 
     public DisplayToggleEditorTests() => DisplayToggleSettings.Reset(Tablet);
 
-    private DisplayToggleEditor NewEditor() => new(Tablet, () => _displays, () => _picked, () => _profile);
-
-    private static Profile NewProfile(DisplayInfo? mappedTo = null, IReadOnlyList<DisplayInfo>? displays = null)
-    {
-        var profile = new Profile
-        {
-            OutputMode = TestOtd.Output(),
-            Tablet = Tablet,
-            AbsoluteModeSettings = new AbsoluteModeSettings
-            {
-                Display = new AreaSettings(),
-                Tablet = new AreaSettings { Width = 200, Height = 120, X = 100, Y = 60 },
-            },
-        };
-        if (mappedTo != null) DisplayMappingApplier.ApplyToProfile(profile, (200f, 120f), mappedTo, displays ?? [One, Two]);
-        return profile;
-    }
+    private DisplayToggleEditor NewEditor() => new(Tablet, () => _displays, () => _picked);
 
     [Fact]
     public void ByDefault_EachConnectedDisplayIsAStop()
@@ -74,18 +56,20 @@ public class DisplayToggleEditorTests
     [Fact]
     public void EachEdit_IsSavedForThisTabletAtOnce()
     {
+        _displays = [One, Two, Three];
+        DisplayToggleSettings.SetStopOrder(Tablet, [1, 2]);
         var editor = NewEditor();
 
-        editor.ToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
-        Assert.Equal(new[] { 1, 2, 0 }, DisplayToggleSettings.StopOrder(Tablet));
+        editor.ToggleStopCommand.Execute(3);
+        Assert.Equal(new[] { 1, 2, 3 }, DisplayToggleSettings.StopOrder(Tablet));
 
         editor.PlaceStopCommand.Execute(new DisplayTogglePlacement(2, 0));
-        Assert.Equal(new[] { 2, 1, 0 }, DisplayToggleSettings.StopOrder(Tablet));
+        Assert.Equal(new[] { 2, 1, 3 }, DisplayToggleSettings.StopOrder(Tablet));
 
         editor.RemoveStopCommand.Execute(1);
-        Assert.Equal(new[] { 2, 0 }, DisplayToggleSettings.StopOrder(Tablet));
+        Assert.Equal(new[] { 2, 3 }, DisplayToggleSettings.StopOrder(Tablet));
 
-        editor.ToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        editor.ToggleStopCommand.Execute(3);
         Assert.Equal(new[] { 2 }, DisplayToggleSettings.StopOrder(Tablet));
         Assert.True(editor.NeedsMoreStops);
         Assert.Equal("Display 2 only.", editor.CycleText);
@@ -96,7 +80,7 @@ public class DisplayToggleEditorTests
 
         editor.ResetCommand.Execute(null);
         Assert.Null(DisplayToggleSettings.StopOrder(Tablet));
-        Assert.Equal(new[] { 1, 2 }, editor.StopNumbers);
+        Assert.Equal(new[] { 1, 2, 3 }, editor.StopNumbers);
     }
 
     [Fact]
@@ -136,7 +120,6 @@ public class DisplayToggleEditorTests
     [Fact]
     public void CurrentStop_IsTheDisplayPickedOnTheMappingTab_ReadLive()
     {
-        _profile = NewProfile(mappedTo: One);
         var editor = NewEditor();
 
         _picked = 2; // a pick moves the strip before the profile is written
@@ -150,22 +133,9 @@ public class DisplayToggleEditorTests
     }
 
     [Fact]
-    public void CurrentStop_IsAllDisplays_OnlyWhileTheCycleStopsThere()
-    {
-        _profile = NewProfile(mappedTo: DisplayToggleStops.AllDisplays([One, Two]));
-        DisplayToggleSettings.SetStopOrder(Tablet, [0, 1, 2]);
-        var editor = NewEditor();
-
-        Assert.Equal(DisplayToggleStops.AllDisplaysNumber, editor.CurrentStop);
-
-        editor.RemoveStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
-        Assert.Null(editor.CurrentStop);
-    }
-
-    [Fact]
     public void CurrentStop_IsNone_ForACustomArea()
     {
-        var editor = NewEditor(); // the profile's display area is not any display, and nothing is picked
+        var editor = NewEditor(); // nothing is picked on the Mapping tab
 
         Assert.Null(editor.CurrentStop);
     }

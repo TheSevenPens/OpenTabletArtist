@@ -29,16 +29,15 @@ public class DisplayToggleFilmstripTests
     }
 
     [Theory]
-    [InlineData(false, 3, 600)]
-    [InlineData(true, 4, 600)]
-    [InlineData(false, 3, 1500)]
-    [InlineData(true, 4, 2400)]
-    public void OneFrameAStop_InARowThatFillsTheWidth(bool includeAll, int expected, double width)
+    [InlineData(2, 600)]
+    [InlineData(3, 600)]
+    [InlineData(2, 1500)]
+    [InlineData(3, 2400)]
+    public void OneFrameAStop_InARowThatFillsTheWidth(int stops, double width)
     {
-        int stops = DisplayToggleStops.Stops(ThreeDisplays, includeAll).Count;
         var g = DisplayToggleFilmstrip.Layout(ThreeDisplays, stops, width);
 
-        Assert.Equal(expected, g.Frames.Count);
+        Assert.Equal(stops, g.Frames.Count);
         AssertARow(g, width);
         // Filled: the space left over at the right is no more than the room the loop needs.
         Assert.True(width - g.Frames[^1].Right <= DisplayToggleFilmstrip.BaseSide * g.Scale + 0.5,
@@ -49,8 +48,8 @@ public class DisplayToggleFilmstripTests
     [Fact]
     public void AWiderStrip_HasBiggerFrames_AndIsTaller()
     {
-        var narrow = DisplayToggleFilmstrip.Layout(ThreeDisplays, 4, 600);
-        var wide = DisplayToggleFilmstrip.Layout(ThreeDisplays, 4, 1800);
+        var narrow = DisplayToggleFilmstrip.Layout(ThreeDisplays, 3, 600);
+        var wide = DisplayToggleFilmstrip.Layout(ThreeDisplays, 3, 1800);
 
         Assert.True(wide.Frames[0].Width > 2.5 * narrow.Frames[0].Width);
         Assert.True(wide.Frames[0].Height > 2.5 * narrow.Frames[0].Height, "frames keep the desktop's shape");
@@ -73,7 +72,7 @@ public class DisplayToggleFilmstripTests
     public void OneDisplay_IsOneFrame_WithNoLoopBelowIt()
     {
         var one = new[] { Display(1, 0, 0, 2560, 1440) };
-        var g = DisplayToggleFilmstrip.Layout(one, DisplayToggleStops.Stops(one, true).Count, 600);
+        var g = DisplayToggleFilmstrip.Layout(one, 1, 600);
 
         Assert.Single(g.Frames);
         Assert.True(g.Height < g.LoopY, "no room is kept for a loop that is not drawn");
@@ -94,8 +93,8 @@ public class DisplayToggleFilmstripTests
     [Fact]
     public void ManyStops_InANarrowStrip_ShrinkToFit_ButNoSmallerThanTheMinimum()
     {
-        var six = Enumerable.Range(1, 6).Select(n => Display(n, (n - 1) * 1920, 0, 1920, 1080)).ToArray();
-        var g = DisplayToggleFilmstrip.Layout(six, 7, 600);
+        var seven = Enumerable.Range(1, 7).Select(n => Display(n, (n - 1) * 1920, 0, 1920, 1080)).ToArray();
+        var g = DisplayToggleFilmstrip.Layout(seven, 7, 600);
 
         Assert.Equal(7, g.Frames.Count);
         Assert.Equal(1, g.Scale);
@@ -103,6 +102,10 @@ public class DisplayToggleFilmstripTests
         Assert.True(g.Frames[0].Width >= DisplayToggleFilmstrip.MinFrameWidth);
         AssertARow(g, 600);
     }
+
+    [Fact]
+    public void TheTray_HasOneCardPerDisplay_AndNoOthers() =>
+        Assert.Equal(ThreeDisplays.Length, DisplayToggleTray.CardRects(ThreeDisplays, 1200).Count);
 
     [Fact]
     public void NoDisplays_DrawsNothing()
