@@ -35,8 +35,12 @@ public partial class HotkeysViewModel : ObservableObject, IDisposable
     partial void OnMonitorHotkeyDisplayChanged(string value)
     {
         OnPropertyChanged(nameof(HasMonitorHotkey));
+        OnPropertyChanged(nameof(AssignMonitorHotkeyText));
         OnPropertyChanged(nameof(MonitorHotkeyBackText));
     }
+
+    /// <summary>The display toggle tab's button for the shortcut: it sets the first one, or changes it.</summary>
+    public string AssignMonitorHotkeyText => HasMonitorHotkey ? "Change…" : "Assign…";
 
     /// <summary>"Ctrl+Shift+Alt+M goes back.", or empty when the shortcut already holds Shift or is unset:
     /// the display toggle tab's line beside the shortcut.</summary>

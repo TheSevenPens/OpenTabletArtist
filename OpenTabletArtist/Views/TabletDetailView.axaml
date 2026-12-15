@@ -629,14 +629,12 @@
                                        IsVisible="{Binding HasMonitorHotkey}" />
                             <TextBlock Text="Not set" FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
                                        VerticalAlignment="Center" IsVisible="{Binding !HasMonitorHotkey}" />
-                            <Button x:Name="DisplayToggleAssignShortcut" Command="{Binding AssignMonitorHotkeyCommand}"
+                            <!-- A string, not text blocks: the button theme capitalises only a string, and this
+                                 sits beside REMOVE. -->
+                            <Button x:Name="DisplayToggleAssignShortcut" Content="{Binding AssignMonitorHotkeyText}"
+                                    Command="{Binding AssignMonitorHotkeyCommand}"
                                     Theme="{StaticResource GhostButton}" Padding="12,5"
-                                    ToolTip.Tip="Pick the key combination that moves the tablet to the next stop">
-                                <Panel>
-                                    <TextBlock Text="Assign…" IsVisible="{Binding !HasMonitorHotkey}" />
-                                    <TextBlock Text="Change…" IsVisible="{Binding HasMonitorHotkey}" />
-                                </Panel>
-                            </Button>
+                                    ToolTip.Tip="Pick the key combination that moves the tablet to the next stop" />
                             <Button x:Name="DisplayToggleRemoveShortcut" Content="Remove"
                                     Command="{Binding ClearMonitorHotkeyCommand}" IsVisible="{Binding HasMonitorHotkey}"
                                     Theme="{StaticResource GhostButton}" Padding="12,5"
