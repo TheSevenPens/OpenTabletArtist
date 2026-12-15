@@ -96,6 +96,27 @@ public class CollectorTests
         Assert.All(report.Probes, p => Assert.Equal("DeadlineExceeded", p.Failure!.Code));
     }
 
+    /// <summary>The probe's answer and the deadline race each other, and the test above only loses that race now
+    /// and then (master's Linux build, 12 Dec 2026). This forces the losing order: a token runs its callbacks
+    /// newest first, so the source, registering after the collector started waiting, answers "disconnected"
+    /// before the collector sees the deadline. Every other order also ends in DeadlineExceeded, so a slow host
+    /// cannot make this fail falsely; it can only fail to force the race.</summary>
+    [Fact]
+    public async Task AnAnswerGivenAsTheDeadlineFiresIsStillTheDeadline()
+    {
+        var report = await HealthCollector.CollectAsync(new()
+        {
+            Connect = async ct =>
+            {
+                await Task.Delay(30, CancellationToken.None);
+                var answer = new TaskCompletionSource<bool>();
+                ct.Register(() => answer.SetResult(false));
+                return await answer.Task;
+            },
+        }, options: new() { Coverage = [ProbeId.Daemon, ProbeId.Profiles], TotalTimeout = TimeSpan.FromMilliseconds(150) }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["DeadlineExceeded", "DeadlineExceeded"], report.Probes.Select(p => p.Failure!.Code).ToArray());
+    }
+
     [Fact]
     public async Task NotApplicableDoesNotCallNativeSourcesOrMakeReportIncomplete()
     {

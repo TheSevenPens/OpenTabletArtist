@@ -46,6 +46,14 @@ public static class HealthCollector
                 }
                 catch (OperationCanceledException) when (!deadline.IsCancellationRequested)
                 { throw new TimeoutException("The probe exceeded its time limit."); }
+                catch (Exception ex) when (ex is not OperationCanceledException && deadline.IsCancellationRequested)
+                {
+                    // The collection was interrupted while this probe ran, so whatever the probe said on its way
+                    // out (a source that answers "disconnected" once its token is cancelled, say) is not an
+                    // observation. Which of the two surfaced first used to be a race, and the report changed
+                    // with it: master's Linux build failed on it on 12 Dec 2026.
+                    throw new OperationCanceledException("Collection was interrupted.", ex, deadline.Token);
+                }
                 deadline.Token.ThrowIfCancellationRequested();
                 // What the probe saw rides along with its outcome; it never feeds findings or completeness.
                 results.Add(new(id, true, true, ProbeOutcome.Completed) { Details = (value as IHasProbeDetails)?.Details });
