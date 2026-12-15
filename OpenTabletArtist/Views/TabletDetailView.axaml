@@ -416,9 +416,9 @@
                     <!-- RIGHT: active area. -->
                     <StackPanel Grid.Column="2">
                         <!-- Diagram + stats when we have digitizer specs. -->
-                        <StackPanel IsVisible="{Binding TabletArea, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
+                        <StackPanel IsVisible="{Binding Mapping.TabletArea, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                             <ctrl:ActiveAreaDiagram x:Name="ActiveAreaDiagramControl"
-                                                    Area="{Binding TabletArea}"
+                                                    Area="{Binding Mapping.TabletArea}"
                                                     AccentBrush="{DynamicResource AccentBrush}"
                                                     Editable="True" />
 
@@ -440,16 +440,16 @@
                                 <TextBlock Grid.Column="0" Text="Size" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextMutedBrush}" />
                                 <Slider Grid.Column="1" Minimum="10" Maximum="100" MinWidth="120"
-                                        Value="{Binding ActiveAreaSizePercent}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding ActiveAreaSizePercent, StringFormat={}{0:0.0}%}"
+                                        Value="{Binding Mapping.ActiveAreaSizePercent}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Mapping.ActiveAreaSizePercent, StringFormat={}{0:0.0}%}"
                                            MinWidth="38" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBlock Grid.Column="3" Text="Rotation" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextMutedBrush}" />
                                 <ComboBox Grid.Column="4" MinWidth="104" VerticalAlignment="Center"
-                                          ItemsSource="{Binding RotationOptions}"
-                                          SelectedItem="{Binding SelectedRotation, Mode=TwoWay}"
-                                          IsEnabled="{Binding !RotationApplyRunning}"
+                                          ItemsSource="{Binding Mapping.RotationOptions}"
+                                          SelectedItem="{Binding Mapping.SelectedRotation, Mode=TwoWay}"
+                                          IsEnabled="{Binding !Mapping.RotationApplyRunning}"
                                           ToolTip.Tip="Rotate the active area to match how you physically turn the tablet — 180° puts the express keys on the opposite side; 90°/270° is portrait (the area shrinks to fit, keeping the display filled and undistorted). Re-run calibration after rotating.">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
@@ -472,7 +472,7 @@
                                            Foreground="{DynamicResource TextMutedBrush}" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="100%" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding ActiveAreaUsagePercentText}"
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Mapping.ActiveAreaUsagePercentText}"
                                            FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
 
                                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Dimensions"
@@ -484,27 +484,27 @@
                                      practice the space before the bracket is the one that gets used, so a
                                      wrapped cell reads as millimetres over inches. The diagonals are
                                      shorter and still fit on one line at 800. -->
-                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ActiveAreaFullText}"
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Mapping.ActiveAreaFullText}"
                                            FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding ActiveAreaUsedText}"
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Mapping.ActiveAreaUsedText}"
                                            FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
 
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Diagonal"
                                            Foreground="{DynamicResource TextMutedBrush}" />
-                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding FullDiagonalText}"
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Mapping.FullDiagonalText}"
                                            FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding UsedDiagonalText}"
+                                <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Mapping.UsedDiagonalText}"
                                            FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
 
                                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Aspect ratio"
                                            Foreground="{DynamicResource TextMutedBrush}" />
-                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding FullAspectText}"
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Mapping.FullAspectText}"
                                            FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding UsedAspectText}"
+                                <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Mapping.UsedAspectText}"
                                            FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                             </Grid>
                         </StackPanel>
@@ -513,7 +513,7 @@
                         <TextBlock Text="Active-area details aren't available for this tablet."
                                    Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextMutedBrush}"
-                                   IsVisible="{Binding TabletArea, Converter={x:Static conv:ObjectConverters.IsNull}}" />
+                                   IsVisible="{Binding Mapping.TabletArea, Converter={x:Static conv:ObjectConverters.IsNull}}" />
                     </StackPanel>
 
                     <!-- LEFT: the display it maps onto. -->
@@ -521,26 +521,26 @@
                         <!-- Flags a mapping that isn't a clean single-monitor one (#displaymap): an off-screen
                              area is a warning (the pen hits dead zones); a custom/multi-display area is an
                              informational note. Apply mapping below is the one-click fix for both. -->
-                        <Border IsVisible="{Binding ShowMappingOffScreen}" CornerRadius="0" Padding="12,10"
+                        <Border IsVisible="{Binding Mapping.ShowMappingOffScreen}" CornerRadius="0" Padding="12,10"
                                 Margin="0,0,0,12" Background="Transparent"
                                 BorderThickness="1.5" BorderBrush="{DynamicResource WarningBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Data="{StaticResource IconAlert}" Width="15" Height="15"
                                           VerticalAlignment="Top" Margin="0,1,0,0"
                                           Foreground="{DynamicResource WarningBrush}" />
-                                <TextBlock Text="{Binding MappingValidityText}" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding Mapping.MappingValidityText}" FontWeight="SemiBold"
                                            TextWrapping="Wrap" MaxWidth="360"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                             </StackPanel>
                         </Border>
-                        <Border IsVisible="{Binding ShowMappingCustom}" CornerRadius="0" Padding="12,10"
+                        <Border IsVisible="{Binding Mapping.ShowMappingCustom}" CornerRadius="0" Padding="12,10"
                                 Margin="0,0,0,12" Background="Transparent"
                                 BorderThickness="1" BorderBrush="{DynamicResource DividerBrush}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Data="{StaticResource IconInformationOutline}" Width="15" Height="15"
                                           VerticalAlignment="Top" Margin="0,1,0,0"
                                           Foreground="{DynamicResource TextMutedBrush}" />
-                                <TextBlock Text="{Binding MappingValidityText}"
+                                <TextBlock Text="{Binding Mapping.MappingValidityText}"
                                            TextWrapping="Wrap" MaxWidth="360"
                                            Foreground="{DynamicResource TextMutedBrush}" />
                             </StackPanel>
@@ -550,23 +550,23 @@
                              (below the diagram). (The manual "Refresh Display Settings" button is also gone —
                              OnScreensChanged fires RefreshDisplaysCommand on any display change, so the list
                              self-refreshes.) -->
-                        <ctrl:ScreenMappingDiagram Displays="{Binding Displays}"
-                                                   SelectedNumber="{Binding SelectedDisplayNumber, Mode=TwoWay}"
-                                                   Area="{Binding TabletArea}"
-                                                   MappedOutput="{Binding MappedOutput}"
-                                                   MappingValidity="{Binding MappingValidity}"
+                        <ctrl:ScreenMappingDiagram Displays="{Binding Mapping.Displays}"
+                                                   SelectedNumber="{Binding Mapping.SelectedDisplayNumber, Mode=TwoWay}"
+                                                   Area="{Binding Mapping.TabletArea}"
+                                                   MappedOutput="{Binding Mapping.MappedOutput}"
+                                                   MappingValidity="{Binding Mapping.MappingValidity}"
                                                    AccentBrush="{DynamicResource AccentBrush}"
                                                    WarningBrush="{DynamicResource WarningBrush}"
                                                    InkBrush="{DynamicResource TextPrimaryBrush}"
                                                    Height="320" />
                         <Button Content="Display Settings" Margin="0,10,0,0"
-                                Command="{Binding OpenDisplaySettingsCommand}"
+                                Command="{Binding Mapping.OpenDisplaySettingsCommand}"
                                 ToolTip.Tip="Open Windows Display Settings"
                                 Theme="{StaticResource GhostButton}" Padding="10,5" HorizontalAlignment="Left" />
 
                         <!-- Per-display hardware: which connector/port and GPU drives each monitor. -->
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,14,0,12" />
-                        <ItemsControl ItemsSource="{Binding Displays}">
+                        <ItemsControl ItemsSource="{Binding Mapping.Displays}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,8">
@@ -654,7 +654,7 @@
                     </Grid>
                     <ctrl:DisplayToggleFilmstrip x:Name="DisplayToggleCycle"
                                                  IsEnabled="{Binding DisplayToggle.HasStops}"
-                                                 Displays="{Binding Displays}"
+                                                 Displays="{Binding Mapping.Displays}"
                                                  StopNumbers="{Binding DisplayToggle.StopNumbers}"
                                                  CurrentStop="{Binding DisplayToggle.CurrentStop}"
                                                  PlaceCommand="{Binding DisplayToggle.PlaceStopCommand}"
@@ -684,7 +684,7 @@
                                    Text="Drag one up into the cycle, or press it to add it or take it out. Dimmed ones are in the cycle." />
                     </StackPanel>
                     <ctrl:DisplayToggleTray x:Name="DisplayToggleTray"
-                                            Displays="{Binding Displays}"
+                                            Displays="{Binding Mapping.Displays}"
                                             StopNumbers="{Binding DisplayToggle.StopNumbers}"
                                             ToggleCommand="{Binding DisplayToggle.ToggleStopCommand}"
                                             PlaceCommand="{Binding DisplayToggle.PlaceStopCommand}"

@@ -44,10 +44,6 @@ public sealed record CalibrationReportRow(string Index, string Target, string Me
 /// <summary>One figure under the calibration results: a name that says exactly what it measures, and its value.</summary>
 public sealed record CalibrationFigure(string Label, string Value);
 
-/// <summary>One choice in the Display Mapping tab's Rotation dropdown: the angle, and how it reads.
-/// <c>None</c> rather than "0°" because not rotating is the normal state, not a measurement.</summary>
-public sealed record RotationOption(int Degrees, string Label);
-
 /// <summary>
 /// View model for a single tablet's settings — the tabbed editor (Screen Mapping, Pen Switches,
 /// ExpressKeys, Dynamics, Hover, Filters, JSON). Hosted either as an in-app page (the Tablets nav)
@@ -164,12 +160,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private readonly Func<Task<(Settings? Settings, Profile? Profile)>>? _refreshAction;
     // Probes whether this tablet is currently detected/connected (re-checked on open and on Refresh).
     private readonly Func<bool>? _isDetectedProbe;
-    private readonly (float Width, float Height)? _tabletDigitizer;
-
-    // Where the connected displays come from: the OS by default, a fixed list in tests. Read here rather than
-    // from DisplayEnumerator directly, so a test that builds this editor neither reads the machine's monitors
-    // nor races a test that has a fake installed on that global (#729, #751).
-    private readonly Func<IReadOnlyList<DisplayInfo>> _enumerateDisplays = DisplayEnumerator.Enumerate;
 
     // External-change reconciliation: the same app-owned daemon can be edited by another client
     // (notably the OTD UX changing a mapping). The daemon pushes no "settings changed" event on a
@@ -177,51 +167,25 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // calls ReconcileExternalChange. When a reload diverges from what this editor holds we adopt it
     // silently — unless the user has an unsaved edit, where we stash it and surface a banner instead
     // of discarding their in-progress change.
-    [ObservableProperty] private IReadOnlyList<DisplayInfo> _displays = [];
-    [ObservableProperty] private int? _selectedDisplayNumber;
 
-    /// <summary>How the stored display mapping relates to the connected monitors, so the tab can flag an
-    /// off-screen or custom mapping instead of silently rendering it. Recomputed via
-    /// <see cref="RefreshTabletArea"/> on every mapping/display change.</summary>
-    public DisplayMappingValidity MappingValidity => DisplayMappingApplier.ClassifyMapping(_profile, Displays);
-    public bool ShowMappingOffScreen => MappingValidity == DisplayMappingValidity.OffScreen;
-    public bool ShowMappingCustom => MappingValidity == DisplayMappingValidity.Custom;
+    // ── Mapping tab: its own editor (#751) ──
 
-    /// <summary>The stored display-output rectangle (0-based desktop coords) the screen-mapping diagram
-    /// overlays so an off-screen/custom mapping is shown, not just described. Null when there's no
-    /// Absolute area to map. Recomputed by <see cref="RefreshTabletArea"/>.</summary>
-    [ObservableProperty] private MappedOutputArea? _mappedOutput;
-    public string MappingValidityText => MappingValidity switch
-    {
-        DisplayMappingValidity.OffScreen =>
-            "This tablet's mapped area extends beyond your displays — part of the tablet maps to off-screen " +
-            "space, so the pen reaches dead zones there. Pick a display below to fix it.",
-        DisplayMappingValidity.Custom =>
-            "This tablet isn't mapped to a single whole display (a custom or multi-display area). Pick a " +
-            "display below for a standard, undistorted 1:1 setup.",
-        _ => "",
-    };
+    /// <summary>The Mapping tab's own editor (#751): the displays and the pick, the active area, its size and
+    /// rotation. Calibration, the display toggle and the pen preview read the mapping through this property.</summary>
+    public MappingEditor Mapping { get; }
 
-    // Set while the selection is moved programmatically (initial load, an adopted external change, a
-    // display hot-plug) so it isn't mistaken for a user pick and auto-applied.
-    private bool _suppressMappingApply;
-
-    // Serialize + coalesce display-pick applies (#607): ApplyDisplayAsync mutates the shared profile before
-    // awaiting the daemon RPC, so unawaited fast re-picks could complete out of order and leave the mapping
-    // diverging from the last click. "Latest wins" — the in-flight apply finishes, then only the most
-    // recently picked display is applied.
-    private readonly LatestOnlyGate _mappingApplyGate = new();
-
-    partial void OnSelectedDisplayNumberChanged(int? value)
-    {
-        // Picking a display applies immediately — consistent with every other edit on this tab, so there's
-        // no separate Apply step. No-op when it's already the mapped display, so re-selecting the current
-        // monitor doesn't needlessly re-fit the active area.
-        DisplayToggle.Refresh();
-        if (_suppressMappingApply || _applyAction == null || value == null || value == CurrentlyMappedNumber())
-            return;
-        _ = _mappingApplyGate.RunAsync(ApplyDisplayAsync);
-    }
+    private MappingEditor NewMappingEditor((float Width, float Height)? tabletDigitizer,
+        Func<IReadOnlyList<DisplayInfo>> enumerateDisplays) => new(
+        profile: () => _profile,
+        enumerateDisplays: enumerateDisplays,
+        openedDigitizer: tabletDigitizer,
+        liveDigitizer: () => _deviceData?.GetTabletDigitizer(_profile.Tablet ?? ""),
+        canApply: _applyAction != null,
+        applyChange: ApplySettingsChange,
+        noteSizeEdit: () => NoteDraftEdit(DraftGroup.Size),
+        sizeSubmitted: () => DraftSubmitted(DraftGroup.Size),
+        mappingChanged: NotifyCalibrationDisplay,
+        pickChanged: () => DisplayToggle.Refresh());
 
     partial void OnIsAbsoluteOutputModeChanged(bool value)
     {
@@ -258,7 +222,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// display toggle left it), so that is never treated as a mistake. It only means there is no one display to
     /// calibrate on: calibration is for a pen display mapped to its own screen, and the matching is done on the
     /// mapping tab, not here.</para></summary>
-    public DisplayInfo? CalibrationDisplay => DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
+    public DisplayInfo? CalibrationDisplay => Mapping.MappedDisplay;
 
     /// <summary>In an Absolute mode and connected, but not mapped to one whole display: say so, and offer the
     /// mapping tab, in place of a Calibrate that would have no display to run on.</summary>
@@ -269,7 +233,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>Which display the calibration overlay opens on — the tablet's currently-mapped display —
     /// so the user knows which screen to watch. Recomputed whenever the mapping/displays change (via
-    /// <see cref="RefreshTabletArea"/>).</summary>
+    /// <see cref="MappingEditor.Refresh"/>).</summary>
     public string CalibrationDisplayText
     {
         get
@@ -391,8 +355,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>The empty rectangle's shape: the tablet's own surface, turned as the tablet is. 16:10 until the
     /// digitizer's size is known.</summary>
     public Avalonia.Size CalibrationTabletShape =>
-        TabletArea is { FullWidth: > 0, FullHeight: > 0 } a
-            ? (TabletRotation is 90 or 270 ? new(a.FullHeight, a.FullWidth) : new(a.FullWidth, a.FullHeight))
+        Mapping.TabletArea is { FullWidth: > 0, FullHeight: > 0 } a
+            ? (Mapping.TabletRotation is 90 or 270 ? new(a.FullHeight, a.FullWidth) : new(a.FullWidth, a.FullHeight))
             : new(16, 10);
 
     /// <summary>The tilt checkbox: for a capture that recorded tilt, and (disabled) in the empty state, so the
@@ -419,8 +383,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowCalibrationConnectNotice));
         OnPropertyChanged(nameof(ShowCalibrationTiltOption));
     }
-
-    partial void OnTabletRotationChanged(int value) => OnPropertyChanged(nameof(CalibrationTabletShape));
 
     /// <summary>Flip the stored correction on or off. Was a two-way-bound ToggleSwitch; it is a button
     /// now so the state line can say what pressing it does ("Turn off" / "Turn on") rather than leaving
@@ -536,7 +498,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private string? CurrentMappingFingerprint()
     {
         var abs = _profile.AbsoluteModeSettings;
-        if (abs?.Tablet is not { } t || abs.Display is not { } d || CurrentlyMappedNumber() is not { } num)
+        if (abs?.Tablet is not { } t || abs.Display is not { } d || Mapping.MappedDisplay?.Number is not { } num)
             return null;
         var input = new MappingArea(t.X, t.Y, t.Width, t.Height, t.Rotation);
         var output = new MappingArea(d.X, d.Y, d.Width, d.Height);
@@ -627,7 +589,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (_deviceData?.GetDigitizerSpec(_profile.Tablet ?? "") is not { } digi)
         { error = $"Couldn't read {TabletName}'s digitizer spec."; return false; }
 
-        if (DisplayMappingApplier.CurrentlyMapped(_profile, Displays) is not { } display)
+        if (Mapping.MappedDisplay is not { } display)
         { error = "Couldn't match the mapped area to a connected display."; return false; }
 
         var input = new MappingArea(t.X, t.Y, t.Width, t.Height, t.Rotation);
@@ -805,12 +767,14 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _editBinding = editBinding;
         _refreshAction = refreshAction;
         _isDetectedProbe = isDetected;
-        _tabletDigitizer = tabletDigitizer;
         _deviceData = deviceData;
         _forgetAction = forgetAction;
         _onCalibrate = onCalibrate;
         _openConfigsPage = openConfigsPage;
-        if (displays != null) _enumerateDisplays = displays;
+        // The connected displays come from the OS by default, and from a fixed list in tests. Passed in rather than
+        // read from DisplayEnumerator by the editor, so a test that builds this one neither reads the machine's
+        // monitors nor races a test that has a fake installed on that global (#729, #751).
+        Mapping = NewMappingEditor(tabletDigitizer, displays ?? DisplayEnumerator.Enumerate);
         HoverLimit = NewHoverLimitEditor();
         WheelBindings = NewWheelBindingsEditor();
         Dynamics = NewPenDynamicsEditor();
@@ -841,17 +805,13 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         HasAreaMapping = profile.AbsoluteModeSettings != null;
         DisplayToggle = NewDisplayToggleEditor(); // after TabletName, before the displays are first read
 
-        Displays = _enumerateDisplays();
+        Mapping.ReadDisplays();
         LoadAuxEnabledState();
         WheelBindings.LoadEnabledState(); // before the first reload: suspended rows show the stash
         RefreshFromProfile();
         RefreshDetectionStatus();
         RefreshConfigOverride();
-        // Highlight the display the tablet is currently mapped to (else the primary). Suppress auto-apply
-        // for this initial, programmatic selection so opening the page doesn't re-apply the mapping.
-        _suppressMappingApply = true;
-        SelectedDisplayNumber = DefaultSelectedDisplay();
-        _suppressMappingApply = false;
+        Mapping.SelectMappedDisplay(); // highlights it; opening the page applies nothing
     }
 
     /// <summary>Show the JSON tab — the raw settings JSON, hidden unless enabled on Advanced → Developer.</summary>
@@ -875,8 +835,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             OutputMode = new PluginSettingStore(typeof(OpenTabletDriver.Desktop.Output.AbsoluteMode)),
         };
         TabletName = "Design Tablet";
+        Mapping = NewMappingEditor(null, () => []);
         DisplayToggle = NewDisplayToggleEditor();
-        Displays = [];
         HoverLimit = NewHoverLimitEditor();
         WheelBindings = NewWheelBindingsEditor();
         Dynamics = NewPenDynamicsEditor();
@@ -926,7 +886,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         DetectionDetail = IsTabletDetected ? "" : "Not currently detected — showing this tablet's saved settings.";
         // Detection changing is exactly when the digitizer specs (dis)appear, so recompute the active
         // area too. This self-heals "Active-area details aren't available" on reconnect — no restart.
-        RefreshTabletArea();
+        Mapping.Refresh();
         RefreshAbout(); // the ABOUT facts come from the same specs, so recover them on reconnect too
     }
 
@@ -1061,9 +1021,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _profile = profile;
         RefreshWarning = null;
         RefreshFromProfile();
-        _suppressMappingApply = true;
-        SelectedDisplayNumber = DefaultSelectedDisplay();
-        _suppressMappingApply = false;
+        Mapping.SelectMappedDisplay();
         // The display toggle may have moved the mapping to All displays, which leaves no display selected.
         DisplayToggle.Refresh();
         RefreshDetectionStatus();
@@ -1083,9 +1041,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _unsubmitted = DraftGroup.None;
         Dynamics.CancelPending();
         HoverLimit.CancelPending();
-        _sizeDebounce.CancelPending();
+        Mapping.CancelPending();
         WheelBindings.CancelPending();
-        _sizeEditPending = false;
         RefreshFromProfile();
     }
 
@@ -1096,7 +1053,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     {
         await Dynamics.FlushAsync();
         await HoverLimit.FlushAsync();
-        await _sizeDebounce.FlushAsync();
+        await Mapping.FlushAsync();
         await WheelBindings.FlushAsync();
     }
 
@@ -1274,7 +1231,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         UpdateRawJson();
 
         // Active-area diagram (full + effective area + mapped display).
-        RefreshTabletArea();
+        Mapping.Refresh();
 
         // Pen dynamics — curve + smoothing; the editor loads without triggering a persist.
         Dynamics.Load(PressureCurveProfile.Read(_settings, _profile.Tablet ?? "")?.Dynamics, canEdit: _applyAction != null);
@@ -1367,52 +1324,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (!CanSwitchPenMethod(target, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported)) return;
         await SetOutputMode(ModePath(!IsRelativeOutputMode, disablePenOutput: false, target));
     }
-
-    /// <summary>Map the tablet to the currently-selected display. Called automatically when the user picks
-    /// a display in the diagram (there's no separate Apply button — the pick applies immediately).</summary>
-    private async Task ApplyDisplayAsync()
-    {
-        var display = Displays.FirstOrDefault(d => d.Number == SelectedDisplayNumber);
-        if (_applyAction == null || _settings == null || display == null) return;
-
-        // Same mapping the tray's "Switch display" uses — aspect-locked, full-monitor (#187).
-        await ApplySettingsChange(p => DisplayMappingApplier.ApplyToProfile(p, _tabletDigitizer, display, Displays));
-    }
-
-    /// <summary>Re-read the connected monitors from Windows (manual Refresh or a live display change).</summary>
-    [RelayCommand]
-    private void RefreshDisplays()
-    {
-        var keep = SelectedDisplayNumber;
-        Displays = _enumerateDisplays();
-        // A display hot-plug moves the selection programmatically — suppress auto-apply so re-enumerating
-        // monitors never silently remaps the tablet.
-        _suppressMappingApply = true;
-        SelectedDisplayNumber =
-            (keep != null && Displays.Any(d => d.Number == keep)) ? keep
-            : DefaultSelectedDisplay();
-        _suppressMappingApply = false;
-        RefreshTabletArea(); // displays changed → recompute the mapped-display side of the diagram
-    }
-
-    [RelayCommand]
-    private void OpenDisplaySettings()
-    {
-        Services.PlatformShell.OpenDisplaySettings();
-    }
-
-    /// <summary>The display the profile is currently mapped to (full-monitor match), or null.</summary>
-    private int? CurrentlyMappedNumber() => DisplayMappingApplier.CurrentlyMapped(_profile, Displays)?.Number;
-
-    /// <summary>The display to pre-select in the picker. A clean mapping selects its monitor; a custom /
-    /// off-screen mapping selects nothing (so the diagram doesn't fake a clean pick — the warning guides
-    /// the user to choose); no mapping falls back to the primary as a sensible starting point.</summary>
-    private int? DefaultSelectedDisplay() => DisplayMappingApplier.ClassifyMapping(_profile, Displays) switch
-    {
-        DisplayMappingValidity.Clean => CurrentlyMappedNumber(),
-        DisplayMappingValidity.Custom or DisplayMappingValidity.OffScreen => null,
-        _ => Displays.FirstOrDefault(d => d.IsPrimary)?.Number ?? Displays.FirstOrDefault()?.Number,
-    };
 
     private void RefreshPenSwitchRows()
     {
@@ -1646,21 +1557,18 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public DisplayToggleEditor DisplayToggle { get; }
 
     private DisplayToggleEditor NewDisplayToggleEditor() => new(
-        TabletName, displays: () => Displays, selectedDisplay: () => SelectedDisplayNumber, profile: () => _profile);
+        TabletName, displays: () => Mapping.Displays, selectedDisplay: () => Mapping.SelectedDisplayNumber, profile: () => _profile);
 
+    // The mapping was read again: the mapped display is the one calibration runs on, and gates it, and the empty
+    // calibration rectangle takes the tablet's shape and rotation.
     private void NotifyCalibrationDisplay()
     {
+        OnPropertyChanged(nameof(CalibrationTabletShape));
         OnPropertyChanged(nameof(CalibrationDisplay));
         OnPropertyChanged(nameof(CalibrationDisplayText));
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowMapToCalibrateHint));
         NotifyCalibrationLayout();
-    }
-
-    partial void OnDisplaysChanged(IReadOnlyList<DisplayInfo> value)
-    {
-        NotifyCalibrationDisplay();
-        DisplayToggle.Refresh();
     }
 
     /// <summary>A tab the page should open on, set by a health-issue "Fix" deep-link (e.g. Display Mapping
@@ -1831,7 +1739,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public Vector2? MapRawToDesktop(double rawX, double rawY) =>
         _previewMapping is { } m
             ? AbsolutePositionMapper.MapToDesktop(new Vector2((float)rawX, (float)rawY), m.Digi, m.Input, m.Output, m.Clip, m.Limit)
-                + DisplayMappingApplier.DesktopOrigin(Displays) // OTD's space is 0-based; the view wants screen coords
+                + DisplayMappingApplier.DesktopOrigin(Mapping.Displays) // OTD's space is 0-based; the view wants screen coords
             : null;
 
     // DeviceReportSample normalizes to 0..1; feed both the pressure dot and the active-area map.
@@ -1894,248 +1802,13 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _ = _penInput?.StopAsync();
     }
 
-    /// <summary>Active-area diagram geometry (full + effective area + mapped display), or null when
-    /// the tablet has no absolute mapping / digitizer specs. (#250/#252)</summary>
-    [ObservableProperty] private TabletAreaInfo? _tabletArea;
-
-    // ── Active-area rotation (#199) ──────────────────────────────────────────────────────────────
-    // Rotating the tablet's active area to match physically turning the tablet. OTD applies the TABLET
-    // (input) area's Rotation about its centre, and OTA's mapper already honours it — so this is just
-    // writing Tablet.Rotation through the normal apply path.
-
-    /// <summary>Current active-area rotation in degrees, normally 0/90/180/270. OTD's own UX can store
-    /// any angle, and <see cref="RefreshTabletArea"/> rounds what it finds to whole degrees and
-    /// normalises it into 0–359 — so a stored -90 arrives here as 270 and selects it, while a stored
-    /// 45.4 arrives as 45 and leaves the dropdown empty.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedRotation))]
-    private int _tabletRotation;
-
-    private static readonly RotationOption[] Rotations =
-        [new(0, "None"), new(90, "90°"), new(180, "180°"), new(270, "270°")];
-
-    /// <summary>What the Rotation dropdown lists. An instance property because that is what Avalonia's
-    /// bindings look for.</summary>
-    public IReadOnlyList<RotationOption> RotationOptions => Rotations;
-
-    /// <summary>The dropdown's selection, which is <see cref="TabletRotation"/> read as one of the four
-    /// choices — null, and so an empty box, for any other angle. Setting it applies immediately, as
-    /// ticking one of the radio buttons this replaced used to; the write-back the following refresh
-    /// causes lands on the value already stored, which <see cref="ApplyRotationAsync"/> ignores.</summary>
-    public RotationOption? SelectedRotation
-    {
-        get => Rotations.FirstOrDefault(o => o.Degrees == TabletRotation);
-        set { if (value is { } option) _ = ApplyRotationAsync(option.Degrees); }
-    }
-
-    /// <summary>True while a rotation apply is in flight; the dropdown binds it and is unavailable
-    /// until the apply lands.</summary>
-    ///
-    /// <remarks>
-    /// This is the radio buttons' behaviour, kept. They were bound to an <c>AsyncRelayCommand</c>, which
-    /// reports it cannot execute while it is running and so greyed them out for the duration — a gate
-    /// that disappeared when the command became a property setter, and whose absence was a real defect
-    /// rather than a tidiness point:
-    ///
-    /// <para>
-    /// <see cref="ApplySettingsChange"/> mutates the profile before awaiting, but
-    /// <see cref="TabletRotation"/> is only refreshed once the apply lands. So a second choice made in
-    /// that window is compared against the <em>pre-apply</em> rotation: pick 90°, then change your mind
-    /// back to None before the first apply returns, and the guard below reads 0 == 0 and drops it. The
-    /// refresh then snaps the dropdown to 90°, and the artist's last choice was never submitted.
-    /// </para>
-    /// </remarks>
-    [ObservableProperty] private bool _rotationApplyRunning;
-
-    /// <summary>Set the active-area rotation (0/90/180/270) and apply it, re-fitting the area to the
-    /// mapped display so it stays undistorted — for 90/270 the area shrinks to fit the rotated tablet
-    /// (#199). Ignores other values defensively, and a value arriving while an apply is still running
-    /// (see <see cref="RotationApplyRunning"/>) — the dropdown is disabled by then, so that is a
-    /// programmatic write or a queued one, and the refresh will correct what it shows.</summary>
-    private async Task ApplyRotationAsync(int deg)
-    {
-        if (RotationApplyRunning || deg is not (0 or 90 or 180 or 270) || deg == TabletRotation) return;
-        RotationApplyRunning = true;
-        try
-        {
-            var dig = _deviceData?.GetTabletDigitizer(_profile.Tablet ?? "") ?? _tabletDigitizer;
-            await ApplySettingsChange(p => DisplayMappingApplier.ApplyRotation(p, dig, deg, Displays));
-        }
-        finally
-        {
-            RotationApplyRunning = false;
-        }
-    }
-
-    private void RefreshTabletArea()
-    {
-        var t = _profile.AbsoluteModeSettings?.Tablet;
-        TabletRotation = t != null ? (((int)Math.Round(t.Rotation)) % 360 + 360) % 360 : 0;
-        // Read the digitizer live: its specs can arrive after this (cached) view-model was created — e.g.
-        // when the tablet (re)connects — so we don't rely only on the value captured at construction.
-        // That snapshot is the fallback (e.g. the tray dialog has no live device data). Previously only
-        // the snapshot was used, so a tablet whose specs weren't ready when its page was first opened
-        // stayed stuck on "Active-area details aren't available" until an app restart.
-        var dig = _deviceData?.GetTabletDigitizer(_profile.Tablet ?? "") ?? _tabletDigitizer;
-        if (t != null && dig is { } d && d.Width > 0 && d.Height > 0)
-        {
-            var mapped = DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
-            TabletArea = new TabletAreaInfo(
-                FullWidth: d.Width, FullHeight: d.Height,
-                EffWidth: t.Width, EffHeight: t.Height, EffCenterX: t.X, EffCenterY: t.Y,
-                HasDisplay: mapped != null,
-                DisplayNumber: mapped?.Number ?? 0, DisplayName: mapped?.Name ?? "",
-                DisplayWidth: mapped?.Width ?? 0, DisplayHeight: mapped?.Height ?? 0,
-                Rotation: t.Rotation);
-        }
-        else
-        {
-            TabletArea = null;
-        }
-        // The stored display-output rectangle (0-based desktop coords; stored X/Y is its centre) for the
-        // diagram overlay — null when there's no absolute area to map.
-        var disp = _profile.AbsoluteModeSettings?.Display;
-        MappedOutput = disp is { Width: > 0, Height: > 0 }
-            ? new MappedOutputArea(disp.X - disp.Width / 2f, disp.Y - disp.Height / 2f, disp.Width, disp.Height)
-            : null;
-        // The mapped display is the one calibration runs on, and gates it.
-        NotifyCalibrationDisplay();
-        // The stored mapping's validity drives the Display Mapping tab's warning/note.
-        OnPropertyChanged(nameof(MappingValidity));
-        OnPropertyChanged(nameof(ShowMappingOffScreen));
-        OnPropertyChanged(nameof(ShowMappingCustom));
-        OnPropertyChanged(nameof(MappingValidityText));
-        UpdateActiveAreaSizePercent();
-    }
-
-    // ── Active-area editing (#199): interactive resize/move (from the diagram) + a Size slider ──
-
-    /// <summary>Persist an interactive active-area edit from the diagram (it has already clamped the
-    /// values to the tablet + rotation). Keeps the aspect lock on.</summary>
-    public Task CommitActiveArea(double width, double height, double centerX, double centerY) =>
-        ApplySettingsChange(p =>
-        {
-            if (p.AbsoluteModeSettings?.Tablet is { } t)
-            {
-                t.Width = (float)width; t.Height = (float)height;
-                t.X = (float)centerX; t.Y = (float)centerY;
-            }
-        });
-
-    /// <summary>Active-area size as a percent (10–100) of the maximum that fits — the Size slider. User
-    /// changes are debounced and applied (resizing about the current centre); reads back from the stored
-    /// area on every refresh.</summary>
-    [ObservableProperty] private double _activeAreaSizePercent = 100;
-    private bool _syncingSize;
-    private bool _sizeEditPending;   // a user slider edit is in flight (see OnActiveAreaSizePercentChanged)
-    private readonly TrailingDebounce _sizeDebounce = new(250, "active area size");
-
-    partial void OnActiveAreaSizePercentChanged(double value)
-    {
-        if (_syncingSize) return;   // programmatic sync from the stored area, not a user edit
-        // A user edit is now in flight until its debounced apply lands. Guard against the periodic
-        // RefreshTabletArea poll (it fires every few hundred ms) clobbering the slider with the *old*
-        // stored value mid-debounce — that was the "click a new spot, snaps back to the previous value"
-        // bug (#size-snapback).
-        _sizeEditPending = true;
-        NoteDraftEdit(DraftGroup.Size);
-        _sizeDebounce.Schedule(ResizeAsync);
-    }
-
-    // Runs on the UI thread: the debounce preserves the context captured when the slider raised its
-    // change, and the body reads and writes VM state directly.
-    private async Task ResizeAsync()
-    {
-        DraftSubmitted(DraftGroup.Size);
-        var dig = _deviceData?.GetTabletDigitizer(_profile.Tablet ?? "") ?? _tabletDigitizer;
-        var display = DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
-        if (dig is not { } d || display == null) { _sizeEditPending = false; return; }
-
-        var max = AreaMappingCalculator.FitForRotation(d.Width, d.Height, display.Width, display.Height, TabletRotation);
-        float frac = (float)Math.Clamp(ActiveAreaSizePercent / 100.0, 0.1, 1.0);
-        var cur = _profile.AbsoluteModeSettings?.Tablet;
-        float cx = cur?.X ?? d.Width / 2f, cy = cur?.Y ?? d.Height / 2f;
-        var clamped = AreaMappingCalculator.ClampArea(max.Width * frac, max.Height * frac, cx, cy,
-            TabletRotation, d.Width, d.Height, max.Width * 0.1f);
-        // Clear the guard just before committing: CommitActiveArea mutates _profile synchronously (before
-        // its first await), so from here every write-back reads the new value and is safe to apply.
-        _sizeEditPending = false;
-        await CommitActiveArea(clamped.Width, clamped.Height, clamped.X, clamped.Y);
-    }
-
-    // Reflect the stored area's size into the slider without re-triggering an apply.
-    private void UpdateActiveAreaSizePercent()
-    {
-        if (_sizeEditPending) return;   // don't overwrite an in-flight user edit with the pre-commit value
-        var t = _profile.AbsoluteModeSettings?.Tablet;
-        var dig = _deviceData?.GetTabletDigitizer(_profile.Tablet ?? "") ?? _tabletDigitizer;
-        var display = DisplayMappingApplier.CurrentlyMapped(_profile, Displays);
-        if (t == null || dig is not { } d || display == null) return;
-        var max = AreaMappingCalculator.FitForRotation(d.Width, d.Height, display.Width, display.Height, TabletRotation);
-        if (max.Width <= 0) return;
-        _syncingSize = true;
-        ActiveAreaSizePercent = Math.Round(Math.Clamp(t.Width / max.Width * 100.0, 10, 100));
-        _syncingSize = false;
-    }
-
-    // ── Active Area tab: read-out of the full vs. effective (used) area ──────────
-    // The diagram binds TabletArea directly; these drive the stat cells beside it. All recompute
-    // when TabletArea changes (a new mapping applied, displays changed, or profile reloaded).
-    partial void OnTabletAreaChanged(TabletAreaInfo? value)
-    {
-        OnPropertyChanged(nameof(CalibrationTabletShape));
-        OnPropertyChanged(nameof(ActiveAreaFullText));
-        OnPropertyChanged(nameof(ActiveAreaUsedText));
-        OnPropertyChanged(nameof(ActiveAreaUsagePercentText));
-        OnPropertyChanged(nameof(FullDiagonalText));
-        OnPropertyChanged(nameof(UsedDiagonalText));
-        OnPropertyChanged(nameof(FullAspectText));
-        OnPropertyChanged(nameof(UsedAspectText));
-    }
-
-    public string ActiveAreaFullText => TabletArea is { } a ? FormatSize(a.FullWidth, a.FullHeight) : "—";
-    public string ActiveAreaUsedText => TabletArea is { } a ? FormatSize(a.EffWidth, a.EffHeight) : "—";
-
-    /// <summary>Corner-to-corner diagonal of the full tablet area / the effective (active) area — the
-    /// TABLET and ACTIVE AREA columns of the mapping-tab comparison table.</summary>
-    public string FullDiagonalText => TabletArea is { } a ? FormatLength(Diagonal(a.FullWidth, a.FullHeight)) : "—";
-    public string UsedDiagonalText => TabletArea is { } a ? FormatLength(Diagonal(a.EffWidth, a.EffHeight)) : "—";
-
-    private static double Diagonal(double w, double h) => System.Math.Sqrt(w * w + h * h);
-
-    /// <summary>Width-to-height aspect ratio of the full tablet area / the effective (active) area. A
-    /// mismatch means the active area is shaped differently from the tablet — expected when it's mapped to
-    /// a display whose aspect differs from the tablet's.</summary>
-    /// <remarks>
-    /// Three decimals, because two cannot tell you what this table exists to tell you. The comparison
-    /// people make here is between the two columns, and at two decimals a 16:10 tablet and a 1.602 active
-    /// area both read "1.60" — so a real mismatch, which is the thing worth noticing, looks like a match.
-    /// The About tab's ratio already uses three for the same reason.
-    /// </remarks>
-    public string FullAspectText => TabletArea is { FullHeight: > 0 } a ? (a.FullWidth / a.FullHeight).ToString("0.000") : "—";
-    public string UsedAspectText => TabletArea is { EffHeight: > 0 } a ? (a.EffWidth / a.EffHeight).ToString("0.000") : "—";
-
-    // In the unit chosen on Settings → Theme → Units. The format lives on TabletAboutInfo so this tab
-    // and the About tab cannot drift apart.
-    private static string FormatLength(double mm) => Domain.TabletAboutInfo.FormatLength(mm, UnitsSettings.Current);
-    private static string FormatSize(double wMm, double hMm) =>
-        Domain.TabletAboutInfo.FormatSize(wMm, hMm, UnitsSettings.Current);
-
     // The units preference changed on the Theme page: re-print every length this page shows.
     private void OnUnitsChanged()
     {
         RefreshAbout();
         CalibrationResults.Reprint();   // its offsets are lengths too
-        OnPropertyChanged(nameof(ActiveAreaFullText));
-        OnPropertyChanged(nameof(ActiveAreaUsedText));
-        OnPropertyChanged(nameof(FullDiagonalText));
-        OnPropertyChanged(nameof(UsedDiagonalText));
+        Mapping.Reprint();              // and so are the active area's
     }
-
-    /// <summary>Share of the full digitizer area covered by the effective area (width×height) — the
-    /// ACTIVE AREA column of the "Area" row (the TABLET column is always 100%).</summary>
-    public string ActiveAreaUsagePercentText => TabletArea is { FullWidth: > 0, FullHeight: > 0 } a
-        ? $"{a.EffWidth * a.EffHeight / (a.FullWidth * a.FullHeight) * 100:0.0}%" : "—";
 
     // ── Hover limit tab (#188) ──────────────────────────────────
 
@@ -2185,8 +1858,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         StopLiveInput();
         WheelBindings.Dispose();
         Dynamics.Dispose();
-        _sizeDebounce.Dispose();
+        Mapping.Dispose();
         HoverLimit.Dispose();
-        _mappingApplyGate.Dispose();
     }
 }

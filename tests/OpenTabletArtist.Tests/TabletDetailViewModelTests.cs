@@ -45,7 +45,7 @@ public class TabletDetailViewModelTests
         var (cx, cy) = DisplayMappingApplier.MappedCenter(display, TwoDisplays);
         profile.AbsoluteModeSettings ??= new AbsoluteModeSettings { Display = new AreaSettings(), Tablet = new AreaSettings() };
         profile.AbsoluteModeSettings.Display = new AreaSettings { Width = display.Width, Height = display.Height, X = cx, Y = cy };
-        vm.Displays = TwoDisplays;
+        vm.Mapping.Displays = TwoDisplays;
     }
 
     // Settings for tablet "T" carrying an absolute mapping of the given width, so two loads can be made
@@ -124,10 +124,10 @@ public class TabletDetailViewModelTests
             applyAction: s => { pushed = s; return Task.FromResult(SettingsApplyOutcome.Live); });
 
         // A known monitor to pick (7 avoids any real display number the ctor may have pre-selected).
-        vm.Displays = new List<DisplayInfo> { new(7, "Main", 1920, 1080, 0, 0, true) };
+        vm.Mapping.Displays = new List<DisplayInfo> { new(7, "Main", 1920, 1080, 0, 0, true) };
         Assert.Null(pushed); // opening the page / setting displays didn't apply anything
 
-        vm.SelectedDisplayNumber = 7; // picking a display that isn't the current mapping
+        vm.Mapping.SelectedDisplayNumber = 7; // picking a display that isn't the current mapping
         Assert.Same(settings, pushed); // applied immediately, no separate Apply step
     }
 
@@ -137,7 +137,7 @@ public class TabletDetailViewModelTests
         var settings = SettingsWith("T");
         var vm = new TabletDetailViewModel(settings.Profiles.First(), settings); // read-only (no apply)
 
-        vm.SelectedDisplayNumber = 999; // nothing to apply through — must be a no-op, not a crash
+        vm.Mapping.SelectedDisplayNumber = 999; // nothing to apply through — must be a no-op, not a crash
     }
 
     // #607: display-pick applies are serialized + coalesced (latest wins). If picks race while one apply is
@@ -170,11 +170,11 @@ public class TabletDetailViewModelTests
             if (Interlocked.Increment(ref calls) == 1) await hold.Task; // keep the first apply in flight
             return SettingsApplyOutcome.Live;
         });
-        vm.Displays = displays;
+        vm.Mapping.Displays = displays;
 
-        vm.SelectedDisplayNumber = 5; // in flight — blocks on `hold`
-        vm.SelectedDisplayNumber = 6; // queued behind the gate
-        vm.SelectedDisplayNumber = 7; // queued — supersedes 6
+        vm.Mapping.SelectedDisplayNumber = 5; // in flight — blocks on `hold`
+        vm.Mapping.SelectedDisplayNumber = 6; // queued behind the gate
+        vm.Mapping.SelectedDisplayNumber = 7; // queued — supersedes 6
 
         hold.SetResult(); // release the in-flight apply; the gate drains
         for (int i = 0; i < 200 && Volatile.Read(ref calls) < 2; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
@@ -251,12 +251,12 @@ public class TabletDetailViewModelTests
         var vm = new TabletDetailViewModel(
             prof, settings, tabletDigitizer: null, deviceData: device, isDetected: () => true);
 
-        Assert.Null(vm.TabletArea); // nothing captured at construction and none available yet
+        Assert.Null(vm.Mapping.TabletArea); // nothing captured at construction and none available yet
 
         device.Digitizers["T"] = (100f, 60f); // specs arrive as the tablet finishes connecting
         device.RaiseDataLoaded();
 
-        Assert.NotNull(vm.TabletArea);
+        Assert.NotNull(vm.Mapping.TabletArea);
     }
 
     // External-change reconciliation: when the daemon's settings change outside OTA and the user has no
@@ -333,7 +333,7 @@ public class TabletDetailViewModelTests
             isDetected: () => true, onCalibrate: _ => Task.CompletedTask);
         MapToWholeDisplay(vm, profile, TwoDisplays[0]);
         profile.AbsoluteModeSettings!.Display.Y += 4;   // a few pixels off the whole display, as the MovInk was
-        vm.Displays = [.. TwoDisplays];                 // the displays re-read
+        vm.Mapping.Displays = [.. TwoDisplays];                 // the displays re-read
 
         Assert.Null(vm.CalibrationDisplay);
         Assert.False(vm.CanRunCalibration);

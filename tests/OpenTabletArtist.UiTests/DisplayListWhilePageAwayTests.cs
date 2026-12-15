@@ -80,7 +80,7 @@ public class DisplayListWhilePageAwayTests
 
             // The control: the page starts out listing both monitors, so the assertion below can only
             // pass by the list having changed.
-            Assert.Equal(2, vm.Displays.Count);
+            Assert.Equal(2, vm.Mapping.Displays.Count);
 
             // Navigate away: the page leaves the window, as it does when another nav item is chosen.
             window.Content = null;
@@ -93,7 +93,7 @@ public class DisplayListWhilePageAwayTests
             window.Content = view;
             Settle();
 
-            Assert.Equal(new[] { 1 }, vm.Displays.Select(d => d.Number).ToArray());
+            Assert.Equal(new[] { 1 }, vm.Mapping.Displays.Select(d => d.Number).ToArray());
         }
         finally
         {

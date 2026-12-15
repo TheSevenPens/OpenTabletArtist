@@ -49,7 +49,7 @@ public class RotationSelectionTests
             tabletDigitizer: (269f, 168f));
 
     private static RotationOption Option(TabletDetailViewModel vm, int degrees) =>
-        vm.RotationOptions.Single(o => o.Degrees == degrees);
+        vm.Mapping.RotationOptions.Single(o => o.Degrees == degrees);
 
     private static float StoredRotation(Settings settings) =>
         settings.Profiles.First().AbsoluteModeSettings!.Tablet!.Rotation;
@@ -62,19 +62,19 @@ public class RotationSelectionTests
         var applies = 0;
         var vm = Vm(settings, _ => { applies++; return Task.FromResult(SettingsApplyOutcome.Live); });
 
-        vm.SelectedRotation = Option(vm, 90);
+        vm.Mapping.SelectedRotation = Option(vm, 90);
         await Task.Delay(50, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, applies);
         Assert.Equal(90, StoredRotation(settings));
-        Assert.Equal(90, vm.SelectedRotation!.Degrees);
+        Assert.Equal(90, vm.Mapping.SelectedRotation!.Degrees);
     }
 
     /// <summary>
     /// A rotation arriving from a refresh is not a selection, and must not apply anything.
     /// </summary>
     /// <remarks>
-    /// This is the loop the two-way binding makes possible: the poll behind <c>RefreshTabletArea</c>
+    /// This is the loop the two-way binding makes possible: the poll behind <c>MappingEditor.Refresh</c>
     /// writes <c>TabletRotation</c>, which notifies <c>SelectedRotation</c>, which the dropdown answers
     /// by writing back through the setter. What stops it there is the setter finding the value already
     /// stored — so this pins that, rather than the suppression flag it could have been.
@@ -89,10 +89,10 @@ public class RotationSelectionTests
 
         await vm.RefreshCommand.ExecuteAsync(null);
         // What the dropdown does on that notification: write the value it now shows straight back.
-        vm.SelectedRotation = vm.SelectedRotation;
+        vm.Mapping.SelectedRotation = vm.Mapping.SelectedRotation;
         await Task.Delay(50, TestContext.Current.CancellationToken);
 
-        Assert.Equal(180, vm.SelectedRotation!.Degrees);
+        Assert.Equal(180, vm.Mapping.SelectedRotation!.Degrees);
         Assert.Equal(0, applies);
     }
 
@@ -122,17 +122,17 @@ public class RotationSelectionTests
         var applies = 0;
         var vm = Vm(settings, _ => { applies++; return gate.Task; });
 
-        vm.SelectedRotation = Option(vm, 90);
-        Assert.True(vm.RotationApplyRunning, "the dropdown should be closed while the apply runs");
+        vm.Mapping.SelectedRotation = Option(vm, 90);
+        Assert.True(vm.Mapping.RotationApplyRunning, "the dropdown should be closed while the apply runs");
 
-        vm.SelectedRotation = Option(vm, 180);   // what a disabled ComboBox cannot send
+        vm.Mapping.SelectedRotation = Option(vm, 180);   // what a disabled ComboBox cannot send
         Assert.Equal(1, applies);
 
         gate.SetResult(SettingsApplyOutcome.Live);
         await Task.Delay(50, TestContext.Current.CancellationToken);
 
-        Assert.False(vm.RotationApplyRunning);
-        Assert.Equal(90, vm.SelectedRotation!.Degrees);
+        Assert.False(vm.Mapping.RotationApplyRunning);
+        Assert.Equal(90, vm.Mapping.SelectedRotation!.Degrees);
         Assert.Equal(1, applies);
     }
 
@@ -147,10 +147,10 @@ public class RotationSelectionTests
         var settings = Mapped("T");
         var vm = Vm(settings, _ => Task.FromException<SettingsApplyOutcome>(new InvalidOperationException("boom")));
 
-        vm.SelectedRotation = Option(vm, 90);
+        vm.Mapping.SelectedRotation = Option(vm, 90);
         await Task.Delay(50, TestContext.Current.CancellationToken);
 
-        Assert.False(vm.RotationApplyRunning);
+        Assert.False(vm.Mapping.RotationApplyRunning);
     }
 
     /// <summary>
@@ -181,11 +181,11 @@ public class RotationSelectionTests
         var settings = Mapped("T");
         var vm = Vm(settings, _ => Task.FromResult(new SettingsApplyOutcome(status)));
 
-        vm.SelectedRotation = Option(vm, 90);
+        vm.Mapping.SelectedRotation = Option(vm, 90);
         await Task.Delay(50, TestContext.Current.CancellationToken);
 
-        Assert.Equal(90, vm.SelectedRotation!.Degrees);
-        Assert.False(vm.RotationApplyRunning);
+        Assert.Equal(90, vm.Mapping.SelectedRotation!.Degrees);
+        Assert.False(vm.Mapping.RotationApplyRunning);
     }
 
     /// <summary>A negative angle is the same angle, and selects it.</summary>
@@ -202,8 +202,8 @@ public class RotationSelectionTests
 
         await vm.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal(270, vm.TabletRotation);
-        Assert.Equal(270, vm.SelectedRotation!.Degrees);
+        Assert.Equal(270, vm.Mapping.TabletRotation);
+        Assert.Equal(270, vm.Mapping.SelectedRotation!.Degrees);
     }
 
     /// <summary>An angle that is none of the four leaves the box empty rather than rounding to one.</summary>
@@ -220,8 +220,8 @@ public class RotationSelectionTests
 
         await vm.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal(45, vm.TabletRotation);
-        Assert.Null(vm.SelectedRotation);
+        Assert.Equal(45, vm.Mapping.TabletRotation);
+        Assert.Null(vm.Mapping.SelectedRotation);
         Assert.Equal(0, applies);
     }
 }

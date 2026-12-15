@@ -255,8 +255,8 @@ public class DisplayToggleTabTests
         Assert.Same(hotkeys, view.FindControl<StackPanel>("DisplayToggleShortcut")!.DataContext);
         Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
         Assert.Equal(new[] { 1, 2 }, tray.StopNumbers);
-        Assert.Same(vm.Displays, strip.Displays);
-        Assert.Same(vm.Displays, tray.Displays);
+        Assert.Same(vm.Mapping.Displays, strip.Displays);
+        Assert.Same(vm.Mapping.Displays, tray.Displays);
         window.Close();
     }
 
@@ -267,11 +267,11 @@ public class DisplayToggleTabTests
         var (window, view, vm) = Show();
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
 
-        vm.SelectedDisplayNumber = 2;
+        vm.Mapping.SelectedDisplayNumber = 2;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, strip.CurrentStop);
 
-        vm.SelectedDisplayNumber = 1;
+        vm.Mapping.SelectedDisplayNumber = 1;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, strip.CurrentStop);
         window.Close();
@@ -285,7 +285,7 @@ public class DisplayToggleTabTests
         var (window, view, vm) = Show(p => DisplayMappingApplier.ApplyToProfile(
             p, (200f, 120f), DisplayToggleStops.AllDisplays(TwoDisplays), TwoDisplays));
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
-        Assert.Null(vm.SelectedDisplayNumber); // the whole desktop is not one display
+        Assert.Null(vm.Mapping.SelectedDisplayNumber); // the whole desktop is not one display
 
         Assert.Equal(DisplayToggleStops.AllDisplaysNumber, strip.CurrentStop);
 
@@ -305,7 +305,7 @@ public class DisplayToggleTabTests
         var (window, view, vm) = Show();
 
         _connected = [TwoDisplays[0]]; // unplugged: the view's Refresh (or a display change) re-reads
-        vm.RefreshDisplaysCommand.Execute(null);
+        vm.Mapping.RefreshDisplaysCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!.IsEffectivelyEnabled);
@@ -324,7 +324,7 @@ public class DisplayToggleTabTests
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
 
         _connected = [.. TwoDisplays, ThirdDisplay];
-        vm.RefreshDisplaysCommand.Execute(null);
+        vm.Mapping.RefreshDisplaysCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(new[] { 1, 2, 3 }, strip.StopNumbers);
