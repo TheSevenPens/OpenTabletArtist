@@ -161,6 +161,11 @@ public class SettingsFooterTests
         var otd = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OtdButton");
 
         Assert.Equal("OTD", otd.Content);
+        // The box with an arrow leaving it, after the word, in the same white: another window opens.
+        var icon = otd.GetVisualDescendants().OfType<PathIcon>().Single();
+        Assert.True(icon.IsEffectivelyVisible);
+        Assert.Same(Resource("IconOpenInNew"), icon.Data);
+        Assert.Equal(Colors.White, BrushColor(icon.Foreground));
         Assert.True(otd.IsEffectivelyVisible);
         Assert.True(otd.IsEffectivelyEnabled);
         Assert.Equal(Colors.White, BrushColor(otd.Foreground));
