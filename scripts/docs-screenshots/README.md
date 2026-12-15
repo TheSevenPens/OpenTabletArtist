@@ -73,7 +73,8 @@ window grab with no DPI handling or sizing; this folder supersedes it for the do
 
 ## Pages and the docs repo
 
-`docs-image-map.json` maps each capture to the file it replaces in `.gitbook/assets`. A new page needs its
+`docs-image-map.json` maps each capture to the file it replaces in `.gitbook/assets`. GitBook can renumber
+those files when it exports, so check the map against the pages before a run. A new page needs its
 own entry, a target in `capture-all.ps1`, and an image reference in the page. Several pages in the docs are
 only a screenshot and a caption, so a retake alone brings them up to date; the prose pages
 (`home.md`, `settings/presets-tab.md`, ...) need reading against the new shots.
