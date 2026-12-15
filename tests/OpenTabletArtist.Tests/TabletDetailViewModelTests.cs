@@ -259,6 +259,33 @@ public class TabletDetailViewModelTests
         Assert.NotNull(vm.Mapping.TabletArea);
     }
 
+    // The same late arrival, for a display pick: it maps the whole tablet. It used only the size known when the
+    // page was opened, so a page first opened with the tablet unplugged fitted the pick inside the current active
+    // area, and a tablet at half size stayed at half size.
+    [Fact]
+    public void PickingADisplay_FitsTheWholeTablet_WhenItsSizeArrivedAfterThePageOpened()
+    {
+        var settings = AbsoluteSettingsWith("T");
+        var prof = settings.Profiles.First();
+        prof.AbsoluteModeSettings = new AbsoluteModeSettings
+        {
+            Display = new AreaSettings(),
+            Tablet = new AreaSettings { Width = 80, Height = 45, X = 50, Y = 30 }, // half of what fits
+        };
+        var device = new FakeDeviceData();
+        var vm = new TabletDetailViewModel(prof, settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
+            tabletDigitizer: null, deviceData: device, isDetected: () => true, displays: () => TwoDisplays);
+
+        device.Digitizers["T"] = (160f, 100f);
+        device.RaiseDataLoaded();
+        vm.Mapping.SelectedDisplayNumber = 3;
+
+        var area = prof.AbsoluteModeSettings.Tablet;
+        Assert.Equal((160f, 90f, 80f, 50f), (area.Width, area.Height, area.X, area.Y)); // 16:9, centred
+        Assert.Equal(100, vm.Mapping.ActiveAreaSizePercent);
+    }
+
     // External-change reconciliation: when the daemon's settings change outside OTA and the user has no
     // unsaved edit here, the reload is adopted silently — no banner, and later persists push the new
     // settings object (so we don't clobber the external change with the stale one).

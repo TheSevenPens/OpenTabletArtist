@@ -142,7 +142,7 @@ public partial class MappingEditor : ObservableObject, IDisposable
         if (display == null) return;
 
         // Same mapping the tray's "Switch display" uses — aspect-locked, full-monitor (#187).
-        await _applyChange(p => DisplayMappingApplier.ApplyToProfile(p, _openedDigitizer, display, Displays));
+        await _applyChange(p => DisplayMappingApplier.ApplyToProfile(p, Digitizer, display, Displays));
     }
 
     /// <summary>Read the connected displays without touching the pick: the tablet editor's first read, before
