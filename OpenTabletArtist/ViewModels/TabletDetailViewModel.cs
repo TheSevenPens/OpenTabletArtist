@@ -728,15 +728,16 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Why the rotation tab's choice is greyed out, or empty when it isn't.</summary>
     public string RotationNote => RotationNoteFor(PenMethod, OperatingSystem.IsWindows());
 
-    /// <summary>The rule behind <see cref="RotationNote"/>, pure so it can be tested. Off Windows nothing is said:
-    /// OTD's own output decides there.</summary>
+    /// <summary>The rule behind <see cref="RotationNote"/>, pure so it can be tested. It names the mode and the one
+    /// that would work, and not what "sending to apps" means: the live picture beside it moves in every mode, since
+    /// it comes from the pen, and a longer explanation read as a claim that it shouldn't. Off Windows nothing is
+    /// said: OTD's own output decides there.</summary>
     internal static string RotationNoteFor(PenOutputBackend? method, bool onWindows)
     {
         if (!onWindows) return "";
-        if (method is not { } m) return "Rotation is off while the pen presses like a mouse.";
-        return PenOutput.SendsRotation(m)
-            ? ""
-            : "Windows Ink doesn't send rotation to apps. Windows Pen Pointer does. You can switch on the tablet's About tab.";
+        if (method is { } m && PenOutput.SendsRotation(m)) return "";
+        var mode = method == null ? "make the pen press like a mouse" : "Windows Ink";
+        return $"The output mode is set to {mode}. Only Windows Pen Pointer supports rotation.";
     }
 
     partial void OnDisableWindowsInkChanged(bool value)
