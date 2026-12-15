@@ -81,26 +81,27 @@ public static class PenDiagramGeometry
         return (number - 1) * (column + gap) + CardBadgeInset;
     }
 
-    /// <summary>How far in from its column's left edge the line to the tip or the eraser ends: above the start of the
-    /// column's heading ("tip", "eraser"), which sits at the column's edge.</summary>
+    /// <summary>How far in from its column's left edge the line to the eraser ends: above the start of the column's
+    /// heading, which sits at the column's edge. The tip's line needs no such inset: the nib is already above its
+    /// heading, so that line drops straight down.</summary>
     public const double EndHeadingInset = 12;
 
     /// <summary>How far below the tip and the eraser the basics tab's lines start. They point at the ends rather than
     /// touching them, so the ends read as what is being shown, not as where a wire is attached.</summary>
     public const double EndGap = 8;
 
-    /// <summary>Where the basics tab's lines start: under the middle of the tip (the cone and the nib) and of the eraser,
+    /// <summary>Where the basics tab's lines start: under the middle of the nib (not the cone) and of the eraser,
     /// <see cref="EndGap"/> below the widest part of each, so the gap is at least that everywhere along the end.</summary>
-    public static Point2 TipPoint => Under(PenArtwork.Tip(PenLength));
+    public static Point2 TipPoint => Under(PenArtwork.Nib(PenLength));
     public static Point2 EraserPoint => Under(PenArtwork.Eraser(PenLength));
 
     private static Point2 Under(PenArtwork.EndSpan end) => new(PenLeft + end.Middle, PenCenterY + end.HalfWidth + EndGap);
 
     /// <summary>
     /// The basics tab's two lines: from under the tip down to the tip's column (the first) and from under the eraser
-    /// down to the eraser's column (the second), in a row of two equal columns. Each drops straight down from below its
-    /// end, runs along at one level below the pen and drops again to just above its column's heading. The tip's run
-    /// stays at the far left and the eraser's at the right, so the two never meet.
+    /// down to the eraser's column (the second), in a row of two equal columns. The tip's drops straight down to just
+    /// above its heading. The eraser's drops, runs along below the pen and drops again to just above its own. The
+    /// first stays at the far left and the second at the right, so the two never meet.
     /// </summary>
     public static IReadOnlyList<Connector> EndConnectors(double width, double gap = CardGap)
     {
@@ -111,7 +112,7 @@ public static class PenDiagramGeometry
 
         return new[]
         {
-            Line(1, TipPoint, EndHeadingInset),
+            Line(1, TipPoint, TipPoint.X),
             Line(2, EraserPoint, column + gap + EndHeadingInset),
         };
     }

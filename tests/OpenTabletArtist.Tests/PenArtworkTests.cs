@@ -149,6 +149,21 @@ public class PenArtworkTests
         Assert.True(xs[1] > PenLeft + PenLength - 50, "the eraser's seam is near the eraser end");
     }
 
+    /// <summary>The basics tab marks the nib alone. It used to mark the cone as well, which read as the whole front of
+    /// the pen. So the span ends at the nib's seam, and is as thin as the nib.</summary>
+    [Fact]
+    public void TheNib_EndsAtItsSeam_AndLeavesOutTheCone()
+    {
+        var seams = new Recorder();
+        PenArtwork.TraceSeams(seams, PenLength, PenCenterY, PenLeft);
+        var nib = PenArtwork.Nib(PenLength);
+
+        Assert.Equal(0, nib.From);
+        Assert.Equal(seams.Lines.Min(l => l.From.X), PenLeft + nib.To, 6);
+        Assert.Equal(Outline().HalfWidthAt(PenLeft + nib.Middle, PenCenterY), nib.HalfWidth, 2);
+        Assert.True(Outline().HalfWidthAt(PenLeft + nib.To + 1, PenCenterY) > 2 * nib.HalfWidth, "the cone starts right after it");
+    }
+
     // ── Buttons and lines drawn on it ──────────────────────────────
 
     [Theory]

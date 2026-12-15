@@ -222,10 +222,14 @@ public class PenTabsTests
 
         var lines = PenDiagramGeometry.EndConnectors(diagram.Bounds.Width, diagram.CardGap);
         double origin = diagram.TranslatePoint(new Avalonia.Point(0, 0), view)!.Value.X;
-        foreach (var (line, heading) in new[] { (lines[0], "tip"), (lines[1], "eraser") })
+        foreach (var (line, heading, inset) in new[]
+                 {
+                     (lines[0], "tip", PenDiagramGeometry.TipPoint.X),
+                     (lines[1], "eraser", PenDiagramGeometry.EndHeadingInset),
+                 })
         {
             double headingLeft = Left(view, Heading(view, heading));
-            Assert.Equal(headingLeft + PenDiagramGeometry.EndHeadingInset, origin + line.Points[^1].X, 1);
+            Assert.Equal(headingLeft + inset, origin + line.Points[^1].X, 1);
         }
         window.Close();
     }

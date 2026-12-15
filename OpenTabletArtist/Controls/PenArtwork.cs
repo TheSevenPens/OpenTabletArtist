@@ -74,17 +74,17 @@ public static class PenArtwork
         public double Middle => (From + To) / 2;
     }
 
-    // Where the tip starts: the pen's widest point, its swell, from which it narrows all the way to the nib. Starting
-    // any later cuts the cone across its middle; the nib alone is a sliver at any size worth drawing.
-    private const double ConeStartY = 4037.548, ConeStartX = 2536.306;
+    // The nib: where its seam with the cone is, and its side.
+    private const double NibSeamY = 4521.634, NibSideX = 2356.144;
     // The eraser: its dome down to its seam, and its widest point, just above the seam.
     private const double EraserSeamY = 391.864, EraserWidestX = 2428.795;
 
-    /// <summary>The tip as an artist means it: everything from the swell, where the pen is widest, to the nib.</summary>
-    public static EndSpan Tip(double length)
+    /// <summary>The nib alone, the part that touches the tablet, not the cone that holds it. It is small (about 8 by 5
+    /// at the size the app draws the pen), so mark it with a solid colour: a tint that size doesn't show.</summary>
+    public static EndSpan Nib(double length)
     {
         double s = length / DrawingLength;
-        return new EndSpan(0, (TipY - ConeStartY) * s, (ConeStartX - CenterX) * s);
+        return new EndSpan(0, (TipY - NibSeamY) * s, (NibSideX - CenterX) * s);
     }
 
     /// <summary>The eraser: from its seam to the end of its dome.</summary>

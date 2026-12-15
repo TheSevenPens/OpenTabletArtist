@@ -161,7 +161,9 @@ public class PenDiagramGeometryTests
 
         Assert.Equal(TipPoint, lines[0].Points[0]);
         Assert.Equal(EraserPoint, lines[1].Points[0]);
-        Assert.Equal(new Point2(EndHeadingInset, ConnectorEndY), lines[0].Points[^1]);
+        // The nib is already above its heading: straight down, with no small step sideways.
+        Assert.Equal(new[] { TipPoint, new Point2(TipPoint.X, ConnectorEndY) }, lines[0].Points);
+        Assert.InRange(TipPoint.X, 0, EndHeadingInset);
         Assert.Equal(new Point2(column + CardGap + EndHeadingInset, ConnectorEndY), lines[1].Points[^1]);
     }
 
@@ -172,7 +174,7 @@ public class PenDiagramGeometryTests
     {
         foreach (var (start, end) in new[]
                  {
-                     (TipPoint, OpenTabletArtist.Controls.PenArtwork.Tip(PenLength)),
+                     (TipPoint, OpenTabletArtist.Controls.PenArtwork.Nib(PenLength)),
                      (EraserPoint, OpenTabletArtist.Controls.PenArtwork.Eraser(PenLength)),
                  })
         {
@@ -180,8 +182,7 @@ public class PenDiagramGeometryTests
             Assert.Equal(PenCenterY + end.HalfWidth + EndGap, start.Y, 6);      // below its widest point, by the gap
             Assert.True(EndGap >= 6, "a gap you can see");
         }
-        // The tip is the cone and the nib, not the nib alone; the eraser is the cap; neither is a sliver.
-        Assert.InRange(OpenTabletArtist.Controls.PenArtwork.Tip(PenLength).To, 50, 100);
+        // The eraser is the cap, not a sliver.
         Assert.InRange(OpenTabletArtist.Controls.PenArtwork.Eraser(PenLength).To
                        - OpenTabletArtist.Controls.PenArtwork.Eraser(PenLength).From, 15, 40);
     }
