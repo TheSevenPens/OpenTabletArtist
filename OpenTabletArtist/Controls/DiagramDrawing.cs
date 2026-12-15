@@ -33,15 +33,16 @@ internal static class DiagramDrawing
     /// Not a neutral mixed from the ink, which is what the displays are drawn in. A tablet in the same
     /// see-through grey, only a little darker, read as one more monitor on the mapping tab, with its pale
     /// pink active area beside the selected display's pink outline. A fixed charcoal is a different kind of
-    /// thing at a glance, and it stays charcoal in a dark theme because a real tablet does.
+    /// thing at a glance, and it stays charcoal in a dark theme because a real tablet does. A soft charcoal,
+    /// though: near black (#2A2A2E) was harsh on the eyes at this size.
     /// </remarks>
     public static (IBrush Fill, IPen Border) Tablet() =>
         (new SolidColorBrush(TabletBody), new Pen(new SolidColorBrush(TabletEdge), 1.5));
 
-    public static readonly Color TabletBody = Color.FromRgb(0x2A, 0x2A, 0x2E);
-    public static readonly Color TabletEdge = Color.FromRgb(0x16, 0x16, 0x1A);
+    public static readonly Color TabletBody = Color.FromRgb(0x45, 0x45, 0x4B);
+    public static readonly Color TabletEdge = Color.FromRgb(0x2E, 0x2E, 0x33);
     /// <summary>Text drawn on the tablet body: light, because the body is dark in every theme.</summary>
-    public static readonly Color OnTablet = Color.FromRgb(0xC8, 0xC8, 0xCE);
+    public static readonly Color OnTablet = Color.FromRgb(0xDC, 0xDC, 0xE2);
 
     /// <summary>How strongly the active area is filled with the accent. Over the charcoal body it reads as a deep
     /// pink; at the 0.22 it had over the old light body, it was a faint grey-pink.</summary>

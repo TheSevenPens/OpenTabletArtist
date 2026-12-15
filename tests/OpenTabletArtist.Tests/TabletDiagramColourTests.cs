@@ -22,7 +22,7 @@ public class TabletDiagramColourTests
 
         var body = Assert.IsAssignableFrom<ISolidColorBrush>(fill).Color;
         Assert.Equal(255, body.A);
-        Assert.True(Luminance(body) < 0.2, $"the body is dark, not a grey ({body})");
+        Assert.InRange(Luminance(body), 0.2, 0.35);     // a soft charcoal: near black was harsh, a mid grey reads as a display
 
         var edge = Assert.IsAssignableFrom<ISolidColorBrush>(border.Brush).Color;
         Assert.True(Luminance(edge) <= Luminance(body), "the edge is no lighter than the body");
