@@ -38,70 +38,121 @@ public class DriverCardVisibilityTests
 
     [Theory]
     [InlineData(true, false, "Connected")]
-    [InlineData(false, true, "Running, but not connected: wrong version")]
-    public void TheStatusLineFollowsWhatTheDaemonIsDoing(bool connected, bool refused, string expected)
+    [InlineData(false, true, "Wrong version")]
+    public void TheHeadingFollowsWhatTheDaemonIsDoing(bool connected, bool refused, string expected)
     {
         var connection = new FakeConnectionState { IsConnected = connected, IsDaemonRefused = refused };
         using var page = PageOn(connection);
 
-        Assert.Equal(expected, page.StatusText);
+        Assert.Equal(expected, page.Headline);
     }
 
-    /// <summary>Not connected and not refused, the line falls back to whether a process exists at all. That
+    /// <summary>Not connected and not refused, the heading falls back to whether a process exists at all. That
     /// is read off the machine, so the test asks the page what it saw rather than assuming no daemon is
     /// running on whatever box this runs on.</summary>
     [Fact]
-    public void WithNothingConnected_TheLineSaysWhetherAProcessIsThere()
+    public void WithNothingConnected_TheHeadingSaysWhetherAProcessIsThere()
     {
         using var page = PageOn(new FakeConnectionState());
 
-        Assert.Equal(page.Process.IsRunning ? "Running, not connected" : "Not running", page.StatusText);
+        Assert.Equal(page.Process.IsRunning ? "Not connected" : "Not running", page.Headline);
+        Assert.Contains(page.Process.IsRunning ? "isn't connected to it" : "until it is running", page.Explanation);
     }
 
-    /// <summary>The status follows the connection as it changes, rather than being decided once.</summary>
+    /// <summary>The session's text for an operation counts seconds. The heading is only what is happening, and the
+    /// count goes under it, so the largest text on the page doesn't change every second.</summary>
+    [Theory]
+    [InlineData("Connecting…", "Connecting…", "")]
+    [InlineData("Stopping…  ·  4s", "Stopping…", "4s")]
+    [InlineData("Connecting…  ·  5s · after 10s we keep trying in the background", "Connecting…", "5s · after 10s we keep trying in the background")]
+    public void WhileSomethingIsHappening_TheHeadingNamesIt_AndTheCountGoesUnder(string activity, string heading, string detail)
+    {
+        using var page = PageOn(new FakeConnectionState { ShowDaemonActivity = true, DaemonActivityText = activity });
+
+        Assert.Equal(heading, page.Headline);
+        Assert.Equal(detail, page.ActivityDetail);
+        Assert.Equal(detail.Length > 0, page.HasActivityDetail);
+        Assert.False(page.ShowStart);
+    }
+
+    /// <summary>The page follows the connection as it changes, rather than being decided once.</summary>
     [Fact]
-    public void TheStatusLineIsRaisedWhenTheConnectionChanges()
+    public void TheHeadingAndItsSentenceAreRaisedWhenTheConnectionChanges()
     {
         var connection = new FakeConnectionState();
         using var page = PageOn(connection);
-        var raised = 0;
-        page.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DaemonViewModel.StatusText)) raised++; };
+        var raised = new List<string?>();
+        page.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         connection.IsDaemonRefused = true;
         connection.IsConnected = true;
 
-        Assert.True(raised >= 2, "both changes move the line, and the page has to be told");
+        Assert.True(raised.Count(n => n == nameof(DaemonViewModel.Headline)) >= 2, "both changes move the heading");
+        Assert.True(raised.Count(n => n == nameof(DaemonViewModel.Explanation)) >= 2, "and the sentence under it");
     }
 
-    /// <summary>A refused daemon is described too: it is the one the reader is being told about.</summary>
-    [Theory]
-    [InlineData(DaemonOwnershipKind.Owned, "Bundled with OpenTabletArtist")]
-    [InlineData(DaemonOwnershipKind.External, "Another OpenTabletDriver, not the one OpenTabletArtist starts")]
-    [InlineData(DaemonOwnershipKind.Unknown, "Couldn't be identified")]
-    public void TheOwnerIsNamedForAConnectedOrRefusedDaemon(DaemonOwnershipKind kind, string expected)
+    /// <summary>The reason can arrive after the refusal, or change while it stands.</summary>
+    [Fact]
+    public void ARefusalIsExplainedByItsReason()
     {
-        var connection = new FakeConnectionState
+        var connection = new FakeConnectionState { IsDaemonRefused = true };
+        using var page = PageOn(connection);
+        var raised = new List<string?>();
+        page.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        connection.DaemonRefusalReason = "OpenTabletDriver 0.6.7 is running, but this version needs 0.6.8.";
+
+        Assert.Equal(connection.DaemonRefusalReason, page.Explanation);
+        Assert.Contains(nameof(DaemonViewModel.Explanation), raised);
+        Assert.True(page.ShowDaemonFacts, "a refused daemon is described: it is the one the reader is told about");
+    }
+
+    /// <summary>Whose daemon is answering.</summary>
+    [Theory]
+    [InlineData(DaemonOwnershipKind.Owned, "connected to the one it came with")]
+    [InlineData(DaemonOwnershipKind.External, "not the one it starts itself")]
+    [InlineData(DaemonOwnershipKind.Unknown, "couldn't tell where it came from")]
+    public void TheSentenceSaysWhoseDaemonItIs(DaemonOwnershipKind kind, string expected)
+    {
+        using var page = PageOn(new FakeConnectionState
         {
-            IsDaemonRefused = true,
+            IsConnected = true,
             Ownership = kind switch
             {
                 DaemonOwnershipKind.Owned => OpenTabletArtist.Domain.DaemonOwnership.Owned,
                 DaemonOwnershipKind.External => OpenTabletArtist.Domain.DaemonOwnership.External,
                 _ => OpenTabletArtist.Domain.DaemonOwnership.Unknown,
             },
-        };
-        using var page = PageOn(connection);
+        });
 
-        Assert.True(page.HasOwnerText);
-        Assert.Equal(expected, page.OwnerText);
+        Assert.Contains(expected, page.Explanation);
+        Assert.Equal(kind == DaemonOwnershipKind.Owned, page.Explanation.Contains("everything is as it should be"));
     }
 
+    /// <summary>It doesn't say everything is fine above a note that says otherwise.</summary>
     [Fact]
-    public void NoDaemonMeansNoOwnerLine()
+    public void WithAVersionNote_TheSentenceDoesNotSayEverythingIsFine()
     {
-        using var page = PageOn(new FakeConnectionState());
+        var connection = new FakeConnectionState { IsConnected = true };
+        using var page = PageOn(connection);
+        Assert.Contains("everything is as it should be", page.Explanation);
 
-        Assert.False(page.HasOwnerText);
+        connection.DaemonVersionNote = "This daemon is 0.6.8.0, older than the 0.6.8.1 this version ships with.";
+
+        Assert.DoesNotContain("everything is as it should be", page.Explanation);
+    }
+
+    /// <summary>"Comes with" is a claim about a file in the app's folder, so it is made only when it is there.</summary>
+    [Fact]
+    public void TheAppsOwnLineSaysComesWithOnlyWhenItBundlesADaemon()
+    {
+        var connection = new FakeConnectionState { HasBundledDaemon = true };
+        using var page = PageOn(connection);
+        Assert.Equal($"Comes with OpenTabletDriver {page.CurrentOtdVersion}", page.BuildLine);
+
+        connection.HasBundledDaemon = false;
+
+        Assert.Equal($"Built against OpenTabletDriver {page.CurrentOtdVersion}", page.BuildLine);
     }
 
     public enum DaemonOwnershipKind { Owned, External, Unknown }
@@ -121,12 +172,14 @@ public class DriverCardVisibilityTests
         using var page = new DaemonViewModel(new DaemonStatusViewModel(connection), baseDirectory: baseDir);
 
         Assert.True(page.IsDevBuild);
-        Assert.Equal("Development build, from the OpenTabletDriver submodule. Not bundled.", page.OwnerText);
+        Assert.Equal("Connected to a development build", page.Headline);
+        Assert.Contains("not the one a release bundles", page.Explanation);
 
         connection.DaemonSourcePath = DaemonExePaths.BundledPath(baseDir);
 
         Assert.False(page.IsDevBuild);
-        Assert.Equal("Bundled with OpenTabletArtist", page.OwnerText);
+        Assert.Equal("Connected", page.Headline);
+        Assert.Contains("the one it came with", page.Explanation);
     }
 
     /// <summary>The page is told when the path changes, not only when the daemon connects: a restart can swap one
@@ -143,7 +196,8 @@ public class DriverCardVisibilityTests
         connection.DaemonSourcePath = DaemonExePaths.DevTreeCandidates(baseDir).First();
 
         Assert.Contains(nameof(DaemonViewModel.IsDevBuild), raised);
-        Assert.Contains(nameof(DaemonViewModel.OwnerText), raised);
+        Assert.Contains(nameof(DaemonViewModel.Headline), raised);
+        Assert.Contains(nameof(DaemonViewModel.Explanation), raised);
     }
 
     [Fact]

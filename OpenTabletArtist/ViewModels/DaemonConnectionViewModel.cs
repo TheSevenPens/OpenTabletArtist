@@ -73,7 +73,7 @@ public sealed partial class DaemonConnectionViewModel : ObservableObject, IDispo
 
     /// <summary>When it connected and how long ago, as one line — two labelled rows for two short values
     /// read as a form, and the connection is one fact with two halves.</summary>
-    public string ConnectionLine => _connectedAt is null ? "" : $"since {ConnectedSince} · {ConnectedDuration}";
+    public string ConnectionLine => _connectedAt is null ? "" : $"Connected since {ConnectedSince}, {ConnectedDuration}";
 
     /// <summary>Show the "connected since / up for" lines only while a connection is established.</summary>
     public bool ShowConnectionTiming => _status.IsConnected && _connectedAt != null;
