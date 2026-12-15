@@ -1041,7 +1041,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         RefreshWarning = null;
         RefreshFromProfile();
         Mapping.SelectMappedDisplay();
-        // The display toggle may have moved the mapping to All displays, which leaves no display selected.
+        // The strip marks the display picked on the Mapping tab, which the adopted profile may have changed.
         DisplayToggle.Refresh();
         RefreshDetectionStatus();
     }
@@ -1595,7 +1595,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public DisplayToggleEditor DisplayToggle { get; }
 
     private DisplayToggleEditor NewDisplayToggleEditor() => new(
-        TabletName, displays: () => Mapping.Displays, selectedDisplay: () => Mapping.SelectedDisplayNumber, profile: () => _profile);
+        TabletName, displays: () => Mapping.Displays, selectedDisplay: () => Mapping.SelectedDisplayNumber);
 
     // The mapping was read again: the mapped display is the one calibration runs on, and gates it, and the empty
     // calibration rectangle takes the tablet's shape and rotation.

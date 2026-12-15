@@ -104,20 +104,20 @@ public class DisplayToggleTabTests
     }
 
     [AvaloniaFact]
-    public void PressingAllDisplaysInTheTray_PutsItOnTheEnd_AndPressingAgainTakesItOut()
+    public void PressingADisplayInTheTray_PutsItOnTheEnd_AndPressingAgainTakesItOut()
     {
-        DisplayToggleSettings.Reset(Tablet);
+        DisplayToggleSettings.SetStopOrder(Tablet, [2]);
         var (window, view, vm) = Show();
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
 
-        vm.DisplayToggle.ToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        vm.DisplayToggle.ToggleStopCommand.Execute(1);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(new[] { 1, 2, 0 }, DisplayToggleSettings.StopOrder(Tablet));
-        Assert.Equal("Display 1 → Display 2 → All displays → Display 1", AutomationProperties.GetName(strip));
+        Assert.Equal(new[] { 2, 1 }, DisplayToggleSettings.StopOrder(Tablet));
+        Assert.Equal("Display 2 → Display 1 → Display 2", AutomationProperties.GetName(strip));
 
-        vm.DisplayToggle.ToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        vm.DisplayToggle.ToggleStopCommand.Execute(1);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
+        Assert.Equal(new[] { 2 }, strip.StopNumbers);
         DisplayToggleSettings.Reset(Tablet);
         window.Close();
     }
@@ -283,27 +283,6 @@ public class DisplayToggleTabTests
     }
 
     [AvaloniaFact]
-    public void MappedToAllDisplays_TheStripMarksThatStop_OnlyWhileTheToggleStopsThere()
-    {
-        DisplayToggleSettings.Reset(Tablet);
-        DisplayToggleSettings.SetStopOrder(Tablet, [0, 1, 2]);
-        var (window, view, vm) = Show(p => DisplayMappingApplier.ApplyToProfile(
-            p, (200f, 120f), DisplayToggleStops.AllDisplays(TwoDisplays), TwoDisplays));
-        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
-        Assert.Null(vm.Mapping.SelectedDisplayNumber); // the whole desktop is not one display
-
-        Assert.Equal(DisplayToggleStops.AllDisplaysNumber, strip.CurrentStop);
-
-        // Taking All displays out leaves the tablet on none of the stops.
-        vm.DisplayToggle.RemoveStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Null(strip.CurrentStop);
-
-        DisplayToggleSettings.Reset(Tablet);
-        window.Close();
-    }
-
-    [AvaloniaFact]
     public void OneDisplay_SaysThereIsNothingToToggle_AndGreysOutTheStrip()
     {
         DisplayToggleSettings.Reset(Tablet);
@@ -344,7 +323,7 @@ public class DisplayToggleTabTests
         // The display toggle's hotkey, the tray and another window all change the mapping outside this page;
         // the page adopts the new profile, and the strip has to move with it.
         DisplayToggleSettings.Reset(Tablet);
-        DisplayToggleSettings.SetStopOrder(Tablet, [1, 2, 0]);
+        DisplayToggleSettings.SetStopOrder(Tablet, [1, 2]);
         var (window, view, vm) = Show(p => DisplayMappingApplier.ApplyToProfile(p, (200f, 120f), TwoDisplays[0], TwoDisplays));
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
         Assert.Equal(1, strip.CurrentStop);
@@ -354,11 +333,12 @@ public class DisplayToggleTabTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, strip.CurrentStop);
 
-        var onAll = NewSettings(p => DisplayMappingApplier.ApplyToProfile(
-            p, (200f, 120f), DisplayToggleStops.AllDisplays(TwoDisplays), TwoDisplays));
-        vm.ReconcileExternalChange(onAll, onAll.Profiles.First());
+        // An area that is no display's marks no stop: here, one covering both, as v0.86.0 could set.
+        var both = new DisplayInfo(0, "", 1920 + 2560, 1440, 0, 0, IsPrimary: false);
+        var onBoth = NewSettings(p => DisplayMappingApplier.ApplyToProfile(p, (200f, 120f), both, TwoDisplays));
+        vm.ReconcileExternalChange(onBoth, onBoth.Profiles.First());
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(DisplayToggleStops.AllDisplaysNumber, strip.CurrentStop);
+        Assert.Null(strip.CurrentStop);
 
         DisplayToggleSettings.Reset(Tablet);
         window.Close();

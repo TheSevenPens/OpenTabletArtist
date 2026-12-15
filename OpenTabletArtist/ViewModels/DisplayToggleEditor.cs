@@ -5,7 +5,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
-using OpenTabletDriver.Desktop.Profiles;
 
 namespace OpenTabletArtist.ViewModels;
 
@@ -16,28 +15,25 @@ namespace OpenTabletArtist.ViewModels;
 ///
 /// Each change is saved at once to OTA's own settings (<see cref="DisplayToggleSettings"/>), like the hotkeys,
 /// so Save and Revert are not involved and this class never writes the OTD profile. It only reads the tablet
-/// editor's state, through three delegates: the connected displays, the display picked on the Mapping tab,
-/// and the profile (for whether the tablet is mapped to All displays). It holds no subscription: the tablet
-/// editor calls <see cref="Refresh"/> when the displays, the pick or the profile change.
+/// editor's state, through two delegates: the connected displays and the display picked on the Mapping tab. It
+/// holds no subscription: the tablet editor calls <see cref="Refresh"/> when the displays, the pick or the profile
+/// change.
 /// </summary>
 public partial class DisplayToggleEditor : ObservableObject
 {
     private readonly string _tablet;
     private readonly Func<IReadOnlyList<DisplayInfo>> _displays;
     private readonly Func<int?> _selectedDisplay;
-    private readonly Func<Profile> _profile;
 
     public DisplayToggleEditor(string tablet, Func<IReadOnlyList<DisplayInfo>> displays,
-        Func<int?> selectedDisplay, Func<Profile> profile)
+        Func<int?> selectedDisplay)
     {
         _tablet = tablet;
         _displays = displays;
         _selectedDisplay = selectedDisplay;
-        _profile = profile;
     }
 
-    /// <summary>The stops in order, as numbers: a display's, or <see cref="DisplayToggleStops.AllDisplaysNumber"/>
-    /// for All displays. Only stops that are connected now; see <see cref="DisplayToggleSettings.Stops"/>.</summary>
+    /// <summary>The stops in order, as display numbers. Only stops that are connected now; see <see cref="DisplayToggleSettings.Stops"/>.</summary>
     public IReadOnlyList<int> StopNumbers =>
         DisplayToggleSettings.Stops(_tablet, _displays()).Select(s => s.Number).ToList();
 
@@ -107,24 +103,13 @@ public partial class DisplayToggleEditor : ObservableObject
     /// there is no shell (tests, the designer); the shortcut row is then hidden.</summary>
     [ObservableProperty] private HotkeysViewModel? _hotkeys;
 
-    /// <summary>The stop the tablet is on now, for the filmstrip to mark: a display's number,
-    /// <see cref="DisplayToggleStops.AllDisplaysNumber"/> for All displays, or null when the mapping is on
-    /// none of the stops (a custom area, or All displays while the toggle doesn't stop there).</summary>
-    /// <remarks>A single display comes from the Mapping tab's pick, not the profile: picking one there sets
+    /// <summary>The stop the tablet is on now, for the filmstrip to mark: a display's number, or null when the
+    /// tablet isn't mapped to one whole display.</summary>
+    /// <remarks>It comes from the Mapping tab's pick, not the profile: picking one there sets
     /// the pick first and writes the profile after an await, and the strip should move with the pick. So the
     /// pick is read live, never cached.</remarks>
-    public int? CurrentStop
-    {
-        get
-        {
-            var displays = _displays();
-            if (_selectedDisplay() is { } n && displays.Any(d => d.Number == n)) return n;
-            if (displays.Count >= 2 && StopNumbers.Contains(DisplayToggleStops.AllDisplaysNumber)
-                && DisplayMappingApplier.CurrentlyMapped(_profile(), [DisplayToggleStops.AllDisplays(displays)], displays) != null)
-                return DisplayToggleStops.AllDisplaysNumber;
-            return null;
-        }
-    }
+    public int? CurrentStop =>
+        _selectedDisplay() is { } n && _displays().Any(d => d.Number == n) ? n : null;
 
     /// <summary>Re-read everything the tab shows: after an edit here, and from the tablet editor when the
     /// connected displays, the Mapping tab's pick or the profile change.</summary>

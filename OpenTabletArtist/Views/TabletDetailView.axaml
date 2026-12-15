@@ -592,8 +592,7 @@
         </ScrollViewer>
 
         <!-- Display toggle tab: the cycle the hotkey steps through, arranged directly (#1084). The filmstrip is
-             the cycle; the tray under it holds a card for All displays and for each display. Drag a card up
-             into the strip, along it to reorder, or a frame back down to take it out; pressing a card adds or
+             the cycle; the tray under it holds a card for each display. Drag a card up into the strip, along it to reorder, or a frame back down to take it out; pressing a card adds or
              removes it. Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not
              involved. With one display there is nothing to arrange: both are greyed out, not hidden, so the
              page does not jump when a second display is plugged in. -->
@@ -606,8 +605,8 @@
                            IsVisible="{Binding !DisplayToggle.HasStops}" Text="{Binding DisplayToggle.CycleText}" />
 
                 <!-- The cycle drawn, not written: one miniature desktop per stop, in order, each lighting where
-                     the tablet will map, with the stop it is on now marked. The written cycle ("All displays →
-                     Display 1 → …") is its accessible name. With one display it is a single frame. No intro
+                     the tablet will map, with the stop it is on now marked. The written cycle ("Display 1 →
+                     Display 2 → …") is its accessible name. With one display it is a single frame. No intro
                      paragraph and no CYCLE heading: the strip and its tray explain themselves, and dropping both
                      keeps the tab clear of a scroll bar on a 1080p screen. -->
                 <StackPanel Spacing="6">

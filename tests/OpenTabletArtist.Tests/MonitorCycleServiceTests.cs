@@ -39,8 +39,8 @@ public class MonitorCycleServiceTests
     }
 
     private static MonitorCycleService NewService(FakeSettingsCoordinator coord, FakeDeviceData device,
-        IReadOnlyList<DisplayInfo>? displays = null, bool includesAllDisplays = false)
-        => new(coord, device, () => displays ?? TwoDisplays, (_, d) => DisplayToggleStops.Stops(d, includesAllDisplays));
+        IReadOnlyList<DisplayInfo>? displays = null)
+        => new(coord, device, () => displays ?? TwoDisplays, (_, d) => DisplayToggleStops.Resolve(d, null));
 
     [Fact]
     public async Task Cycle_MovesActiveTabletToNextDisplay()
@@ -136,7 +136,7 @@ public class MonitorCycleServiceTests
         Assert.Equal(2, DisplayMappingApplier.CurrentlyMapped(coord.CurrentSettings!.Profiles[0], ThreeDisplays)!.Number);
     }
 
-    // ── "All displays" as a stop (the tablet page's Display toggle tab) ─────────────────────────────
+    // ── The stops arranged on the tablet page's Display toggle tab ──────────────────────────────────
 
     private static Profile MappedTo(DisplayInfo stop, IReadOnlyList<DisplayInfo> displays)
     {
@@ -146,64 +146,18 @@ public class MonitorCycleServiceTests
     }
 
     private static int? MappedStop(Profile profile, IReadOnlyList<DisplayInfo> displays) =>
-        DisplayMappingApplier.CurrentlyMapped(profile, DisplayToggleStops.Stops(displays, true))?.Number;
-
-    [Theory]
-    [InlineData(2, 0)]   // the last display goes on to All displays
-    [InlineData(0, 1)]   // All displays goes on to the first display
-    [InlineData(1, 2)]
-    public async Task WithAllDisplays_TheCycleIsAllThenEachDisplay(int from, int to)
-    {
-        var stops = DisplayToggleStops.Stops(TwoDisplays, true);
-        var profile = MappedTo(stops.Single(s => s.Number == from), TwoDisplays);
-        var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
-        var svc = NewService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, includesAllDisplays: true);
-
-        await svc.CycleAsync();
-
-        Assert.Equal(to, MappedStop(coord.CurrentSettings!.Profiles[0], TwoDisplays));
-    }
+        DisplayMappingApplier.CurrentlyMapped(profile, displays)?.Number;
 
     [Fact]
-    public async Task WithAllDisplays_TheMappingCoversTheWholeDesktop()
+    public async Task TheLastDisplayWrapsToTheFirst()
     {
         var profile = MappedTo(TwoDisplays[1], TwoDisplays);
         var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
-        var svc = NewService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, includesAllDisplays: true);
-        string? message = null; svc.Cycled += m => message = m;
-
-        await svc.CycleAsync();
-
-        var display = coord.CurrentSettings!.Profiles[0].AbsoluteModeSettings!.Display;
-        Assert.Equal(1920 + 2560, display.Width);
-        Assert.Equal(1440, display.Height);
-        Assert.Equal((1920 + 2560) / 2f, display.X);
-        Assert.Equal(1440 / 2f, display.Y);
-        Assert.Contains("All displays", message);
-    }
-
-    [Fact]
-    public async Task WithoutAllDisplays_TheLastDisplayWrapsToTheFirst()
-    {
-        var profile = MappedTo(TwoDisplays[1], TwoDisplays);
-        var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
-        var svc = NewService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, includesAllDisplays: false);
+        var svc = NewService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" });
 
         await svc.CycleAsync();
 
         Assert.Equal(1, DisplayMappingApplier.CurrentlyMapped(coord.CurrentSettings!.Profiles[0], TwoDisplays)?.Number);
-    }
-
-    [Fact]
-    public async Task WithAllDisplays_BackwardsFromTheFirstDisplay_GoesToAllDisplays()
-    {
-        var profile = MappedTo(TwoDisplays[0], TwoDisplays);
-        var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
-        var svc = NewService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, includesAllDisplays: true);
-
-        await svc.CycleAsync(backwards: true);
-
-        Assert.Equal(0, MappedStop(coord.CurrentSettings!.Profiles[0], TwoDisplays));
     }
 
     [Fact]
@@ -218,7 +172,7 @@ public class MonitorCycleServiceTests
         var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
         // Display 3, then Display 1: Display 2 is not in the cycle.
         var svc = new MonitorCycleService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, () => three,
-            (_, d) => DisplayToggleStops.Resolve(d, [3, 1], false));
+            (_, d) => DisplayToggleStops.Resolve(d, [3, 1]));
 
         await svc.CycleAsync();
         Assert.Equal(1, MappedStop(coord.CurrentSettings!.Profiles[0], three));
@@ -239,23 +193,21 @@ public class MonitorCycleServiceTests
         { "topmost left out", [Display(1, 0, 0, 1920, 1080), Display(2, 0, 1080, 1920, 1080), Display(3, 0, 2160, 1920, 1080)], [2, 3] },
         // A display left of and above the primary: the desktop starts at negative coordinates.
         { "negative origin left out", [Display(1, 0, 0, 1920, 1080), Display(2, -1920, -300, 1920, 1080), Display(3, 1920, 200, 2560, 1440)], [1, 3] },
-        // The same desktop with All displays in the cycle and the top-left display left out.
-        { "all displays, top-left left out", [Display(1, 0, 0, 1920, 1080), Display(2, -1920, -300, 1920, 1080), Display(3, 1920, 200, 2560, 1440)], [DisplayToggleStops.AllDisplaysNumber, 3] },
     };
 
     private static int? MappedOnDesktop(Profile profile, IReadOnlyList<DisplayInfo> displays) =>
-        DisplayMappingApplier.CurrentlyMapped(profile, [DisplayToggleStops.AllDisplays(displays), .. displays], displays)?.Number;
+        DisplayMappingApplier.CurrentlyMapped(profile, displays, displays)?.Number;
 
     [Theory]
     [MemberData(nameof(SparseCycles))]
     public async Task ACycleWithoutTheTopLeftDisplay_StillAdvances_BothWays(string layout, DisplayInfo[] displays, int[] order)
     {
         _ = layout;
-        var stops = DisplayToggleStops.Resolve(displays, order, false);
+        var stops = DisplayToggleStops.Resolve(displays, order);
         var profile = MappedTo(stops[0], displays);
         var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
         var svc = new MonitorCycleService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, () => displays,
-            (_, d) => DisplayToggleStops.Resolve(d, order, false));
+            (_, d) => DisplayToggleStops.Resolve(d, order));
         Assert.Equal(order[0], MappedOnDesktop(coord.CurrentSettings!.Profiles[0], displays));
 
         await svc.CycleAsync();
@@ -268,6 +220,20 @@ public class MonitorCycleServiceTests
         Assert.Equal(order[0], MappedOnDesktop(coord.CurrentSettings!.Profiles[0], displays));
     }
 
+    /// <summary>A tablet v0.86.0 left covering every display is on no stop, so the next press puts it on one.</summary>
+    [Fact]
+    public async Task AMappingOverEveryDisplay_GoesToTheFirstStop()
+    {
+        var everyDisplay = new DisplayInfo(0, "", 1920 + 2560, 1440, 0, 0, IsPrimary: false);
+        var profile = MappedTo(everyDisplay, TwoDisplays);
+        var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
+        Assert.Null(MappedStop(profile, TwoDisplays));
+
+        await NewService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }).CycleAsync();
+
+        Assert.Equal(1, MappedStop(coord.CurrentSettings!.Profiles[0], TwoDisplays));
+    }
+
     [Fact]
     public async Task AOneStopCycle_WithoutTheTopLeftDisplay_StaysOnItsStop()
     {
@@ -275,7 +241,7 @@ public class MonitorCycleServiceTests
         var profile = MappedTo(displays[2], displays);
         var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
         var svc = new MonitorCycleService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, () => displays,
-            (_, d) => DisplayToggleStops.Resolve(d, [3], false));
+            (_, d) => DisplayToggleStops.Resolve(d, [3]));
 
         await svc.CycleAsync();
 
@@ -289,7 +255,7 @@ public class MonitorCycleServiceTests
         var profile = MappedTo(displays[0], displays); // Display 1, which is not in the cycle
         var coord = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { profile } } };
         var svc = new MonitorCycleService(coord, new FakeDeviceData { ActiveTabletName = "Test Tablet" }, () => displays,
-            (_, d) => DisplayToggleStops.Resolve(d, [3, 2], false));
+            (_, d) => DisplayToggleStops.Resolve(d, [3, 2]));
 
         await svc.CycleAsync();
 
