@@ -181,7 +181,7 @@ public class PenTabsViewModelTests
         Assert.False(row.DisableCommand.CanExecute(null));
     }
 
-    // ── Live tilt, for the tilt tab's diagrams ─────────────────────
+    // ── Live tilt, for the orientation tab's picture ───────────────
 
     private static PenSample Sample(double tiltX, double tiltY, bool hasTilt = true) =>
         new(0.5, 0.5, 0, 0, 0, tiltX, tiltY, 0, false, HasTilt: hasTilt);

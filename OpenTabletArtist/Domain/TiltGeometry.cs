@@ -1,7 +1,7 @@
 namespace OpenTabletArtist.Domain;
 
 /// <summary>
-/// The shape of a leaning pen, for the tilt tab's view from above. Works from the pen's azimuth (the direction it
+/// The shape of a leaning pen, for the orientation tab's view from above. Works from the pen's azimuth (the direction it
 /// leans, 0° toward +X and increasing toward +Y, as <see cref="TiltMath.Azimuth"/> reports it) and altitude (the
 /// angle above the tablet surface, 90° upright), so the picture and the numbers beside it cannot disagree. The
 /// view from the side needs none of this: it draws the altitude alone.

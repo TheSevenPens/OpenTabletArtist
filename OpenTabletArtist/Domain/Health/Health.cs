@@ -64,7 +64,7 @@ public enum RemediationArea
     TabletPenInputs,
     /// <summary>Deep-link to a tablet's Pen page › pressure tab (the Enabled / Disabled choice).</summary>
     TabletPenPressure,
-    /// <summary>Deep-link to a tablet's Pen page › tilt tab (the Enabled / Disabled choice).</summary>
+    /// <summary>Deep-link to a tablet's Pen page › orientation tab (the tilt Enabled / Disabled choice).</summary>
     TabletPenTilt,
     /// <summary>One-click fix for an off-screen (or custom) tablet mapping (#629): re-map the active area
     /// cleanly to the primary display (whole-monitor, undistorted 1:1). Paired with a "Review" secondary

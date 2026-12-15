@@ -10,7 +10,7 @@ namespace OpenTabletArtist.Controls;
 /// <summary>
 /// The pen in 3D, standing on the tablet the way it is held: leaning by its azimuth and altitude, with its buttons
 /// and a stripe up the barrel that turn with the barrel rotation, and a ring round the barrel that marks the angle.
-/// On the tablet are the direction dial (the same one, the same way round, as <see cref="TiltAzimuthDiagram"/>) and
+/// On the tablet are a direction dial, 0° toward its right edge and growing clockwise toward the edge nearest you, and
 /// the pen's shadow. The pose arithmetic is <see cref="PenPose"/>; this projects it and paints it.
 /// <para>A pen that reports no tilt stands upright, and one that reports no rotation gets no ring and no stripe.
 /// With neither, only the tablet is drawn, with <see cref="Prompt"/> above it.</para>
@@ -54,8 +54,8 @@ public sealed class PenPoseDiagram : Control
             TrackBrushProperty, TextBrushProperty, BarrelBrushProperty, AccentBrushProperty);
     }
 
-    // The picture is laid out at this size and scaled down to a narrower page.
-    internal const double NaturalWidth = 460, NaturalHeight = 336;
+    // The picture is laid out at this size, then scaled to fill the room it is given.
+    internal const double NaturalWidth = 460, NaturalHeight = 316;
 
     // The scene, in units of about 2 cm: the pen is 8 long.
     internal const double RingAt = 5.5, RingRadius = 1.75, PenLength = 7.95, TopRadius = 0.26;
@@ -74,8 +74,9 @@ public sealed class PenPoseDiagram : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        double w = Math.Min(NaturalWidth, availableSize.Width);
-        return new Size(w, w * NaturalHeight / NaturalWidth);
+        double scale = Math.Min(availableSize.Width / NaturalWidth, availableSize.Height / NaturalHeight);
+        if (double.IsInfinity(scale)) scale = 1;
+        return new Size(NaturalWidth * scale, NaturalHeight * scale);
     }
 
     /// <summary>Where a point of the scene falls in the picture.</summary>
@@ -94,7 +95,7 @@ public sealed class PenPoseDiagram : Control
         double scale = Math.Min(Bounds.Width / NaturalWidth, Bounds.Height / NaturalHeight);
         if (scale <= 0) return;
         using var _ = ctx.PushTransform(Matrix.CreateScale(scale, scale)
-            * Matrix.CreateTranslation((Bounds.Width - NaturalWidth * scale) / 2, 0));
+            * Matrix.CreateTranslation((Bounds.Width - NaturalWidth * scale) / 2, (Bounds.Height - NaturalHeight * scale) / 2));
 
         var track = TrackBrush ?? Brushes.Gray;
         var text = TextBrush ?? Brushes.Gray;

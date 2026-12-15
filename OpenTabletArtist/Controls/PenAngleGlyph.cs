@@ -44,7 +44,10 @@ public sealed class PenAngleGlyph : Control
             PenBrushProperty, AccentBrushProperty);
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(48, 48);
+    // Drawn on a 48 square, shown at this size.
+    private const double Side = 76;
+
+    protected override Size MeasureOverride(Size availableSize) => new(Side, Side);
 
     /// <summary>A point on a dial: <paramref name="radius"/> from the centre, 0° right, clockwise.</summary>
     internal static Point OnDial(Point center, double radius, double deg) =>
@@ -52,6 +55,7 @@ public sealed class PenAngleGlyph : Control
 
     public override void Render(DrawingContext ctx)
     {
+        using var _ = ctx.PushTransform(Matrix.CreateScale(Side / 48, Side / 48));
         var track = new Pen(TrackBrush ?? Brushes.Gray, 1.2);
         var ink = PenBrush ?? Brushes.Gray;
         var accent = AccentBrush ?? Brushes.HotPink;

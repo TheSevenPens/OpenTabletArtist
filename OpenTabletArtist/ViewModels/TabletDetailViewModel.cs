@@ -721,11 +721,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// reach the pointer, i.e. when the pen does not press like a mouse.</summary>
     public bool PressureAndTiltAvailable => !DisableWindowsInk;
 
-    /// <summary>The rotation tab's choice can change something only when the output sends barrel rotation to apps.
+    /// <summary>The orientation tab's rotation choice can change something only when the output sends barrel rotation to apps.
     /// </summary>
     public bool RotationAvailable => RotationNote.Length == 0;
 
-    /// <summary>Why the rotation tab's choice is greyed out, or empty when it isn't.</summary>
+    /// <summary>Why the rotation choice is greyed out, or empty when it isn't.</summary>
     public string RotationNote => RotationNoteFor(PenMethod, OperatingSystem.IsWindows());
 
     /// <summary>The rule behind <see cref="RotationNote"/>, pure so it can be tested. It names the mode and the one
@@ -1148,10 +1148,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _ = ApplySettingsChange(p => p.BindingSettings.DisableTilt = value);
     }
 
-    /// <summary>The tilt tab's Enabled choice: the other side of <see cref="DisableTilt"/>.</summary>
+    /// <summary>The orientation tab's tilt Enabled choice: the other side of <see cref="DisableTilt"/>.</summary>
     public bool TiltEnabled => !DisableTilt;
 
-    // The tilt tab's two segments. Always executable, so the lit one is never drawn greyed out (see PenSwitchCard).
+    // The tilt choice's two segments. Always executable, so the lit one is never drawn greyed out (see PenSwitchCard).
     [RelayCommand] private void TurnTiltOn() => DisableTilt = false;
     [RelayCommand] private void TurnTiltOff() => DisableTilt = true;
 
@@ -1161,10 +1161,10 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         _ = ApplySettingsChange(p => p.BindingSettings.DisableRotation = value);
     }
 
-    /// <summary>The rotation tab's Enabled choice: the other side of <see cref="DisableRotation"/>.</summary>
+    /// <summary>The orientation tab's rotation Enabled choice: the other side of <see cref="DisableRotation"/>.</summary>
     public bool RotationEnabled => !DisableRotation;
 
-    // The rotation tab's two segments; always executable, for the reason given on the tilt ones.
+    // The rotation choice's two segments; always executable, for the reason given on the tilt ones.
     [RelayCommand] private void TurnRotationOn() => DisableRotation = false;
     [RelayCommand] private void TurnRotationOff() => DisableRotation = true;
 
@@ -1700,7 +1700,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private double? _livePenX;
     [ObservableProperty] private double? _livePenY;
 
-    /// <summary>The pen's live tilt, for the tilt tab's two diagrams: the direction it leans (0° toward +X,
+    /// <summary>The pen's live tilt, for the orientation tab's picture: the direction it leans (0° toward +X,
     /// increasing toward +Y) and its angle above the tablet (90° upright). Null until a report carries tilt, and
     /// after the stream stops. It is what the tablet reports, before the output stage, so it moves whether or not
     /// tilt is sent to apps.</summary>
@@ -1715,7 +1715,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public string LiveAzimuthText => LiveAzimuth is { } v ? $"{v:0}°" : "—";
     public string LiveAltitudeText => LiveAltitude is { } v ? $"{v:0}°" : "—";
 
-    /// <summary>The pen's live barrel rotation in degrees, for the rotation tab's diagram. Null until a report
+    /// <summary>The pen's live barrel rotation in degrees, for the orientation tab's picture. Null until a report
     /// carries it (few pens do), and after the stream stops. Like the tilt, it is what the tablet reports, before
     /// the output stage.</summary>
     [ObservableProperty]
@@ -1725,7 +1725,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // Rounded, then wrapped: 359.8° is 0°, never 360°.
     public string LiveRotationText => LiveRotation is { } v ? $"{Math.Round(v) % 360:0}°" : "—";
 
-    /// <summary>What the rotation tab's picture says while it has no pose to draw: no pen has been near the tablet,
+    /// <summary>What the orientation tab's picture says while it has no pose to draw: no pen has been near the tablet,
     /// or one has and it reports neither tilt nor rotation. The picture hides it once there is a pose.</summary>
     public string LivePosePrompt => LivePenX is null
         ? "Bring the pen near the tablet"

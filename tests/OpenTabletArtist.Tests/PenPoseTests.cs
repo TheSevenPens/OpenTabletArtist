@@ -3,7 +3,7 @@ using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-/// <summary>The stance of the pen in the rotation tab's 3D picture: which way it leans and which way it is turned.</summary>
+/// <summary>The stance of the pen in the orientation tab's 3D picture: which way it leans and which way it is turned.</summary>
 public class PenPoseTests
 {
     private static void Near(Vec3 expected, Vec3 actual, double tolerance = 1e-9)
@@ -28,7 +28,7 @@ public class PenPoseTests
     [InlineData(0, 30)]
     [InlineData(140, 55)]
     [InlineData(300, 75)]
-    public void TheLean_AgreesWithTheTiltTabsViewFromAbove(double azimuth, double altitude)
+    public void TheLean_AgreesWithTheFlatViewFromAbove(double azimuth, double altitude)
     {
         var axis = new PenPose(azimuth, altitude).Axis;
         var (x, y) = TiltGeometry.Footprint(azimuth, altitude);

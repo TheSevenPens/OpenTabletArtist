@@ -10,7 +10,7 @@ public readonly record struct Vec3(double X, double Y, double Z)
 }
 
 /// <summary>
-/// How a pen stands on the tablet, for the rotation tab's 3D picture: its tip at the origin, leaning by the azimuth
+/// How a pen stands on the tablet, for the orientation tab's 3D picture: its tip at the origin, leaning by the azimuth
 /// and altitude <see cref="TiltGeometry"/> uses, and turned about its own length by the barrel rotation. Angles are
 /// degrees. Rotation is measured as if the upright pen had been tipped over without rolling it, so 0° is toward the
 /// tablet's right when the pen is upright, the angle grows clockwise seen from above, and nothing jumps as the pen
