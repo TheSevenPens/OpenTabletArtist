@@ -22,6 +22,20 @@
                     Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S)." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
         </Style>
+
+        <!-- OTD opens another app's window, so it doesn't look like the settings buttons beside it: words on
+             solid fuchsia, the same in every theme. White on these is at least 4.5:1. -->
+        <Style Selector="Button.otd">
+            <Setter Property="Background" Value="#C026D3" />
+            <Setter Property="BorderBrush" Value="#C026D3" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Padding" Value="12,4" />
+        </Style>
+        <Style Selector="Button.otd:pointerover">
+            <Setter Property="Background" Value="#A21CAF" />
+            <Setter Property="BorderBrush" Value="#A21CAF" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
     </UserControl.Styles>
 
     <!-- The settings footer: what the session has to say on the left, what can be done about it on the
@@ -35,7 +49,7 @@
          padding — it is the vertical that was buying nothing. -->
     <Border Padding="24,6" Background="{DynamicResource GlassBgBrush}"
             BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto">
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                 <!-- First the daemon, always: a dot and the state in a word, the same as Home's daemon card
                      used to show. The card is gone, so this is where the connection is seen from any page,
@@ -126,6 +140,15 @@
                               ToolTip.Tip="Revert to saved: put the OTD daemon back to the settings in its settings file, undoing every change since you last saved."
                               AutomationProperties.Name="Revert to saved" />
             </StackPanel>
+
+            <!-- OpenTabletDriver's own window, from any page. It was on the Daemon page, but it isn't the daemon,
+                 and it is useful anywhere. Outside the panel above, so it stays while settings are paused or
+                 busy: it doesn't touch them. -->
+            <Button Grid.Column="2" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
+                    Theme="{StaticResource AccentButton}" VerticalAlignment="Center"
+                    Command="{Binding Daemon.OpenOtdUxCommand}"
+                    ToolTip.Tip="Opens OpenTabletDriver's own window. It edits the same driver, so changes made there will pause OpenTabletArtist until you reload."
+                    AutomationProperties.Name="Open OpenTabletDriver" />
         </Grid>
     </Border>
 </UserControl>
