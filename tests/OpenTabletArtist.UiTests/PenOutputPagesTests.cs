@@ -59,6 +59,9 @@ public class PenOutputPagesTests
         Assert.Contains("VMulti driver: Not installed", texts);
         Assert.Contains(texts, t => t.StartsWith("Ready. Tablets set to Windows Pen Pointer"));
         Assert.Contains("Used by Huion HS611.", texts);
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>()     // it is in the list on the left
+            .SelectMany(t => t.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text) ?? []),
+            t => t?.Contains("Plugin version") == true);
 
         // One section per method: the status and the plugin share it, so there is no separate plugin card
         // (no "windows ink plugin" heading) and each section carries its plugin's actions.

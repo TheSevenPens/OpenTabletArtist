@@ -16,7 +16,8 @@
            - heading, with the plugin's actions behind "…" beside it;
            - ready, or what is missing;
            - the facts from the health check (plugin installed, VMulti, whether this Windows can run it);
-           - the installed plugin's version and the driver version it supports, with a warning on a mismatch;
+           - the driver version the installed plugin supports, with a warning on a mismatch (the plugin's own
+             version is in the list on the left);
            - the connected tablets on it;
            - an update-check result or install progress, when there is one.
          Windows Ink first, because it is the default and the proven method. -->
@@ -47,11 +48,11 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <!-- The installed plugin's own details: version and the driver it was built for. -->
+                        <!-- The driver the installed plugin was built for. -->
                         <StackPanel DataContext="{Binding Plugin}" Spacing="4">
                             <TextBlock Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
                                        IsVisible="{Binding PluginInstalled}">
-                                <Run Text="Plugin version: v" /><Run Text="{Binding PluginVersion}" /><Run Text=", built for OTD v" /><Run Text="{Binding PluginSupportedDriverVersion}" /><Run Text=" (running v" /><Run Text="{Binding CurrentOtdVersion}" /><Run Text=")" />
+                                <Run Text="Built for OTD v" /><Run Text="{Binding PluginSupportedDriverVersion}" /><Run Text=" (running v" /><Run Text="{Binding CurrentOtdVersion}" /><Run Text=")" />
                             </TextBlock>
                             <StackPanel Orientation="Horizontal" IsVisible="{Binding PluginVersionMismatch}">
                                 <TextBlock Classes="warning" />
