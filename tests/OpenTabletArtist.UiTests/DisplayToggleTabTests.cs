@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -36,7 +37,16 @@ public class DisplayToggleTabTests
         new(2, "Monitor 2", 2560, 1440, 1920, 0, IsPrimary: false),
     ];
 
-    private static (Window Window, TabletDetailView View, TabletDetailViewModel Vm) Show(System.Action<Profile>? arrange = null)
+    private static readonly DisplayInfo ThirdDisplay = new(3, "Monitor 3", 1920, 1080, 4480, 0, IsPrimary: false);
+
+    private static TabletDetailViewModel NewEditor(Profile profile, Settings settings, System.Func<IReadOnlyList<DisplayInfo>> displays) =>
+        new(profile, settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
+            refreshAction: () => Task.FromResult<(Settings?, Profile?)>((settings, profile)),
+            tabletDigitizer: (200f, 120f),
+            displays: displays);
+
+    private static Settings NewSettings(System.Action<Profile>? arrange = null)
     {
         var settings = new Settings { Profiles = new ProfileCollection { new Profile { OutputMode = Tests.TestOtd.Output(), Tablet = Tablet } } };
         settings.Profiles.First().AbsoluteModeSettings = new AbsoluteModeSettings
@@ -45,18 +55,23 @@ public class DisplayToggleTabTests
             Tablet = new AreaSettings { Width = 200, Height = 120, X = 100, Y = 60 },
         };
         arrange?.Invoke(settings.Profiles.First());
-        var vm = new TabletDetailViewModel(
-            settings.Profiles.First(), settings,
-            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live),
-            refreshAction: () => Task.FromResult<(Settings?, Profile?)>((settings, settings.Profiles.First())),
-            tabletDigitizer: (200f, 120f));
+        return settings;
+    }
+
+    // The editor reads the connected displays through this, at construction and again when the view attaches
+    // (and on a hot-plug), so a test changes what is "connected" here and then refreshes.
+    private static IReadOnlyList<DisplayInfo> _connected = TwoDisplays;
+
+    private static (Window Window, TabletDetailView View, TabletDetailViewModel Vm) Show(System.Action<Profile>? arrange = null)
+    {
+        _connected = TwoDisplays;
+        var settings = NewSettings(arrange);
+        var vm = NewEditor(settings.Profiles.First(), settings, () => _connected);
 
         var view = new TabletDetailView { DataContext = vm };
         var window = new Window { Content = view, Width = 1100, Height = 900 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        // After attaching: the view re-reads the real monitors when it attaches, which would replace these.
-        vm.Displays = TwoDisplays;
         view.FindControl<RadioButton>("DisplayToggleTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         return (window, view, vm);
@@ -95,12 +110,12 @@ public class DisplayToggleTabTests
         var (window, view, vm) = Show();
         var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
 
-        vm.ToggleDisplayToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        vm.DisplayToggle.ToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { 1, 2, 0 }, DisplayToggleSettings.StopOrder(Tablet));
         Assert.Equal("Display 1 → Display 2 → All displays → Display 1", AutomationProperties.GetName(strip));
 
-        vm.ToggleDisplayToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        vm.DisplayToggle.ToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
         DisplayToggleSettings.Reset(Tablet);
@@ -188,7 +203,7 @@ public class DisplayToggleTabTests
         var hotkeys = new HotkeysViewModel(new NoProfileHotkeys(), monitor, dialogs, new Tests.FakeDeviceData());
         await hotkeys.LoadAsync();
         var (window, view, vm) = Show();
-        vm.Hotkeys = hotkeys;
+        vm.DisplayToggle.Hotkeys = hotkeys;
         Dispatcher.UIThread.RunJobs();
 
         var row = view.FindControl<StackPanel>("DisplayToggleShortcut")!;
@@ -213,6 +228,35 @@ public class DisplayToggleTabTests
         Assert.Null(monitor.Chord);
         Assert.False(keys.IsEffectivelyVisible);
         Assert.Equal("", hotkeys.MonitorHotkeyBackText);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheTab_BindsThroughItsOwnEditor()
+    {
+        // The tab's controls reach the display toggle through TabletDetailViewModel.DisplayToggle (#751). A
+        // binding left on the old name shows nothing rather than failing the build, so check each one.
+        DisplayToggleSettings.Reset(Tablet);
+        var hotkeys = new HotkeysViewModel(new NoProfileHotkeys(), new FakeMonitorHotkey(), new Tests.FakeDialogService(),
+            new Tests.FakeDeviceData());
+        var (window, view, vm) = Show();
+        vm.DisplayToggle.Hotkeys = hotkeys;
+        Dispatcher.UIThread.RunJobs();
+        var editor = vm.DisplayToggle;
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        var tray = view.FindControl<DisplayToggleTray>("DisplayToggleTray")!;
+
+        Assert.Same(editor.PlaceStopCommand, strip.PlaceCommand);
+        Assert.Same(editor.RemoveStopCommand, strip.RemoveCommand);
+        Assert.Same(editor.ToggleStopCommand, tray.ToggleCommand);
+        Assert.Same(editor.PlaceStopCommand, tray.PlaceCommand);
+        Assert.Same(editor.ClearCommand, view.FindControl<Button>("DisplayToggleClear")!.Command);
+        Assert.Same(editor.ResetCommand, view.FindControl<Button>("DisplayToggleReset")!.Command);
+        Assert.Same(hotkeys, view.FindControl<StackPanel>("DisplayToggleShortcut")!.DataContext);
+        Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
+        Assert.Equal(new[] { 1, 2 }, tray.StopNumbers);
+        Assert.Same(vm.Displays, strip.Displays);
+        Assert.Same(vm.Displays, tray.Displays);
         window.Close();
     }
 
@@ -246,7 +290,7 @@ public class DisplayToggleTabTests
         Assert.Equal(DisplayToggleStops.AllDisplaysNumber, strip.CurrentStop);
 
         // Taking All displays out leaves the tablet on none of the stops.
-        vm.RemoveDisplayToggleStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
+        vm.DisplayToggle.RemoveStopCommand.Execute(DisplayToggleStops.AllDisplaysNumber);
         Dispatcher.UIThread.RunJobs();
         Assert.Null(strip.CurrentStop);
 
@@ -260,7 +304,8 @@ public class DisplayToggleTabTests
         DisplayToggleSettings.Reset(Tablet);
         var (window, view, vm) = Show();
 
-        vm.Displays = [TwoDisplays[0]];
+        _connected = [TwoDisplays[0]]; // unplugged: the view's Refresh (or a display change) re-reads
+        vm.RefreshDisplaysCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!.IsEffectivelyEnabled);
@@ -269,6 +314,48 @@ public class DisplayToggleTabTests
         Assert.StartsWith("Only one display is connected", AutomationProperties.GetName(strip));
         Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
             t => t.IsEffectivelyVisible && t.Text?.StartsWith("Only one display is connected") == true);
+        window.Close();
+    }
+    [AvaloniaFact]
+    public void PluggingInAThirdDisplay_AddsItToTheCycle()
+    {
+        DisplayToggleSettings.Reset(Tablet);
+        var (window, view, vm) = Show();
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+
+        _connected = [.. TwoDisplays, ThirdDisplay];
+        vm.RefreshDisplaysCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new[] { 1, 2, 3 }, strip.StopNumbers);
+        Assert.Equal(new[] { 1, 2, 3 }, view.FindControl<DisplayToggleTray>("DisplayToggleTray")!.StopNumbers);
+        Assert.Equal("Display 1 → Display 2 → Display 3 → Display 1", AutomationProperties.GetName(strip));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AMappingChangedElsewhere_MovesTheStrip()
+    {
+        // The display toggle's hotkey, the tray and another window all change the mapping outside this page;
+        // the page adopts the new profile, and the strip has to move with it.
+        DisplayToggleSettings.Reset(Tablet);
+        DisplayToggleSettings.SetStopOrder(Tablet, [1, 2, 0]);
+        var (window, view, vm) = Show(p => DisplayMappingApplier.ApplyToProfile(p, (200f, 120f), TwoDisplays[0], TwoDisplays));
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        Assert.Equal(1, strip.CurrentStop);
+
+        var onTwo = NewSettings(p => DisplayMappingApplier.ApplyToProfile(p, (200f, 120f), TwoDisplays[1], TwoDisplays));
+        vm.ReconcileExternalChange(onTwo, onTwo.Profiles.First());
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, strip.CurrentStop);
+
+        var onAll = NewSettings(p => DisplayMappingApplier.ApplyToProfile(
+            p, (200f, 120f), DisplayToggleStops.AllDisplays(TwoDisplays), TwoDisplays));
+        vm.ReconcileExternalChange(onAll, onAll.Profiles.First());
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(DisplayToggleStops.AllDisplaysNumber, strip.CurrentStop);
+
+        DisplayToggleSettings.Reset(Tablet);
         window.Close();
     }
 }

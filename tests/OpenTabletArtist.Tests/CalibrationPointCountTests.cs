@@ -51,7 +51,7 @@ public class CalibrationPointCountTests
         CalibrationProfile.Write(settings, "Tab", Captured(points));
 
         var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
-            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live), displays: () => []);
 
         Assert.Equal(points, vm.StoredCalibrationPoints);
         Assert.Equal($"Calibrated · {points} points", vm.CalibrationStateHeadline);
