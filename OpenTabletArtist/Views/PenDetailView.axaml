@@ -234,20 +234,60 @@
                 </c:Section>
             </StackPanel>
 
-            <StackPanel Width="260" VerticalAlignment="Top">
+            <!-- The pen as it is held, in 3D: rolling it turns its buttons, and its real lean is in the picture
+                 because a turn is hard to place without it. The three numbers are under it, each with a flat
+                 picture for when the ring is seen nearly edge on. The text doesn't say whether THIS pen reports
+                 rotation: Wacom's tablets send a rotation for every pen, so the app can't tell. -->
+            <StackPanel MaxWidth="486" VerticalAlignment="Top">
                 <TextBlock Text="barrel rotation" Classes="Display section" />
-                <TextBlock Text="How far the pen is turned in your fingers. Only some pens report it, such as Wacom's Art Pen."
+                <TextBlock Text="The pen as your tablet sees it right now. Only some pens report being rolled in your fingers, such as Wacom's Art Pen. With others, only the tilt moves."
                            TextWrapping="Wrap" Margin="0,6,0,0"
                            Foreground="{DynamicResource TextMutedBrush}" />
                 <c:Section Padding="12,10" Margin="0,12,0,0">
-                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                        <c:BarrelRotationDiagram Rotation="{Binding LiveRotation}"
-                                                 TrackBrush="{DynamicResource TextMutedBrush}"
-                                                 LabelBrush="{DynamicResource TextMutedBrush}"
-                                                 PenBrush="{DynamicResource TextPrimaryBrush}"
-                                                 AccentBrush="{DynamicResource AccentBrush}" />
-                        <TextBlock Text="{Binding LiveRotationText}" FontSize="17" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Spacing="10">
+                        <c:PenPoseDiagram Azimuth="{Binding LiveAzimuth}" Altitude="{Binding LiveAltitude}"
+                                          Rotation="{Binding LiveRotation}" Prompt="{Binding LivePosePrompt}"
+                                          TrackBrush="{DynamicResource TextMutedBrush}"
+                                          TextBrush="{DynamicResource TextPrimaryBrush}"
+                                          BarrelBrush="{DynamicResource PenDiagramFillBrush}"
+                                          AccentBrush="{DynamicResource AccentBrush}" />
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                            <UniformGrid Columns="3">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <c:PenAngleGlyph Kind="Rotation" Angle="{Binding LiveRotation}"
+                                                     TrackBrush="{DynamicResource TextMutedBrush}"
+                                                     PenBrush="{DynamicResource TextPrimaryBrush}"
+                                                     AccentBrush="{DynamicResource AccentBrush}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="rotation" Foreground="{DynamicResource TextMutedBrush}" />
+                                        <TextBlock Text="{Binding LiveRotationText}" FontSize="17" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <c:PenAngleGlyph Kind="Azimuth" Angle="{Binding LiveAzimuth}" Altitude="{Binding LiveAltitude}"
+                                                     TrackBrush="{DynamicResource TextMutedBrush}"
+                                                     PenBrush="{DynamicResource TextPrimaryBrush}"
+                                                     AccentBrush="{DynamicResource AccentBrush}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="azimuth" Foreground="{DynamicResource TextMutedBrush}" />
+                                        <TextBlock Text="{Binding LiveAzimuthText}" FontSize="17" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <c:PenAngleGlyph Kind="Altitude" Angle="{Binding LiveAltitude}"
+                                                     TrackBrush="{DynamicResource TextMutedBrush}"
+                                                     PenBrush="{DynamicResource TextPrimaryBrush}"
+                                                     AccentBrush="{DynamicResource AccentBrush}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="altitude" Foreground="{DynamicResource TextMutedBrush}" />
+                                        <TextBlock Text="{Binding LiveAltitudeText}" FontSize="17" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Border>
                     </StackPanel>
                 </c:Section>
             </StackPanel>

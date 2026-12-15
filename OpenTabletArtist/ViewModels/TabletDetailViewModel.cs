@@ -1695,7 +1695,9 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double? _livePressure;
     /// <summary>Live pen position (0..1 over the full tablet area) for the active-area diagram, or
     /// null when no pen is in range. (#250)</summary>
-    [ObservableProperty] private double? _livePenX;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LivePosePrompt))]
+    private double? _livePenX;
     [ObservableProperty] private double? _livePenY;
 
     /// <summary>The pen's live tilt, for the tilt tab's two diagrams: the direction it leans (0° toward +X,
@@ -1722,6 +1724,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     // Rounded, then wrapped: 359.8° is 0°, never 360°.
     public string LiveRotationText => LiveRotation is { } v ? $"{Math.Round(v) % 360:0}°" : "—";
+
+    /// <summary>What the rotation tab's picture says while it has no pose to draw: no pen has been near the tablet,
+    /// or one has and it reports neither tilt nor rotation. The picture hides it once there is a pose.</summary>
+    public string LivePosePrompt => LivePenX is null
+        ? "Bring the pen near the tablet"
+        : "This pen reports no tilt or rotation";
 
     internal void SetLiveTilt(PenSample s)
     {

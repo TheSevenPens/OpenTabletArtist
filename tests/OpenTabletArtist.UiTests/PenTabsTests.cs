@@ -484,24 +484,67 @@ public class PenTabsTests
     }
 
     [AvaloniaFact]
-    public void TheRotationTab_ShowsADial_ThatFollowsTheLiveRotation()
+    public void TheRotationTab_ShowsThePenIn3D_FollowingItsTiltAndRotation()
     {
         var vm = Vm(WinInkAbsolute);
         var (window, view) = Page(vm);
         Select(view, "RotationTab");
-        var dial = Visible<BarrelRotationDiagram>(view).Single();
-        Assert.Null(dial.Rotation);
+        var pen = Visible<PenPoseDiagram>(view).Single();
+        Assert.False(pen.HasPen);
+        Assert.Equal("Bring the pen near the tablet", pen.Prompt);
         Assert.Empty(Visible<TiltAzimuthDiagram>(view));
 
-        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 0, 135, false, HasTwist: true));
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 30, 135, false, HasTilt: true, HasTwist: true));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(135, dial.Rotation);
-        Assert.Contains(Visible<TextBlock>(view), t => t.Text == "135°");
-        var end = BarrelRotationDiagram.PointerEnd(new Avalonia.Point(0, 0), 10, 90);   // a quarter turn points down
-        Assert.Equal(0, end.X, 6);
-        Assert.Equal(10, end.Y, 6);
+        Assert.True(pen.HasPen);
+        Assert.Equal(135, pen.Rotation);
+        Assert.Equal(90, pen.Azimuth!.Value, 0.001);
+        Assert.Equal(60, pen.Altitude!.Value, 0.001);
+        var glyphs = Visible<PenAngleGlyph>(view).ToDictionary(g => g.Kind, g => g.Angle);
+        Assert.Equal(135, glyphs[PenAngleKind.Rotation]);
+        Assert.Equal(pen.Azimuth, glyphs[PenAngleKind.Azimuth]);
+        Assert.Equal(pen.Altitude, glyphs[PenAngleKind.Altitude]);
+        foreach (var number in new[] { "135°", "90°", "60°" })
+            Assert.Contains(Visible<TextBlock>(view), t => t.Text == number);
+        var quarter = PenAngleGlyph.OnDial(new Avalonia.Point(0, 0), 10, 90);   // a quarter turn points down
+        Assert.Equal(0, quarter.X, 0.001);
+        Assert.Equal(10, quarter.Y, 0.001);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void APenWithNoTiltOrRotation_IsNotDrawn_AndThePromptSaysWhy()
+    {
+        var vm = Vm(WinInkAbsolute);
+        var (window, view) = Page(vm);
+        Select(view, "RotationTab");
+
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 0, 0, false));
+        Dispatcher.UIThread.RunJobs();
+
+        var pen = Visible<PenPoseDiagram>(view).Single();
+        Assert.False(pen.HasPen);
+        Assert.Equal("This pen reports no tilt or rotation", pen.Prompt);
+        window.Close();
+    }
+
+    /// <summary>Every pose a tablet can report stays inside the picture: the top of the pen and all of the ring.</summary>
+    [AvaloniaFact]
+    public void ThePenPicture_HoldsThePenAtEveryLean()
+    {
+        var picture = new Avalonia.Rect(0, 0, PenPoseDiagram.NaturalWidth, PenPoseDiagram.NaturalHeight);
+        for (int azimuth = 0; azimuth < 360; azimuth += 15)
+            for (int altitude = 20; altitude <= 90; altitude += 5)
+            {
+                var pose = new PenPose(azimuth, altitude);
+                for (int d = 0; d < 360; d += 30)
+                {
+                    var top = PenPoseDiagram.Project(pose.At(PenPoseDiagram.PenLength, d, PenPoseDiagram.TopRadius));
+                    var ring = PenPoseDiagram.Project(pose.At(PenPoseDiagram.RingAt, d, PenPoseDiagram.RingRadius));
+                    Assert.True(picture.Contains(top) && picture.Contains(ring), $"{azimuth}/{altitude}/{d}: {top} {ring}");
+                }
+            }
     }
 
     [AvaloniaFact]
@@ -511,6 +554,7 @@ public class PenTabsTests
 
         Assert.Empty(Visible<TiltAzimuthDiagram>(view));
         Assert.Empty(Visible<TiltAltitudeDiagram>(view));
+        Assert.Empty(Visible<PenPoseDiagram>(view));
         window.Close();
     }
 
