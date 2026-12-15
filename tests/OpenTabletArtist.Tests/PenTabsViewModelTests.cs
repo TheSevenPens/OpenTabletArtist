@@ -269,6 +269,45 @@ public class PenTabsViewModelTests
         Assert.Contains(nameof(TabletDetailViewModel.LiveAltitudeText), raised);
     }
 
+    // ── Barrel rotation ────────────────────────────────────────────
+
+    [Fact]
+    public void OnlyWindowsPenPointer_SendsRotation_SoTheChoiceIsExplainedOnTheOthers()
+    {
+        Assert.Equal("", TabletDetailViewModel.RotationNoteFor(OtdHealth.PenOutputBackend.PenPointer, onWindows: true));
+        Assert.Contains("Windows Pen Pointer does",
+            TabletDetailViewModel.RotationNoteFor(OtdHealth.PenOutputBackend.VMultiWindowsInk, onWindows: true));
+        Assert.Contains("presses like a mouse", TabletDetailViewModel.RotationNoteFor(null, onWindows: true));
+        Assert.Equal("", TabletDetailViewModel.RotationNoteFor(null, onWindows: false));
+    }
+
+    [Theory]
+    [InlineData(0, "0°")]
+    [InlineData(92.4, "92°")]
+    [InlineData(359.8, "0°")]       // wraps, never "360°"
+    public void ThePenStream_FeedsTheLiveRotation(double twist, string text)
+    {
+        var vm = Open(WinInkAbsolute);
+
+        vm.OnPenSample(Sample(0, 0) with { Twist = twist, HasTwist = true });
+
+        Assert.Equal(twist, vm.LiveRotation);
+        Assert.Equal(text, vm.LiveRotationText);
+    }
+
+    [Fact]
+    public void APenThatReportsNoRotation_OrAStoppedStream_ShowsADash()
+    {
+        var vm = Open(WinInkAbsolute);
+        vm.OnPenSample(Sample(0, 0) with { Twist = 90, HasTwist = true });
+        vm.OnPenSample(Sample(0, 0));
+        Assert.Equal("—", vm.LiveRotationText);
+
+        vm.OnPenSample(Sample(0, 0) with { Twist = 90, HasTwist = true });
+        vm.StopLiveInput();
+        Assert.Equal("—", vm.LiveRotationText);
+    }
+
     // ── The deadzone: the lower-left node's horizontal position, as a slider ──
 
     [Fact]

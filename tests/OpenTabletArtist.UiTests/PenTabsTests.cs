@@ -25,6 +25,7 @@ namespace OpenTabletArtist.UiTests;
 public class PenTabsTests
 {
     private const string WinInkAbsolute = "VoiDPlugins.OutputMode.WinInkAbsoluteMode";
+    private const string PenPointer = OtdHealth.PenOutput.PenPointerModePath;
     private const string NativeAbsolute = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
 
     private static TabletDetailViewModel Vm(string outputMode, int penButtons = 3, bool tipBound = true)
@@ -60,11 +61,11 @@ public class PenTabsTests
     // ── The tabs ───────────────────────────────────────────────────
 
     [AvaloniaFact]
-    public void TheTabs_AreBasicsPressureTiltButtons_InThatOrder_OpeningOnBasics()
+    public void TheTabs_AreBasicsPressureTiltRotationButtons_InThatOrder_OpeningOnBasics()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
-        Assert.Equal(new[] { "basics", "pressure", "tilt", "buttons" }, TabNames(view));
+        Assert.Equal(new[] { "basics", "pressure", "tilt", "rotation", "buttons" }, TabNames(view));
         Assert.True(view.FindControl<RadioButton>("MovementTab")!.IsChecked);
         window.Close();
     }
@@ -74,7 +75,7 @@ public class PenTabsTests
     {
         var (window, view) = Page(Vm(WinInkAbsolute, penButtons: 0));
 
-        Assert.Equal(new[] { "basics", "pressure", "tilt" }, TabNames(view));
+        Assert.Equal(new[] { "basics", "pressure", "tilt", "rotation" }, TabNames(view));
         window.Close();
     }
 
@@ -345,6 +346,7 @@ public class PenTabsTests
     [InlineData("MovementTab")]
     [InlineData("DynamicsTab")]
     [InlineData("TiltTab")]
+    [InlineData("RotationTab")]
     [InlineData("ButtonsTab")]
     public void EveryTab_BindsAgainstItsViewModel(string tab)
     {
@@ -422,6 +424,83 @@ public class PenTabsTests
         Assert.Equal(vm.LiveAltitude, side.Altitude);
         Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveAzimuthText && t.Text != "—");
         Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveAltitudeText && t.Text != "—");
+        window.Close();
+    }
+
+    private static Dictionary<string, RadioButton> RotationSegments(PenDetailView view)
+    {
+        Select(view, "RotationTab");
+        return Visible<RadioButton>(view).Where(r => r.Classes.Contains("segment"))
+            .ToDictionary(r => (string)r.Content!);
+    }
+
+    [AvaloniaFact]
+    public void ChoosingDisabledOnTheRotationTab_DisablesRotation_AndEnabledPutsItBack()
+    {
+        var profile = new Profile { Tablet = "Test Tablet", OutputMode = new PluginSettingStore(PenPointer) { Path = PenPointer } };
+        var settings = new Settings { Profiles = new ProfileCollection { profile } };
+        var vm = new TabletDetailViewModel(profile, settings, applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+        var (window, view) = Page(vm);
+        string[] Lit() => RotationSegments(view).Where(x => x.Value.IsChecked == true).Select(x => x.Key).ToArray();
+        Assert.Equal(new[] { "Enabled" }, Lit());
+
+        PenButtonCardTests.Click(window, RotationSegments(view)["Disabled"]);
+        Assert.True(profile.BindingSettings.DisableRotation);
+        Assert.False(profile.BindingSettings.DisableTilt);
+        Assert.Equal(new[] { "Disabled" }, Lit());
+
+        PenButtonCardTests.Click(window, RotationSegments(view)["Enabled"]);
+        Assert.False(profile.BindingSettings.DisableRotation);
+        Assert.Equal(new[] { "Enabled" }, Lit());
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ASavedDisabledRotation_LoadsAsDisabled()
+    {
+        var profile = new Profile { Tablet = "Test Tablet", OutputMode = new PluginSettingStore(PenPointer) { Path = PenPointer } };
+        profile.BindingSettings.DisableRotation = true;
+        var settings = new Settings { Profiles = new ProfileCollection { profile } };
+        var (window, view) = Page(new TabletDetailViewModel(profile, settings, applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live)));
+
+        Assert.True(RotationSegments(view)["Disabled"].IsChecked);
+        window.Close();
+    }
+
+    /// <summary>The Windows Ink plugin has no rotation handler, so the choice would change nothing there.</summary>
+    [AvaloniaTheory]
+    [InlineData(PenPointer, true)]
+    [InlineData(WinInkAbsolute, false)]
+    [InlineData(NativeAbsolute, false)]
+    public void TheRotationChoice_IsLiveOnlyWhereTheOutputSendsRotation(string mode, bool live)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var vm = Vm(mode);
+        var (window, view) = Page(vm);
+
+        Assert.All(RotationSegments(view).Values, r => Assert.Equal(live, r.IsEffectivelyEnabled));
+        Assert.Equal(!live, Visible<TextBlock>(view).Any(t => t.Text == vm.RotationNote && t.Text != ""));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheRotationTab_ShowsADial_ThatFollowsTheLiveRotation()
+    {
+        var vm = Vm(WinInkAbsolute);
+        var (window, view) = Page(vm);
+        Select(view, "RotationTab");
+        var dial = Visible<BarrelRotationDiagram>(view).Single();
+        Assert.Null(dial.Rotation);
+        Assert.Empty(Visible<TiltAzimuthDiagram>(view));
+
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 0, 135, false, HasTwist: true));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(135, dial.Rotation);
+        Assert.Contains(Visible<TextBlock>(view), t => t.Text == "135°");
+        var end = BarrelRotationDiagram.PointerEnd(new Avalonia.Point(0, 0), 10, 90);   // a quarter turn points down
+        Assert.Equal(0, end.X, 6);
+        Assert.Equal(10, end.Y, 6);
         window.Close();
     }
 

@@ -31,10 +31,11 @@ public partial class PenDetailView : UserControl, ITabbedContent
         if (Vm != null) Vm.TabRequested += OnTabRequested;
         if (Vm?.ConsumePendingTab() is { } pending) SelectTab(pending);
 
-        // Live pen-pressure stream feeds the pressure dot + live bar on the Dynamics pivot, and the tilt tab's
-        // two diagrams; run it only while one of those pivots is selected (#102).
+        // Live pen-pressure stream feeds the pressure dot + live bar on the Dynamics pivot, and the tilt and
+        // rotation tabs' diagrams; run it only while one of those pivots is selected (#102).
         DynamicsTab.IsCheckedChanged += OnDynamicsTabChanged;
         TiltTab.IsCheckedChanged += OnDynamicsTabChanged;
+        RotationTab.IsCheckedChanged += OnDynamicsTabChanged;
         ButtonsTab.PropertyChanged += OnButtonsTabPropertyChanged;
         LeaveButtonsTabIfHidden();
         UpdateLiveInput(); // start now if we opened on the dynamics pivot
@@ -46,6 +47,7 @@ public partial class PenDetailView : UserControl, ITabbedContent
         if (Vm != null) Vm.TabRequested -= OnTabRequested;
         DynamicsTab.IsCheckedChanged -= OnDynamicsTabChanged;
         TiltTab.IsCheckedChanged -= OnDynamicsTabChanged;
+        RotationTab.IsCheckedChanged -= OnDynamicsTabChanged;
         ButtonsTab.PropertyChanged -= OnButtonsTabPropertyChanged;
         Vm?.StopLiveInput();
     }
@@ -68,7 +70,7 @@ public partial class PenDetailView : UserControl, ITabbedContent
     private void UpdateLiveInput()
     {
         if (Vm is not { } vm) return;
-        if (DynamicsTab.IsChecked == true || TiltTab.IsChecked == true) vm.StartLiveInput();
+        if (DynamicsTab.IsChecked == true || TiltTab.IsChecked == true || RotationTab.IsChecked == true) vm.StartLiveInput();
         else vm.StopLiveInput();
     }
 
