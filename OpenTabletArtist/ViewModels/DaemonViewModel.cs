@@ -20,8 +20,9 @@ namespace OpenTabletArtist.ViewModels;
 /// and a launcher for OTD's own UX. The status card moved here off the Home dashboard, which now shows
 /// the daemon only when there's a problem.
 ///
-/// The page is plain status: what is running, whose it is, which version, where it lives. It used to be a
-/// diagram of this app joined to the daemon by a wire, and that did not work (#1043).
+/// The page reads as a short document: the state as its heading, a sentence saying what that means, and the
+/// facts in columns under it. It was a diagram of this app joined to the daemon by a wire, which did not work
+/// (#1043), and then a plain list of labels and values, which was correct and explained nothing.
 ///
 /// On Linux it also surfaces whether OTD is installed as a system RPM package (the normal Fedora/RHEL
 /// install) versus run from source — checked on-demand so it never touches the status-poll path.
@@ -65,51 +66,100 @@ public sealed partial class DaemonViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(ShowInstallRuntime));
             }
 
-            // The plain-status lines are computed from several facts, so each of them has to re-ask.
+            // The heading and its sentence are computed from several facts, so each of them has to re-ask.
             if (e.PropertyName is nameof(DaemonStatusViewModel.IsConnected)
                 or nameof(DaemonStatusViewModel.IsDaemonRefused)
+                or nameof(DaemonStatusViewModel.DaemonRefusalReason)
                 or nameof(DaemonStatusViewModel.ShowDaemonActivity)
-                or nameof(DaemonStatusViewModel.DaemonActivityText))
-                OnPropertyChanged(nameof(StatusText));
-            if (e.PropertyName is nameof(DaemonStatusViewModel.IsConnected)
-                or nameof(DaemonStatusViewModel.IsDaemonRefused)
+                or nameof(DaemonStatusViewModel.DaemonActivityText)
                 or nameof(DaemonStatusViewModel.IsAppOwnedDaemon)
                 or nameof(DaemonStatusViewModel.IsForeignDaemon)
-                or nameof(DaemonStatusViewModel.DaemonSourcePath))
-            {
-                OnPropertyChanged(nameof(OwnerText));
-                OnPropertyChanged(nameof(HasOwnerText));
-                OnPropertyChanged(nameof(IsDevBuild));
-            }
+                or nameof(DaemonStatusViewModel.DaemonSourcePath)
+                or nameof(DaemonStatusViewModel.HasDaemonVersionNote)
+                or nameof(DaemonStatusViewModel.HasDaemonOperationError))
+                RaiseSummary();
+            if (e.PropertyName is nameof(DaemonStatusViewModel.HasBundledDaemon)) OnPropertyChanged(nameof(BuildLine));
         };
         Process.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(DaemonProcessViewModel.IsRunning)) OnPropertyChanged(nameof(StatusText));
+            if (e.PropertyName is nameof(DaemonProcessViewModel.IsRunning)
+                or nameof(DaemonProcessViewModel.ShowProcessUptime)) RaiseSummary();
         };
     }
 
-    /// <summary>One line on where things stand with the daemon, in the order a person would check: attached,
-    /// running but declined, mid-operation, running but not connected, not running at all.</summary>
-    public string StatusText =>
-        Status.IsConnected ? "Connected"
-        : Status.IsDaemonRefused ? "Running, but not connected: wrong version"
-        : Status.ShowDaemonActivity ? Status.DaemonActivityText
-        : Process.IsRunning ? "Running, not connected"
+    private void RaiseSummary()
+    {
+        OnPropertyChanged(nameof(IsDevBuild));
+        OnPropertyChanged(nameof(Headline));
+        OnPropertyChanged(nameof(Explanation));
+        OnPropertyChanged(nameof(ActivityDetail));
+        OnPropertyChanged(nameof(HasActivityDetail));
+        OnPropertyChanged(nameof(ShowDaemonFacts));
+        OnPropertyChanged(nameof(ShowStart));
+        OnPropertyChanged(nameof(LocationText));
+    }
+
+    /// <summary>The state, as the page's heading, in the order a person would check: attached, running but
+    /// declined, mid-operation, running but not connected, not running at all.</summary>
+    public string Headline =>
+        Status.IsConnected ? (IsDevBuild ? "Connected to a development build" : "Connected")
+        : Status.IsDaemonRefused ? "Wrong version"
+        : Status.ShowDaemonActivity ? ActivityParts.Phase
+        : Process.IsRunning ? "Not connected"
         : "Not running";
 
-    /// <summary>Whose daemon is answering. Empty when there is none to describe. A refused daemon is
-    /// described too: it is the one the reader is being told about.</summary>
-    public string OwnerText =>
-        !(Status.IsConnected || Status.IsDaemonRefused) ? ""
-        : Status.IsAppOwnedDaemon ? (IsDevBuild ? "Development build, from the OpenTabletDriver submodule. Not bundled." : "Bundled with OpenTabletArtist")
-        : Status.IsForeignDaemon ? "Another OpenTabletDriver, not the one OpenTabletArtist starts"
-        : "Couldn't be identified";
+    private const string WhatTheDaemonIs = "The daemon is the part of OpenTabletDriver that reads your tablet.";
 
-    public bool HasOwnerText => OwnerText.Length > 0;
+    /// <summary>What the heading means, in a sentence or two. It says everything is fine only when nothing else
+    /// on the page says otherwise.</summary>
+    public string Explanation =>
+        Status.IsConnected
+            ? IsDevBuild
+                ? "This daemon was built from the OpenTabletDriver submodule. It is not the one a release bundles, so it may behave differently."
+            : Status.IsAppOwnedDaemon
+                ? $"{WhatTheDaemonIs} OpenTabletArtist is connected to the one it came with"
+                  + (Status.HasDaemonVersionNote || Status.HasDaemonOperationError || HasDaemonIssues
+                      ? "." : ", so everything is as it should be.")
+            : Status.IsForeignDaemon
+                ? $"{WhatTheDaemonIs} OpenTabletArtist is connected to another copy of it, not the one it starts itself."
+            : $"{WhatTheDaemonIs} OpenTabletArtist is connected to one, but couldn't tell where it came from."
+        : Status.IsDaemonRefused ? Status.DaemonRefusalReason
+        : Status.ShowDaemonActivity ? WhatTheDaemonIs
+        : Process.IsRunning ? $"{WhatTheDaemonIs} One is running, but OpenTabletArtist isn't connected to it."
+        : $"{WhatTheDaemonIs} Your tablet's settings have no effect until it is running.";
+
+    /// <summary>How long an operation has taken, under the heading that names it. The session gives both as one
+    /// line ("Connecting…  ·  5s · …"), which is too long to be a heading and changes every second.</summary>
+    public string ActivityDetail => !Status.IsConnected && !Status.IsDaemonRefused && Status.ShowDaemonActivity
+        ? ActivityParts.Detail : "";
+
+    public bool HasActivityDetail => ActivityDetail.Length > 0;
+
+    private (string Phase, string Detail) ActivityParts
+    {
+        get
+        {
+            var parts = Status.DaemonActivityText.Split("  ·  ", 2);
+            return (parts[0], parts.Length > 1 ? parts[1] : "");
+        }
+    }
+
+    /// <summary>Offer Start beside the state that needs it. Not mid-operation, and not while one is running,
+    /// where connecting to it is what is wanted; the menu has both.</summary>
+    public bool ShowStart => Status.ShowStartButton && !Status.ShowDaemonActivity && !Process.IsRunning;
+
+    /// <summary>Where the daemon is, with a break allowed after each folder (a zero-width space), so a long path
+    /// wraps between names and not in the middle of one.</summary>
+    public string LocationText =>
+        Status.DaemonSourceDisplayPath.Replace("\\", "\\\u200B").Replace("/", "/\u200B");
+
+    /// <summary>There is a daemon to describe. A refused one is described too: it is the one the reader is being
+    /// told about.</summary>
+    public bool ShowDaemonFacts => Status.IsConnected || Status.IsDaemonRefused || Process.ShowProcessUptime;
 
     /// <summary>The daemon is the one built from this repository's submodule, not the copy a release bundles.
     /// Both are OTA's own and both read as one daemon, which is the trouble: only the path told them apart, and
-    /// it is long. The page leads with a banner when this is true so that it cannot be mistaken for a release.</summary>
+    /// it is long. The page's heading says so when this is true, so that it cannot be mistaken for a release.</summary>
     public bool IsDevBuild => (Status.IsConnected || Status.IsDaemonRefused)
         && DaemonExePaths.IsDevBuild(_baseDirectory, Status.DaemonSourcePath);
 
@@ -132,6 +182,7 @@ public sealed partial class DaemonViewModel : ObservableObject, IDisposable
         DaemonIssues.Clear();
         foreach (var issue in next) DaemonIssues.Add(issue);
         OnPropertyChanged(nameof(HasDaemonIssues));
+        OnPropertyChanged(nameof(Explanation));
     }
 
     /// <summary>The DAEMON CONNECTION card: whether OTA is connected and for how long.</summary>
@@ -358,7 +409,7 @@ public sealed partial class DaemonViewModel : ObservableObject, IDisposable
         PlatformShell.RevealInFileManager(Path.GetDirectoryName(filePath));
     }
 
-    /// <summary>OTA's own version, for the "this app" end of the topology (#daemon-topology). Read the
+    /// <summary>OTA's own version, for the page's "this app" column. Read the
     /// same way About reads it — from the assembly, which the release workflow stamps with the tag — so
     /// the two can never disagree.</summary>
     public string AppVersion { get; } = AppVersionInfo.Format(
@@ -368,12 +419,13 @@ public sealed partial class DaemonViewModel : ObservableObject, IDisposable
     /// <summary>The version of the bundled OpenTabletDriver (read from its Desktop assembly).</summary>
     public string CurrentOtdVersion { get; } = OtdRelease.Version.ToString();
 
-    /// <summary>OTA's own build and the OTD release behind it, on one line — they are read together and
-    /// never separately. "Bundles" only where a daemon really ships with the app; elsewhere the number is
-    /// the release OTA was compiled against, which is a different claim.</summary>
+    public string AppLine => $"OpenTabletArtist {AppVersion.TrimStart('v')}";
+
+    /// <summary>The OTD release behind this build. "Comes with" only where a daemon really ships with the app;
+    /// elsewhere the number is the release OTA was compiled against, which is a different claim.</summary>
     public string BuildLine => Status.HasBundledDaemon
-        ? $"{AppVersion} · bundles OTD {CurrentOtdVersion}"
-        : $"{AppVersion} · built against OTD {CurrentOtdVersion}";
+        ? $"Comes with OpenTabletDriver {CurrentOtdVersion}"
+        : $"Built against OpenTabletDriver {CurrentOtdVersion}";
 
     /// <summary>The RPM-package check only applies on Linux; the card is hidden on every other OS.</summary>
     public bool IsLinux { get; } = OperatingSystem.IsLinux();

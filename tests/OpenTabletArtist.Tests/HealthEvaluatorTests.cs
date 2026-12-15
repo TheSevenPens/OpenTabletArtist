@@ -439,7 +439,7 @@ public class HealthEvaluatorTests
 
         Assert.Equal("Pen › basics", links.Single(l => l.Area == RemediationArea.TabletPenInputs).Destination);        // the tip
         Assert.Equal("Pen › pressure", links.Single(l => l.Area == RemediationArea.TabletPenPressure).Destination);    // pressure
-        Assert.Equal("Pen › tilt", links.Single(l => l.Area == RemediationArea.TabletPenTilt).Destination);            // tilt
+        Assert.Equal("Pen › orientation", links.Single(l => l.Area == RemediationArea.TabletPenTilt).Destination);     // tilt
     }
 
     [Theory]

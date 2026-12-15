@@ -61,11 +61,11 @@ public class PenTabsTests
     // ── The tabs ───────────────────────────────────────────────────
 
     [AvaloniaFact]
-    public void TheTabs_AreBasicsPressureTiltRotationButtons_InThatOrder_OpeningOnBasics()
+    public void TheTabs_AreBasicsPressureOrientationButtons_InThatOrder_OpeningOnBasics()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
-        Assert.Equal(new[] { "basics", "pressure", "tilt", "rotation", "buttons" }, TabNames(view));
+        Assert.Equal(new[] { "basics", "pressure", "orientation", "buttons" }, TabNames(view));
         Assert.True(view.FindControl<RadioButton>("MovementTab")!.IsChecked);
         window.Close();
     }
@@ -75,7 +75,7 @@ public class PenTabsTests
     {
         var (window, view) = Page(Vm(WinInkAbsolute, penButtons: 0));
 
-        Assert.Equal(new[] { "basics", "pressure", "tilt", "rotation" }, TabNames(view));
+        Assert.Equal(new[] { "basics", "pressure", "orientation" }, TabNames(view));
         window.Close();
     }
 
@@ -91,7 +91,7 @@ public class PenTabsTests
         Assert.Contains("eraser", headings);
         Assert.DoesNotContain("tip and eraser", headings);      // two sections now, one for each
         Assert.Contains("movement", headings);
-        Assert.DoesNotContain("tilt", headings);                // tilt has its own tab
+        Assert.DoesNotContain("tilt", headings);                // tilt is on the orientation tab
         Assert.DoesNotContain("pen input", headings);
         if (OperatingSystem.IsWindows()) Assert.Contains("pressing", headings);
         window.Close();
@@ -149,10 +149,10 @@ public class PenTabsTests
     [AvaloniaTheory]
     [InlineData("MovementTab", false)]
     [InlineData("DynamicsTab", false)]
-    [InlineData("TiltTab", false)]
+    [InlineData("OrientationTab", false)]
     [InlineData("MovementTab", true)]
     [InlineData("DynamicsTab", true)]
-    [InlineData("TiltTab", true)]
+    [InlineData("OrientationTab", true)]
     public void TheBars_HaveNoCaptionUnderThem_WhicheverChoiceIsLit(string tab, bool disabled)
     {
         var vm = Vm(WinInkAbsolute, tipBound: !disabled);
@@ -345,8 +345,7 @@ public class PenTabsTests
     [AvaloniaTheory]
     [InlineData("MovementTab")]
     [InlineData("DynamicsTab")]
-    [InlineData("TiltTab")]
-    [InlineData("RotationTab")]
+    [InlineData("OrientationTab")]
     [InlineData("ButtonsTab")]
     public void EveryTab_BindsAgainstItsViewModel(string tab)
     {
@@ -365,12 +364,11 @@ public class PenTabsTests
     private static ToggleSetting Toggle(PenDetailView view, string label) =>
         view.GetVisualDescendants().OfType<ToggleSetting>().Single(t => t.Label == label);
 
-    // The tilt tab's Enabled / Disabled bar. Only that tab is showing when these are read, so the visible
-    // segments are its two.
+    // The orientation tab's two Enabled / Disabled bars.
     private static Dictionary<string, RadioButton> TiltSegments(PenDetailView view)
     {
-        Select(view, "TiltTab");
-        return Visible<RadioButton>(view).Where(r => r.Classes.Contains("segment"))
+        Select(view, "OrientationTab");
+        return view.FindControl<StackPanel>("TiltChoice")!.GetVisualDescendants().OfType<RadioButton>()
             .ToDictionary(r => (string)r.Content!);
     }
 
@@ -388,7 +386,7 @@ public class PenTabsTests
     }
 
     [AvaloniaFact]
-    public void TheTiltTab_IsOneBar_OfEnabledAndDisabled_OpeningOnEnabled()
+    public void TheTiltChoice_IsOneBar_OfEnabledAndDisabled_OpeningOnEnabled()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
@@ -401,41 +399,15 @@ public class PenTabsTests
         window.Close();
     }
 
-    [AvaloniaFact]
-    public void TheTiltTab_ShowsTheTiltFromAboveAndFromTheSide_AndTheyFollowTheLiveTilt()
-    {
-        var vm = Vm(WinInkAbsolute);
-        var (window, view) = Page(vm);
-        Select(view, "TiltTab");
-
-        var headings = Visible<TextBlock>(view).Where(t => t.Classes.Contains("section")).Select(t => t.Text).ToList();
-        Assert.Contains("azimuth", headings);
-        Assert.Contains("altitude", headings);
-        var above = Visible<TiltAzimuthDiagram>(view).Single();
-        var side = Visible<TiltAltitudeDiagram>(view).Single();
-        Assert.Null(above.Azimuth);                             // no pen yet: nothing drawn but the dials
-        Assert.Null(side.Altitude);
-
-        vm.SetLiveTilt(new PenSample(0.5, 0.5, 0, 0, 0, 25, -30, 0, false, HasTilt: true));
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal(vm.LiveAzimuth, above.Azimuth);
-        Assert.Equal(vm.LiveAltitude, above.Altitude);
-        Assert.Equal(vm.LiveAltitude, side.Altitude);
-        Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveAzimuthText && t.Text != "—");
-        Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveAltitudeText && t.Text != "—");
-        window.Close();
-    }
-
     private static Dictionary<string, RadioButton> RotationSegments(PenDetailView view)
     {
-        Select(view, "RotationTab");
-        return Visible<RadioButton>(view).Where(r => r.Classes.Contains("segment"))
+        Select(view, "OrientationTab");
+        return view.FindControl<StackPanel>("RotationChoice")!.GetVisualDescendants().OfType<RadioButton>()
             .ToDictionary(r => (string)r.Content!);
     }
 
     [AvaloniaFact]
-    public void ChoosingDisabledOnTheRotationTab_DisablesRotation_AndEnabledPutsItBack()
+    public void ChoosingDisabledForRotation_DisablesOnlyRotation_AndEnabledPutsItBack()
     {
         var profile = new Profile { Tablet = "Test Tablet", OutputMode = new PluginSettingStore(PenPointer) { Path = PenPointer } };
         var settings = new Settings { Profiles = new ProfileCollection { profile } };
@@ -484,38 +456,156 @@ public class PenTabsTests
     }
 
     [AvaloniaFact]
-    public void TheRotationTab_ShowsADial_ThatFollowsTheLiveRotation()
+    public void TheOrientationTab_ShowsThePenIn3D_FollowingItsTiltAndRotation()
     {
         var vm = Vm(WinInkAbsolute);
         var (window, view) = Page(vm);
-        Select(view, "RotationTab");
-        var dial = Visible<BarrelRotationDiagram>(view).Single();
-        Assert.Null(dial.Rotation);
-        Assert.Empty(Visible<TiltAzimuthDiagram>(view));
+        Select(view, "OrientationTab");
+        var pen = Visible<PenPoseDiagram>(view).Single();
+        Assert.False(pen.HasPen);
+        Assert.Equal("Bring the pen near the tablet", pen.Prompt);
 
-        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 0, 135, false, HasTwist: true));
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 30, 135, false, HasTilt: true, HasTwist: true));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(135, dial.Rotation);
-        Assert.Contains(Visible<TextBlock>(view), t => t.Text == "135°");
-        var end = BarrelRotationDiagram.PointerEnd(new Avalonia.Point(0, 0), 10, 90);   // a quarter turn points down
-        Assert.Equal(0, end.X, 6);
-        Assert.Equal(10, end.Y, 6);
+        Assert.True(pen.HasPen);
+        Assert.Equal(135, pen.Rotation);
+        Assert.Equal(90, pen.Azimuth!.Value, 0.001);
+        Assert.Equal(60, pen.Altitude!.Value, 0.001);
+        var glyphs = Visible<PenAngleGlyph>(view).ToDictionary(g => g.Kind, g => g.Angle);
+        Assert.Equal(135, glyphs[PenAngleKind.Rotation]);
+        Assert.Equal(pen.Azimuth, glyphs[PenAngleKind.Azimuth]);
+        Assert.Equal(pen.Altitude, glyphs[PenAngleKind.Altitude]);
+        foreach (var number in new[] { "135°", "90°", "60°" })
+            Assert.Contains(Visible<TextBlock>(view), t => t.Text == number);
+        var quarter = PenAngleGlyph.OnDial(new Avalonia.Point(0, 0), 10, 90);   // a quarter turn points down
+        Assert.Equal(0, quarter.X, 0.001);
+        Assert.Equal(10, quarter.Y, 0.001);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void TheDiagrams_AreNotOnBasics()
+    public void APenWithNoTiltOrRotation_IsNotDrawn_AndThePromptSaysWhy()
+    {
+        var vm = Vm(WinInkAbsolute);
+        var (window, view) = Page(vm);
+        Select(view, "OrientationTab");
+
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, 0, 0, 0, 0, false));
+        Dispatcher.UIThread.RunJobs();
+
+        var pen = Visible<PenPoseDiagram>(view).Single();
+        Assert.False(pen.HasPen);
+        Assert.Equal("This pen reports no tilt or rotation", pen.Prompt);
+        window.Close();
+    }
+
+    /// <summary>Every pose a tablet can report stays inside the picture, or within the little it may run past the top:
+    /// the top of the pen and all of the ring. An upright pen stays inside.</summary>
+    [AvaloniaFact]
+    public void ThePenPicture_HoldsThePenAtEveryLean()
+    {
+        var room = new Avalonia.Rect(0, -PenPoseDiagram.Overshoot, PenPoseDiagram.NaturalWidth,
+            PenPoseDiagram.NaturalHeight + PenPoseDiagram.Overshoot);
+        Assert.InRange(PenPoseDiagram.Project(new PenPose(0, 90).At(PenPoseDiagram.PenLength, 270, PenPoseDiagram.TopRadius)).Y, 0, 8);
+        for (int azimuth = 0; azimuth < 360; azimuth += 15)
+            for (int altitude = 20; altitude <= 90; altitude += 5)
+            {
+                var pose = new PenPose(azimuth, altitude);
+                for (int d = 0; d < 360; d += 30)
+                {
+                    var top = PenPoseDiagram.Project(pose.At(PenPoseDiagram.PenLength, d, PenPoseDiagram.TopRadius));
+                    var ring = PenPoseDiagram.Project(pose.At(PenPoseDiagram.RingAt, d, PenPoseDiagram.RingRadius));
+                    Assert.True(room.Contains(top) && room.Contains(ring), $"{azimuth}/{altitude}/{d}: {top} {ring}");
+                }
+            }
+    }
+
+    [AvaloniaFact]
+    public void TheTiltChoice_IsAboveTheRotationChoice_AndThePictureFillsTheRestOfThePage()
+    {
+        var (window, view) = Page(Vm(WinInkAbsolute));
+        Select(view, "OrientationTab");
+        view.UpdateLayout();
+
+        var pen = Visible<PenPoseDiagram>(view).Single();
+        var charts = Visible<PenAngleGlyph>(view).ToList();
+        Assert.True(Top(view, Heading(view, "tilt")) < Top(view, Heading(view, "rotation")));
+        Assert.DoesNotContain(Visible<TextBlock>(view), t => t.Text == "barrel rotation");
+        Assert.Equal(new[] { PenAngleKind.Azimuth, PenAngleKind.Altitude, PenAngleKind.Rotation }, charts.Select(g => g.Kind));
+        Assert.All(charts, g => Assert.True(Top(view, g) >= Top(view, pen) + pen.Bounds.Height));
+        // The charts are drawn smaller on a narrow page, so find the bottom edge where it lands, not from their height.
+        double Bottom(Visual g) => g.TranslatePoint(new Avalonia.Point(0, g.Bounds.Height), view)!.Value.Y;
+        Assert.All(charts, g => Assert.InRange(Bottom(g), Top(view, g) + 1, view.Bounds.Height));
+
+        var bar = view.FindControl<PressureLevelBar>("RawPressureBar")!;
+        Assert.All(charts, g => Assert.True(Bottom(g) <= Top(view, bar), "the pressure bar is under the charts"));
+        Assert.InRange(Bottom(bar), Top(view, bar) + 1, view.Bounds.Height);
+
+        // It grows with the window until one side of it runs out of room.
+        double before = pen.Bounds.Width;
+        window.Width += 400;
+        window.Height += 300;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(pen.Bounds.Width > before * 1.2, $"{before} -> {pen.Bounds.Width}");
+        window.Close();
+    }
+
+    /// <summary>The pressure tab's bar with the raw reading alone, and a dash while the pen is up.</summary>
+    [AvaloniaFact]
+    public void TheOrientationTab_ShowsTheRawPressureOnly()
+    {
+        var vm = Vm(WinInkAbsolute);
+        var (window, view) = Page(vm);
+        Select(view, "OrientationTab");
+        var bar = view.FindControl<PressureLevelBar>("RawPressureBar")!;
+        Assert.Null(bar.Raw);
+        Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveInputText);
+
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, Pressure: 0.25, 0, 0, 0, IsDown: true));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(0.25, bar.Raw);
+        Assert.False(bar.ShowProcessed);
+        Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveInputText && t.Text != "—");
+        window.Close();
+    }
+
+    /// <summary>Each chart is matched to its arc in the picture by colour, so the two must agree and no two angles
+    /// may share one, in every skin.</summary>
+    [AvaloniaFact]
+    public void EachAngle_HasAColourOfItsOwn_TheSameInThePictureAndItsChart()
+    {
+        var skins = new[] { Avalonia.Styling.ThemeVariant.Light, Avalonia.Styling.ThemeVariant.Dark,
+            Services.ThemeService.AnimeVariant, Services.ThemeService.DarkSakuraVariant, Services.ThemeService.CustomVariant };
+        var (window, view) = Page(Vm(WinInkAbsolute));
+        Select(view, "OrientationTab");
+        foreach (var skin in skins)
+        {
+            window.RequestedThemeVariant = skin;
+            Dispatcher.UIThread.RunJobs();
+
+            static Avalonia.Media.Color Of(Avalonia.Media.IBrush? b) => Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(b).Color;
+            var pen = Visible<PenPoseDiagram>(view).Single();
+            var charts = Visible<PenAngleGlyph>(view).ToDictionary(g => g.Kind, g => Of(g.ArcBrush));
+            Assert.Equal(Of(pen.AzimuthBrush), charts[PenAngleKind.Azimuth]);
+            Assert.Equal(Of(pen.AltitudeBrush), charts[PenAngleKind.Altitude]);
+            Assert.Equal(Of(pen.RotationBrush), charts[PenAngleKind.Rotation]);
+            Assert.Equal(3, charts.Values.Distinct().Count());
+        }
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ThePenPicture_IsNotOnBasics()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
-        Assert.Empty(Visible<TiltAzimuthDiagram>(view));
-        Assert.Empty(Visible<TiltAltitudeDiagram>(view));
+        Assert.Empty(Visible<PenPoseDiagram>(view));
         window.Close();
     }
 
     [AvaloniaFact]
-    public void ChoosingDisabledOnTheTiltTab_DisablesTilt_AndEnabledPutsItBack()
+    public void ChoosingDisabledForTilt_DisablesOnlyTilt_AndEnabledPutsItBack()
     {
         var vm = Vm(WinInkAbsolute);
         var (window, view) = Page(vm);
@@ -523,6 +613,7 @@ public class PenTabsTests
         PenButtonCardTests.Click(window, TiltSegments(view)["Disabled"]);
 
         Assert.True(vm.DisableTilt);
+        Assert.False(vm.DisableRotation);
         Assert.Equal(new[] { "Disabled" }, TiltSegments(view).Where(x => x.Value.IsChecked == true).Select(x => x.Key).ToArray());
 
         PenButtonCardTests.Click(window, TiltSegments(view)["Enabled"]);
@@ -599,7 +690,7 @@ public class PenTabsTests
     }
 
     [AvaloniaFact]
-    public void TheTiltHealthLink_LandsOnTheTiltTab()
+    public void TheTiltHealthLink_LandsOnTheOrientationTab()
     {
         var vm = Vm(WinInkAbsolute);
         var (window, view) = Page(vm);
@@ -607,7 +698,7 @@ public class PenTabsTests
         vm.RequestTab(HealthPageViewModel.PenTabFor(RemediationArea.TabletPenTilt));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(view.FindControl<RadioButton>("TiltTab")!.IsChecked);
+        Assert.True(view.FindControl<RadioButton>("OrientationTab")!.IsChecked);
         Assert.Contains(Visible<RadioButton>(view), r => r.Classes.Contains("segment") && (string?)r.Content == "Enabled");
         window.Close();
     }

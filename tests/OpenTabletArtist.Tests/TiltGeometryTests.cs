@@ -3,7 +3,7 @@ using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-// The geometry behind the tilt tab's view from above: where the top of the pen sits relative to its tip.
+// The geometry behind the orientation tab's view from above: where the top of the pen sits relative to its tip.
 public class TiltGeometryTests
 {
     [Fact]

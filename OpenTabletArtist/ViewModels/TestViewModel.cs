@@ -298,7 +298,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
         RawPressureText = s.RawPressure.ToString("0");
         TiltXText = s.TiltX.ToString("0.0") + "°";
         TiltYText = s.TiltY.ToString("0.0") + "°";
-        // The same formula as the pen page's tilt tab, so a pen reads the same on both.
+        // The same formula as the pen page's orientation tab, so a pen reads the same on both.
         AzimuthText = TiltMath.Azimuth((float)s.TiltX, (float)s.TiltY).ToString("0.0") + "°";
         AltitudeText = TiltMath.Altitude((float)s.TiltX, (float)s.TiltY).ToString("0.0") + "°";
         // A pen without barrel rotation shows a dash, not a twist of 0 it never measured.

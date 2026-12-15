@@ -22,6 +22,14 @@
     <Color x:Key="ErrorMuted">#1AEF4444</Color>
     <Color x:Key="Info">#3B82F6</Color>
     <Color x:Key="InfoMuted">#1A3B82F6</Color>
+
+    <!-- One colour for each of the pen's angles, the same in the 3D picture on Pen › orientation and in the chart
+         under it, so an arc can be matched to its number. They are not the accent: in the Custom skin that is the
+         user's choice and could land on one of the others. Blue, orange and fuchsia stay apart under red-green colour
+         blindness; under the rare blue-yellow kind, orange and fuchsia are close on a light page. Azimuth and altitude have a shade each for light and dark
+         pages, in those dictionaries; the skins inherit them. -->
+    <SolidColorBrush x:Key="PenRotationBrush" Color="#E0218A" />
+
     <!-- Neutral grey for "inactive / not applicable" states (e.g. the tablet page's not-detected status
          chip). Mid-grey so white chip text keeps AA contrast on every theme. -->
     <Color x:Key="Neutral">#6B7280</Color>
@@ -57,6 +65,8 @@
 
         <!-- ===== Light ===== -->
         <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="PenAzimuthBrush" Color="#2563EB" />
+            <SolidColorBrush x:Key="PenAltitudeBrush" Color="#C2570A" />
             <Color x:Key="BgBase">#F0F0F6</Color>
             <Color x:Key="BgElevated">#F7F7FC</Color>
             <Color x:Key="BgSurface">#FFFFFF</Color>
@@ -113,6 +123,8 @@
 
         <!-- ===== Dark ===== -->
         <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="PenAzimuthBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="PenAltitudeBrush" Color="#FB923C" />
             <Color x:Key="BgBase">#13131C</Color>
             <Color x:Key="BgElevated">#1B1B28</Color>
             <Color x:Key="BgSurface">#232336</Color>

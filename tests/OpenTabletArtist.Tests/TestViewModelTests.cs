@@ -232,7 +232,7 @@ public class TestViewModelTests
     }
 
     [Fact]
-    public void TheTestPagesTilt_ReadsTheSameAsThePenPagesTiltTab()
+    public void TheTestPagesTilt_ReadsTheSameAsThePenPagesOrientationTab()
     {
         using var vm = NewVm(new FakeDeviceData());
         var sample = Sample(1000);

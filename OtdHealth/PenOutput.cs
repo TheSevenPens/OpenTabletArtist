@@ -59,7 +59,8 @@ public static class PenOutput
         BackendOf(outputModePath) == PenOutputBackend.PenPointer;
 
     /// <summary>True when the method sends the pen's barrel rotation to Windows. Windows Pen Pointer does; the
-    /// Windows Ink plugin has no rotation handler, so the daemon drops it there.</summary>
+    /// Windows Ink plugin has no rotation handler, and the report it writes to VMulti has no field for it, so the
+    /// daemon drops it there.</summary>
     public static bool SendsRotation(PenOutputBackend backend) => backend == PenOutputBackend.PenPointer;
 
     /// <summary>True when the output mode maps the tablet absolutely. Windows Pen Pointer is absolute even

@@ -145,6 +145,7 @@
                  and it is useful anywhere. Outside the panel above, so it stays while settings are paused or
                  busy: it doesn't touch them. -->
             <Button Grid.Column="2" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
+                    c:ButtonIcon.Data="{StaticResource IconOpenInNew}"
                     Theme="{StaticResource AccentButton}" VerticalAlignment="Center"
                     Command="{Binding Daemon.OpenOtdUxCommand}"
                     ToolTip.Tip="Opens OpenTabletDriver's own window. It edits the same driver, so changes made there will pause OpenTabletArtist until you reload."

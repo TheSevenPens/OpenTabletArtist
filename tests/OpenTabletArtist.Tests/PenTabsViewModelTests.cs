@@ -181,7 +181,7 @@ public class PenTabsViewModelTests
         Assert.False(row.DisableCommand.CanExecute(null));
     }
 
-    // ── Live tilt, for the tilt tab's diagrams ─────────────────────
+    // ── Live tilt, for the orientation tab's picture ───────────────
 
     private static PenSample Sample(double tiltX, double tiltY, bool hasTilt = true) =>
         new(0.5, 0.5, 0, 0, 0, tiltX, tiltY, 0, false, HasTilt: hasTilt);
@@ -275,9 +275,10 @@ public class PenTabsViewModelTests
     public void OnlyWindowsPenPointer_SendsRotation_SoTheChoiceIsExplainedOnTheOthers()
     {
         Assert.Equal("", TabletDetailViewModel.RotationNoteFor(OtdHealth.PenOutputBackend.PenPointer, onWindows: true));
-        Assert.Contains("Windows Pen Pointer does",
+        Assert.Equal("The output mode is set to Windows Ink. Only Windows Pen Pointer supports rotation.",
             TabletDetailViewModel.RotationNoteFor(OtdHealth.PenOutputBackend.VMultiWindowsInk, onWindows: true));
-        Assert.Contains("presses like a mouse", TabletDetailViewModel.RotationNoteFor(null, onWindows: true));
+        Assert.Equal("The output mode is set to make the pen press like a mouse. Only Windows Pen Pointer supports rotation.",
+            TabletDetailViewModel.RotationNoteFor(null, onWindows: true));
         Assert.Equal("", TabletDetailViewModel.RotationNoteFor(null, onWindows: false));
     }
 

@@ -92,7 +92,7 @@ $targets = @(
     @('tablet-wheels',      'tablet',   'wheels'),
     @('pen-basics',         'pen',      'basics'),
     @('pen-pressure',       'pen',      'pressure'),
-    @('pen-tilt',           'pen',      'tilt'),
+    @('pen-orientation',    'pen',      'orientation'),
     @('pen-buttons',        'pen',      'buttons'),
     @('scribble',           'scribble', $null),
     @('settings-presets',   'settings', 'presets'),

@@ -6,22 +6,15 @@
 
     <!-- DataContext is the DaemonViewModel, supplied by the typed-nav DataTemplate (#15).
 
-         The page is plain status (#1043). It used to lead with a diagram, this app on the left and the
-         daemon on the right with a wire between them, and the diagram did not work: it made a handful of
-         facts hard to find by drawing them as a picture. What replaced it is a list, one fact per line,
-         in the order a person checks them.
+         The page reads as a short document: the state as its heading, a sentence saying what it means, then
+         the facts in columns under a rule. It was a diagram (#1043), then a list of labels and values that
+         was correct and explained nothing.
 
-         A daemon the app declined to attach to (#1042) leads the page, above everything else, with the
-         button that gets out of it. -->
+         A daemon the app declined to attach to (#1042) and a development build are states like any other, so
+         the heading says them. There is no banner above it. -->
 
-    <!-- Every daemon fact reads as one consistent property/value pair (#daemon-proplist): a muted label
-         in the Auto column and its value in the * column, so values align down each block. State is
-         carried by the value text alone — no status dots, and no color (so it reads the same under every
-         skin, incl. Sakura). Live numbers and versions use the app's monospace font.
-
-         A daemon PATH is the exception: an absolute path wrapped over three lines and dwarfed every fact
-         around it, so the value is a folder button now and the path itself moved to its tooltip
-         (#daemon-path-button). -->
+    <!-- State is carried by the words alone: no status dots and no color, so it reads the same under every
+         skin, incl. Sakura. propLabel/propValue are for the Linux package card, which is still a list. -->
     <UserControl.Styles>
         <Style Selector="TextBlock.propLabel">
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
@@ -34,192 +27,66 @@
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <!-- A mono value needs a nudge DOWN to share its label's baseline (#daemon-proplist-baseline).
-             Both TextBlocks are arranged at the top of the same grid row, and each draws its text one
-             font-ascent below that top — so the face with the shorter ascent sits higher. Consolas
-             asks for roughly 0.80 em against the UI face's ~1.08, which at 13 px is the 4 px below.
-             LineHeight does not help: it sizes the line box without moving the baseline inside it.
-
-             4 is measured, not guessed: screen-grab the page, find the last inked row of the label and
-             of the value, and difference them. At 6 (no compensation) the value ran 6-7 device px high
-             on a 150%-scaled display; at 10 the pairs land within half a pixel.
-
-             The number is a metric of these two faces, so it has to be re-checked if either changes —
-             in particular by #718, where the UI font is meant to become Inter and currently is not. -->
-        <Style Selector="TextBlock.propValue.mono">
-            <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-            <Setter Property="Margin" Value="0,10,0,0" />
+        <!-- The sentence under the heading: larger than body text, with the line length kept readable. -->
+        <Style Selector="TextBlock.lede">
+            <Setter Property="FontSize" Value="{DynamicResource TypeTitleSize}" />
+            <Setter Property="LineHeight" Value="26" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-
-        <!-- The path reads as text, not as a control; the whole line is the hit target. -->
-        <Style Selector="Button.pathLink">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
+        <Style Selector="TextBlock.fact">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style Selector="Button.pathLink:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.pathLink:pointerover TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Style Selector="TextBlock.fact.quiet">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
         <Style Selector="TextBlock.pathText">
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
-            <Setter Property="FontSize" Value="{DynamicResource TypeDetailSize}" />
+            <Setter Property="LineHeight" Value="20" />
         </Style>
     </UserControl.Styles>
 
-    <StackPanel>
+    <!-- The page is 1000 wide at most and starts at the left. A plain MaxWidth would centre it; the second
+         column takes what is left over instead. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1000*" MaxWidth="1000" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
 
-        <!-- ── A DAEMON THE APP WON'T ATTACH TO (#1042) ────────────────────────────────
-             Leads the page, because it is the reason nothing else here works. Names what is running, what
-             this version needs, and what to do, and the button does it — after the same confirmation any
-             stop of a daemon this app didn't start asks for. Nothing is stopped until it is pressed. -->
-        <c:Alert Severity="Error" Margin="0,0,0,18" Padding="16,13" MaxWidth="900" HorizontalAlignment="Left"
-                 IsVisible="{Binding Status.IsDaemonRefused}">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <PathIcon Grid.Column="0" Data="{StaticResource IconAlertCircle}" Width="22" Height="22"
-                          VerticalAlignment="Top" Margin="0,1,0,0"
-                          Foreground="{DynamicResource TextPrimaryBrush}" />
-                <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Top">
-                    <TextBlock Text="OpenTabletArtist isn't connected" Classes="CardTitle" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Status.DaemonRefusalReason}" Margin="0,2,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                </StackPanel>
-                <Button Grid.Column="2" Content="Stop this daemon" VerticalAlignment="Center"
-                        Command="{Binding Status.StopDaemonCommand}"
-                        IsEnabled="{Binding !Status.IsDaemonBusy}"
-                        Theme="{StaticResource AccentButton}" Padding="14,8"
-                        ToolTip.Tip="Asks first, then stops the OpenTabletDriver that is running. Start the one OpenTabletArtist ships with afterwards." />
-            </Grid>
-        </c:Alert>
-
-        <!-- A DEVELOPMENT BUILD. The daemon is the submodule's own output, not the copy a release bundles.
-             The two look identical (same version, both "ours") and differ only in a long path, so this says it
-             at the top of the page instead of leaving it to be worked out from the Location line. -->
-        <c:Alert Severity="Neutral" Margin="0,0,0,18" Padding="16,13" MaxWidth="900" HorizontalAlignment="Left"
-                 IsVisible="{Binding IsDevBuild}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <PathIcon Grid.Column="0" Data="{StaticResource IconInformationOutline}" Width="22" Height="22"
-                          VerticalAlignment="Top" Margin="0,1,0,0"
-                          Foreground="{DynamicResource TextPrimaryBrush}" />
-                <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Top">
-                    <TextBlock Text="Development build" Classes="CardTitle" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="This is the OpenTabletDriver built from the submodule in this repository, not the one a release bundles. A release carries OpenTabletDriver's own download in its Daemon folder." />
-                </StackPanel>
-            </Grid>
-        </c:Alert>
-
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28">
-            <StackPanel Grid.Column="0" VerticalAlignment="Top">
-            <c:Section Width="420" VerticalAlignment="Top">
-                <StackPanel>
-
-                    <!-- Acting on the daemon is a menu because Start, Restart and Stop are each shown on their own
-                         condition and a row of them would mostly be hidden. OpenTabletDriver's own window opens
-                         from the status bar (SettingsFooterView), on every page. -->
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBlock Grid.Column="0" Classes="Display section" Text="daemon" VerticalAlignment="Center" />
-                        <c:IconButton Grid.Column="1" VerticalAlignment="Center"
-                                      Icon="{StaticResource IconDotsHorizontal}"
-                                      ToolTip.Tip="Daemon actions"
-                                      AutomationProperties.Name="Daemon actions">
-                            <c:IconButton.Flyout>
-                                <MenuFlyout>
-                                    <!-- The header follows what pressing it will do: "Refresh status"
-                                         connected, where it reloads settings without reopening the
-                                         connection, and "Reconnect" disconnected, where it opens one. A
-                                         single name described only one of the two (#912, #949). -->
-                                    <MenuItem Header="{Binding Status.RefreshActionLabel}"
-                                              Command="{Binding Status.RefreshCommand}"
-                                              IsEnabled="{Binding !Status.IsDaemonBusy}" />
-                                    <Separator />
-                                    <MenuItem Header="Start"
-                                              Command="{Binding Status.StartDaemonCommand}"
-                                              IsVisible="{Binding Status.ShowStartButton}"
-                                              IsEnabled="{Binding !Status.IsDaemonBusy}" />
-                                    <MenuItem Header="Restart"
-                                              Command="{Binding Status.RestartDaemonCommand}"
-                                              IsVisible="{Binding Status.IsConnected}"
-                                              IsEnabled="{Binding !Status.IsDaemonBusy}" />
-                                    <MenuItem Header="Stop"
-                                              Command="{Binding Status.StopDaemonCommand}"
-                                              IsVisible="{Binding Status.IsConnected}"
-                                              IsEnabled="{Binding !Status.IsDaemonBusy}"
-                                              Foreground="{DynamicResource ErrorBrush}" />
-                                    <!-- A development tree can run OpenTabletDriver's window from source. -->
-                                    <Separator IsVisible="{Binding Status.CanLaunchOtdUx}" />
-                                    <MenuItem Header="Open OpenTabletDriver (dev build)"
-                                              Command="{Binding Status.LaunchOtdUxCommand}"
-                                              IsVisible="{Binding Status.CanLaunchOtdUx}" />
-                                </MenuFlyout>
-                            </c:IconButton.Flyout>
-                        </c:IconButton>
-                    </Grid>
-
-                    <!-- THE STATUS, one fact per line. A line is there only when it has something to say,
-                         so a daemon that is not running reads as one line, not a column of blanks. -->
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14" Margin="0,8,0,0">
-                        <TextBlock Classes="propLabel" Text="Status" />
-                        <TextBlock Grid.Column="1" Classes="propValue" Text="{Binding StatusText}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14" IsVisible="{Binding HasOwnerText}">
-                        <TextBlock Classes="propLabel" Text="Daemon" />
-                        <TextBlock Grid.Column="1" Classes="propValue" Text="{Binding OwnerText}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14" IsVisible="{Binding Status.HasDaemonVersion}">
-                        <TextBlock Classes="propLabel" Text="Version" />
-                        <TextBlock Grid.Column="1" Classes="propValue mono" Text="{Binding Status.DaemonVersion}" />
-                    </Grid>
+            <!-- ── THE STATE, AND WHAT IT MEANS ─────────────────────────────────────────── -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="32" Margin="0,8,0,0">
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="DaemonHeadline" Classes="Display" Text="{Binding Headline}" Margin="0"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <!-- Only the text is held to a readable line length; the heading uses the width it needs. -->
+                    <StackPanel MaxWidth="660" HorizontalAlignment="Left">
+                    <TextBlock Classes="fact quiet" Text="{Binding ActivityDetail}"
+                               IsVisible="{Binding HasActivityDetail}" />
+                    <TextBlock Classes="lede" Text="{Binding Explanation}" Margin="0,12,0,0" />
 
                     <!-- Same release, another revision (#1042): it works, and the page says so. An older one
                          is said more strongly. Nothing here for an exact match. -->
-                    <TextBlock Classes="propValue" Text="{Binding Status.DaemonVersionNote}"
+                    <TextBlock Classes="lede" Text="{Binding Status.DaemonVersionNote}" Margin="0,10,0,0"
                                IsVisible="{Binding Status.HasDaemonVersionNote}" />
 
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14" IsVisible="{Binding Process.ShowProcessUptime}">
-                        <TextBlock Classes="propLabel" Text="Running for" />
-                        <TextBlock Grid.Column="1" Classes="propValue mono" Text="{Binding Process.ProcessUptime}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14" IsVisible="{Binding Connection.ShowConnectionTiming}">
-                        <TextBlock Classes="propLabel" Text="Connection" />
-                        <TextBlock Grid.Column="1" Classes="propValue mono" Text="{Binding Connection.ConnectionLine}" />
-                    </Grid>
-
-                    <!-- Which OpenTabletDriver this is, named the way a person would: the .app bundle, not the
-                         binary four levels inside it. Full path on the tooltip; the button opens the
-                         containing folder. -->
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14" IsVisible="{Binding Status.HasDaemonSourcePath}">
-                        <TextBlock Classes="propLabel" Text="Location" />
-                        <Button Grid.Column="1" Classes="pathLink" Margin="0,6,0,0" Padding="0"
-                                HorizontalAlignment="Left"
-                                Command="{Binding OpenContainingFolderCommand}"
-                                CommandParameter="{Binding Status.DaemonSourcePath}"
-                                ToolTip.Tip="{Binding Status.DaemonSourcePath}"
-                                AutomationProperties.Name="Open the folder holding this daemon">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                <PathIcon Data="{StaticResource IconFolderOutline}" Width="13" Height="13"
-                                          VerticalAlignment="Top" Margin="0,3,0,0"
-                                          Foreground="{DynamicResource TextMutedBrush}" />
-                                <TextBlock Grid.Column="1" Classes="pathText" TextWrapping="Wrap"
-                                           Text="{Binding Status.DaemonSourceDisplayPath}" />
-                            </Grid>
-                        </Button>
-                    </Grid>
-
-                    <!-- This app's own end of the comparison: its build, and the OTD release it ships with —
-                         on one line, because they are read together and never separately. "Bundles" only
-                         where a daemon really ships with the app; on macOS nothing does, so the number is
-                         what OTA was compiled against, which is a different claim. -->
-                    <Grid ColumnDefinitions="110,*" ColumnSpacing="14">
-                        <TextBlock Classes="propLabel" Text="This app" />
-                        <TextBlock Grid.Column="1" Classes="propValue mono" Text="{Binding BuildLine}" />
-                    </Grid>
+                    <!-- The way out of the two states that have one. Stop is for a daemon the app won't attach to:
+                         it asks first, as any stop of a daemon this app didn't start does, and nothing is
+                         stopped until it is pressed. -->
+                    <Button Content="Stop this daemon" HorizontalAlignment="Left" Margin="0,20,0,0"
+                            Command="{Binding Status.StopDaemonCommand}"
+                            IsVisible="{Binding Status.IsDaemonRefused}"
+                            IsEnabled="{Binding !Status.IsDaemonBusy}"
+                            Theme="{StaticResource AccentButton}" Padding="16,8"
+                            ToolTip.Tip="Asks first, then stops the OpenTabletDriver that is running. Start the one OpenTabletArtist ships with afterwards." />
+                    <Button Content="Start the daemon" HorizontalAlignment="Left" Margin="0,20,0,0"
+                            Command="{Binding Status.StartDaemonCommand}"
+                            IsVisible="{Binding ShowStart}"
+                            IsEnabled="{Binding !Status.IsDaemonBusy}"
+                            Theme="{StaticResource AccentButton}" Padding="16,8" />
 
                     <!-- Auto-connect ran past the timeout: it's still retrying in the background, so say so
                          (with an immediate Retry) rather than a silent "not connected". (#296) -->
@@ -234,24 +101,24 @@
                     </Grid>
 
                     <!-- Error: shown when a lifecycle op times out or fails. -->
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0"
-                                IsVisible="{Binding Status.HasDaemonOperationError}">
-                        <TextBlock Classes="warning" />
-                        <TextBlock Text="{Binding Status.DaemonOperationError}" TextWrapping="Wrap"
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,14,0,0"
+                          IsVisible="{Binding Status.HasDaemonOperationError}">
+                        <TextBlock Classes="warning" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status.DaemonOperationError}" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
+                    </Grid>
 
                     <!-- An edit was discarded because the daemon changed underneath it (#787). Discarding
                          is the right call - the alternative was writing one daemon's settings into
                          another's file - but it is still something the artist did, and the save chip
                          going quiet explains nothing. Shown here rather than as a health issue because it
                          is an event, not a state: it describes something that already happened. -->
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0"
-                                IsVisible="{Binding Status.HasDiscardedChangeNotice}">
-                        <TextBlock Classes="warning" />
-                        <TextBlock Text="{Binding Status.DiscardedChangeNotice}" TextWrapping="Wrap"
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,14,0,0"
+                          IsVisible="{Binding Status.HasDiscardedChangeNotice}">
+                        <TextBlock Classes="warning" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status.DiscardedChangeNotice}" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
+                    </Grid>
 
                     <!-- Missing .NET runtime (#786, D2). OpenTabletDriver's official Windows build is
                          framework-dependent, and so is OTA, so a machine with no .NET 10 cannot normally reach
@@ -289,13 +156,90 @@
                                Text="{Binding RuntimeInstallOutcome}"
                                IsVisible="{Binding HasRuntimeInstallOutcome}"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
                 </StackPanel>
-            </c:Section>
-            </StackPanel>
 
-            <StackPanel Grid.Column="1" VerticalAlignment="Top" Spacing="16">
+                <!-- Acting on the daemon is a menu because Start, Restart and Stop are each shown on their own
+                     condition and a row of them would mostly be hidden. OpenTabletDriver's own window opens
+                     from the status bar (SettingsFooterView), on every page. -->
+                <c:IconButton Grid.Column="1" VerticalAlignment="Top"
+                              Icon="{StaticResource IconDotsHorizontal}"
+                              ToolTip.Tip="Daemon actions"
+                              AutomationProperties.Name="Daemon actions">
+                    <c:IconButton.Flyout>
+                        <MenuFlyout>
+                            <!-- The header follows what pressing it will do: "Refresh status"
+                                 connected, where it reloads settings without reopening the
+                                 connection, and "Reconnect" disconnected, where it opens one. A
+                                 single name described only one of the two (#912, #949). -->
+                            <MenuItem Header="{Binding Status.RefreshActionLabel}"
+                                      Command="{Binding Status.RefreshCommand}"
+                                      IsEnabled="{Binding !Status.IsDaemonBusy}" />
+                            <Separator />
+                            <MenuItem Header="Start"
+                                      Command="{Binding Status.StartDaemonCommand}"
+                                      IsVisible="{Binding Status.ShowStartButton}"
+                                      IsEnabled="{Binding !Status.IsDaemonBusy}" />
+                            <MenuItem Header="Restart"
+                                      Command="{Binding Status.RestartDaemonCommand}"
+                                      IsVisible="{Binding Status.IsConnected}"
+                                      IsEnabled="{Binding !Status.IsDaemonBusy}" />
+                            <MenuItem Header="Stop"
+                                      Command="{Binding Status.StopDaemonCommand}"
+                                      IsVisible="{Binding Status.IsConnected}"
+                                      IsEnabled="{Binding !Status.IsDaemonBusy}"
+                                      Foreground="{DynamicResource ErrorBrush}" />
+                            <!-- A development tree can run OpenTabletDriver's window from source. -->
+                            <Separator IsVisible="{Binding Status.CanLaunchOtdUx}" />
+                            <MenuItem Header="Open OpenTabletDriver (dev build)"
+                                      Command="{Binding Status.LaunchOtdUxCommand}"
+                                      IsVisible="{Binding Status.CanLaunchOtdUx}" />
+                        </MenuFlyout>
+                    </c:IconButton.Flyout>
+                </c:IconButton>
+            </Grid>
 
-                <!-- The same issues Home shows for this page, repeated at the top of the column that owns
+            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,30,0,4" />
+
+            <!-- ── THE FACTS ────────────────────────────────────────────────────────────────
+                 Three short columns, and a line or a column is there only when it has something to say. A
+                 WrapPanel, so a column with nothing in it leaves no gap and a narrow window stacks them. -->
+            <WrapPanel>
+                <StackPanel x:Name="DaemonFacts" Width="264" Margin="0,20,40,0" IsVisible="{Binding ShowDaemonFacts}">
+                    <TextBlock Classes="Display section" Text="the daemon" Margin="0" />
+                    <TextBlock Classes="fact" IsVisible="{Binding Status.HasDaemonVersion}"
+                               Text="{Binding Status.DaemonVersion, StringFormat='OpenTabletDriver {0}'}" />
+                    <TextBlock Classes="fact quiet" IsVisible="{Binding Process.ShowProcessUptime}"
+                               Text="{Binding Process.ProcessUptime, StringFormat='Running for {0}'}" />
+                    <TextBlock Classes="fact quiet" IsVisible="{Binding Connection.ShowConnectionTiming}"
+                               Text="{Binding Connection.ConnectionLine}" />
+                    <TextBlock Classes="fact quiet" Text="Not connected" IsVisible="{Binding !Status.IsConnected}" />
+                </StackPanel>
+
+                <StackPanel x:Name="AppFacts" Width="264" Margin="0,20,40,0">
+                    <TextBlock Classes="Display section" Text="this app" Margin="0" />
+                    <TextBlock Classes="fact" Text="{Binding AppLine}" />
+                    <TextBlock Classes="fact quiet" Text="{Binding BuildLine}" />
+                </StackPanel>
+
+                <!-- Which OpenTabletDriver this is, named the way a person would: the .app bundle, not the
+                     binary four levels inside it. The full path is the link's tooltip. -->
+                <StackPanel x:Name="LocationFacts" Width="380" Margin="0,20,0,0" IsVisible="{Binding Status.HasDaemonSourcePath}">
+                    <TextBlock Classes="Display section" Text="where it is" Margin="0" />
+                    <TextBlock Classes="fact pathText" Text="{Binding LocationText}" />
+                    <Button Theme="{StaticResource LinkButton}" Margin="0,8,0,0" HorizontalAlignment="Left"
+                            Command="{Binding OpenContainingFolderCommand}"
+                            CommandParameter="{Binding Status.DaemonSourcePath}"
+                            ToolTip.Tip="{Binding Status.DaemonSourcePath}"
+                            AutomationProperties.Name="Open the folder holding this daemon">
+                        <TextBlock Text="Open folder" Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline" />
+                    </Button>
+                </StackPanel>
+            </WrapPanel>
+
+            <StackPanel Spacing="16" Margin="0,30,0,0">
+
+                <!-- The same issues Home shows for this page, repeated on the page that owns
                      them (#317). No Review button here: on Home it navigates to this page, and from this
                      page it would lead back to where the reader already is. The rows stay clickable. -->
                 <ItemsControl ItemsSource="{Binding DaemonIssues}" IsVisible="{Binding HasDaemonIssues}"
@@ -340,15 +284,8 @@
                 </ItemsControl>
 
 
-            <!-- The rest of this column, under the issues above it. Each card is conditional (external
-                 daemon, Linux-only package state, dev-only OTD UX), so on a released Windows build with
-                 the bundled daemon this area is empty and the page is just the diagram.
-
-                 Left-aligned, like the issues list. They are capped at 440 and the column is wider than
-                 that, so without it a card centred itself in the leftover space — which put the driver
-                 block adrift somewhere right of the card explaining which driver is in use, with a gap
-                 between them and nothing in it. The comment that used to sit here described a WrapPanel
-                 that had already stopped existing. -->
+            <!-- Each card is conditional (the macOS install offer, Linux-only package state), so on a released
+                 Windows build with the bundled daemon there is nothing here. -->
 
                     <!-- EXTERNAL DAEMON (#591): OTA connects to whatever daemon is already running — including
                          an officially-installed / separately-started OpenTabletDriver — and launches whichever
@@ -481,8 +418,7 @@
                             </Grid>
                         </StackPanel>
                     </c:Section>
-
             </StackPanel>
-        </Grid>
-    </StackPanel>
+        </StackPanel>
+    </Grid>
 </UserControl>

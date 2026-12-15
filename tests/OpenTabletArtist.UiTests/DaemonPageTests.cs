@@ -14,7 +14,8 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The Daemon page as it is drawn (#1043, #1042): a plain status list, and a banner that leads the page when the app refused a daemon.
+/// The Daemon page as it is drawn (#1043, #1042): the state as its heading, a
+/// sentence saying what it means, and the facts in columns under it.
 /// </summary>
 ///
 /// <remarks>
@@ -34,47 +35,48 @@ public class DaemonPageTests
         Assert.Null(ButtonNamed(shown.View, "Open OpenTabletDriver"));
     }
 
-    /// <summary>The banner and its button follow the refusal in both directions.</summary>
+    /// <summary>A refusal is the page's heading, with its reason and its button, and goes when the daemon does.</summary>
     [AvaloniaFact]
-    public void TheRefusalBannerAppearsAndGoesWithTheRefusal()
+    public void TheRefusalLeadsThePageAndGoesWithTheDaemon()
     {
         var connection = new FakeConnectionState();
         using var shown = Show(connection);
         var (view, window) = (shown.View, shown.Window);
 
-        Assert.False(Banner(view)?.IsEffectivelyVisible ?? false, "nothing is refused yet");
-        Assert.False(ButtonNamed(view, "Stop this daemon")?.IsEffectivelyVisible ?? false);
+        Assert.NotEqual("Wrong version", Headline(view).Text);
+        Assert.False(ButtonNamed(view, "Stop this daemon")!.IsEffectivelyVisible);
 
         connection.DaemonRefusalReason = "OpenTabletDriver 0.6.7 is running, but this version needs 0.6.8.";
         connection.IsDaemonRefused = true;
         Settle(window);
 
-        Assert.True(Banner(view)?.IsEffectivelyVisible ?? false, "the refusal has to reach the screen");
-        Assert.True(ButtonNamed(view, "Stop this daemon")?.IsEffectivelyVisible ?? false);
-        Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
-            t => t.Text?.Contains("0.6.7 is running") == true);
+        Assert.Equal("Wrong version", Headline(view).Text);
+        Assert.True(ButtonNamed(view, "Stop this daemon")!.IsEffectivelyVisible);
+        Assert.Contains(Visible(view), t => t?.Contains("0.6.7 is running") == true);
+        Assert.Contains("Not connected", Visible(view));
 
         connection.IsDaemonRefused = false;
         Settle(window);
 
-        Assert.False(Banner(view)?.IsEffectivelyVisible ?? false, "and leave it when the daemon goes");
+        Assert.NotEqual("Wrong version", Headline(view).Text);
+        Assert.False(ButtonNamed(view, "Stop this daemon")!.IsEffectivelyVisible);
     }
 
-    /// <summary>The banner leads the page: it is above the status, not somewhere beside it.</summary>
+    /// <summary>The page reads downwards: the heading, then the facts in columns beside each other.</summary>
     [AvaloniaFact]
-    public void TheBannerSitsAboveTheStatus()
+    public void TheFactsAreColumnsUnderTheHeading()
     {
-        var connection = new FakeConnectionState { IsDaemonRefused = true, DaemonRefusalReason = "wrong version" };
-        using var shown = Show(connection);
-        var (view, window) = (shown.View, shown.Window);
+        using var shown = Show(new FakeConnectionState { IsConnected = true, DaemonSourcePath = @"C:\OTD\OpenTabletDriver.Daemon.exe" });
+        var view = shown.View;
+        Point At(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value;
 
-        var banner = Banner(view)!;
-        var status = StatusHeading(view);
-
-        Assert.True(banner.TranslatePoint(default, view)!.Value.Y < status.TranslatePoint(default, view)!.Value.Y);
+        Assert.True(At("DaemonHeadline").Y < At("DaemonFacts").Y);
+        Assert.Equal(At("DaemonFacts").Y, At("AppFacts").Y);
+        Assert.Equal(At("AppFacts").Y, At("LocationFacts").Y);
+        Assert.True(At("DaemonFacts").X < At("AppFacts").X && At("AppFacts").X < At("LocationFacts").X);
     }
 
-    /// <summary>The daemon's location is a long path, and it has to stay inside the section it is listed in.
+    /// <summary>The daemon's location is a long path, and it has to stay inside the column it is listed in.
     /// It used to run on in one line past the section's edge and was cut off there, with the room to its
     /// right empty: a horizontal panel measures its children without a width limit, so the text never
     /// wrapped. The whole path is there, wrapped; the tooltip and the button still carry it too.</summary>
@@ -86,21 +88,22 @@ public class DaemonPageTests
         using var shown = Show(connection);
         var view = shown.View;
 
-        var section = view.GetVisualDescendants().OfType<Section>().First();
+        var section = view.FindControl<StackPanel>("LocationFacts")!;
         var text = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("pathText"));
 
-        Assert.Equal(path, text.Text);
+        Assert.Equal(path, text.Text!.Replace("\u200B", ""));
+        Assert.Contains("\\\u200BDaemon\\\u200B", text.Text);     // it may break after a folder, not inside a name
         var right = text.TranslatePoint(new Point(text.Bounds.Width, 0), view)!.Value.X;
         var sectionRight = section.TranslatePoint(new Point(section.Bounds.Width, 0), view)!.Value.X;
-        Assert.True(right <= sectionRight + 0.5, $"the path ends at {right}, past its section's edge at {sectionRight}");
+        Assert.True(right <= sectionRight + 0.5, $"the path ends at {right}, past its column's edge at {sectionRight}");
         Assert.True(text.Bounds.Height > text.FontSize * 2, "a path this long has to wrap onto more than one line");
     }
 
-    /// <summary>A development build leads the page with a banner that says so, and a bundled daemon does not.
+    /// <summary>A development build says so in the page's heading, and a bundled daemon does not.
     /// The two read the same everywhere else on the page (same version, both "ours"), so this is what stops a
     /// developer taking one for the other.</summary>
     [AvaloniaFact]
-    public void ADevelopmentBuildLeadsWithABanner_AndABundledDaemonDoesNot()
+    public void ADevelopmentBuildSaysSoInTheHeading_AndABundledDaemonDoesNot()
     {
         var baseDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "repo", "OpenTabletArtist", "bin", "Debug", "net10.0");
         var connection = new FakeConnectionState
@@ -115,25 +118,21 @@ public class DaemonPageTests
         window.Show();
         Settle(window);
 
-        IEnumerable<string?> Visible() => view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
-        Assert.Contains("Development build", Visible());
-        Assert.Contains(Visible(), t => t?.Contains("not the one a release bundles") == true);
-        var banner = view.GetVisualDescendants().OfType<Alert>().Single(a => a.IsEffectivelyVisible);
-        var status = StatusHeading(view);
-        Assert.True(banner.TranslatePoint(default, view)!.Value.Y < status.TranslatePoint(default, view)!.Value.Y, "the banner leads the page");
+        Assert.Equal("Connected to a development build", Headline(view).Text);
+        Assert.Contains(Visible(view), t => t?.Contains("not the one a release bundles") == true);
 
         connection.DaemonSourcePath = OpenTabletArtist.Domain.DaemonExePaths.BundledPath(baseDir);
         Settle(window);
 
-        Assert.DoesNotContain("Development build", Visible());
-        Assert.DoesNotContain(view.GetVisualDescendants().OfType<Alert>(), a => a.IsEffectivelyVisible);
+        Assert.Equal("Connected", Headline(view).Text);
+        Assert.DoesNotContain(Visible(view), t => t?.Contains("not the one a release bundles") == true);
         window.Close();
     }
 
-    private static TextBlock StatusHeading(DaemonView view) =>
-        view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "daemon" && t.IsEffectivelyVisible);
+    private static TextBlock Headline(DaemonView view) => view.FindControl<TextBlock>("DaemonHeadline")!;
 
-    private static Alert? Banner(DaemonView view) => view.GetVisualDescendants().OfType<Alert>().FirstOrDefault();
+    private static IEnumerable<string?> Visible(DaemonView view) =>
+        view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
 
     private static Button? ButtonNamed(DaemonView view, string content) =>
         view.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => (b.Content as string) == content);
