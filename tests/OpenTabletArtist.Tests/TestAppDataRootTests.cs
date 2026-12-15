@@ -70,15 +70,22 @@ public class TestAppDataRootTests
     [Fact]
     public void ASettingWrittenHereLandsInTheTemporaryRoot()
     {
-        AppSettings.Set("test.isolationProbe", "written");
-
         var settings = Path.Combine(AppPaths.LocalAppData, "settings.json");
 
-        Assert.True(File.Exists(settings), $"expected a settings file at {settings}");
-        Assert.StartsWith(
-            Path.GetFullPath(TestAppDataRoot.Path),
-            Path.GetFullPath(settings),
-            StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("test.isolationProbe", File.ReadAllText(settings));
+        // Held across the write and the reads, so a test in another collection that writes a preference
+        // (many view models do, without saying so) cannot swap the file out between them. Without this the
+        // check failed intermittently on Windows (18 Nov 2026).
+        lock (AppSettings.Gate)
+        {
+            AppSettings.Set("test.isolationProbe", "written");
+
+            Assert.False(AppSettings.LastWriteFailed, $"the write to {settings} failed");
+            Assert.True(File.Exists(settings), $"expected a settings file at {settings}");
+            Assert.StartsWith(
+                Path.GetFullPath(TestAppDataRoot.Path),
+                Path.GetFullPath(settings),
+                StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("test.isolationProbe", File.ReadAllText(settings));
+        }
     }
 }
