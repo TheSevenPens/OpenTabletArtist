@@ -62,6 +62,13 @@ public class SettingsFooterTests
         public ICommand SaveSettingsCommand => Save;
         public ICommand ReloadSettingsCommand => Reload;
         public ICommand RevertSettingsCommand => Revert;
+        public DaemonPage Daemon { get; } = new();
+    }
+
+    private sealed class DaemonPage
+    {
+        public Recording OpenOtd { get; } = new();
+        public ICommand OpenOtdUxCommand => OpenOtd;
     }
 
     private sealed class SessionState : System.ComponentModel.INotifyPropertyChanged
@@ -123,10 +130,10 @@ public class SettingsFooterTests
         window.Arrange(new Rect(0, 0, width, 600));
         Dispatcher.UIThread.RunJobs();
 
-        // The two actions. The notices' Dismiss link and the daemon's state are Buttons too, and have their own
-        // tests below.
+        // The two actions. The notices' Dismiss link, the daemon's state and OTD are Buttons too, and have their
+        // own tests below.
         var buttons = footer.GetVisualDescendants().OfType<Button>()
-            .Where(b => b.Name is not ("DismissNotices" or "DaemonStatus")).ToArray();
+            .Where(b => b.Name is not ("DismissNotices" or "DaemonStatus" or "OtdButton")).ToArray();
         return (window, state, buttons);
     }
 
@@ -139,6 +146,32 @@ public class SettingsFooterTests
         (Avalonia.Automation.AutomationProperties.GetName(b) ?? "").Split(',')[0];
 
     private static Button Named(Button[] buttons, string label) => buttons.Single(b => Label(b) == label);
+
+    // ── OpenTabletDriver's own window ────────────────────────────────────────────────────────────
+
+    /// <summary>On every page and whatever the settings are doing: opening OTD's window doesn't touch them.</summary>
+    [AvaloniaTheory]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, false)]    // disconnected
+    [InlineData(false, true, false)]     // busy
+    [InlineData(false, false, true)]     // paused, when Save and Revert are gone
+    public void TheOtdButton_IsAlwaysThere_AndOpensOpenTabletDriver(bool canEdit, bool busy, bool paused)
+    {
+        var (window, state, buttons) = Footer(canEdit, busy, paused);
+        var otd = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OtdButton");
+
+        Assert.Equal("OTD", otd.Content);
+        Assert.True(otd.IsEffectivelyVisible);
+        Assert.True(otd.IsEffectivelyEnabled);
+        Assert.Equal(Colors.White, BrushColor(otd.Foreground));
+        Assert.Equal(Color.Parse("#C026D3"), BrushColor(otd.Background));
+        otd.Command!.Execute(null);
+        Assert.Equal(1, state.Daemon.OpenOtd.Ran);
+        if (!paused)
+            Assert.All(buttons, b => Assert.True(
+                b.TranslatePoint(default, window)!.Value.X < otd.TranslatePoint(default, window)!.Value.X));
+        window.Close();
+    }
 
     // ── icons, and the unsaved-changes signal on Save ────────────────────────────────────────────
 

@@ -12,8 +12,7 @@
          in the order a person checks them.
 
          A daemon the app declined to attach to (#1042) leads the page, above everything else, with the
-         button that gets out of it. The window of OpenTabletDriver itself has a button that is always
-         there; if the window cannot be found, pressing it says where it looked. -->
+         button that gets out of it. -->
 
     <!-- Every daemon fact reads as one consistent property/value pair (#daemon-proplist): a muted label
          in the Auto column and its value in the * column, so values align down each block. State is
@@ -118,17 +117,12 @@
             <c:Section Width="420" VerticalAlignment="Top">
                 <StackPanel>
 
-                    <!-- The two things you do from here: open OpenTabletDriver's own window, and act on the
-                         daemon. The first is a button because it is the thing people come to this page for;
-                         the second is a menu because Start, Restart and Stop are each shown on their own
-                         condition and a row of them would mostly be hidden. -->
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <!-- Acting on the daemon is a menu because Start, Restart and Stop are each shown on their own
+                         condition and a row of them would mostly be hidden. OpenTabletDriver's own window opens
+                         from the status bar (SettingsFooterView), on every page. -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBlock Grid.Column="0" Classes="Display section" Text="daemon" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Content="Open OpenTabletDriver" VerticalAlignment="Center"
-                                Command="{Binding OpenOtdUxCommand}"
-                                Theme="{StaticResource AccentButton}" Padding="14,8"
-                                ToolTip.Tip="Opens OpenTabletDriver's own window. It edits the same driver, so changes made there will pause OpenTabletArtist until you reload." />
-                        <c:IconButton Grid.Column="2" VerticalAlignment="Center"
+                        <c:IconButton Grid.Column="1" VerticalAlignment="Center"
                                       Icon="{StaticResource IconDotsHorizontal}"
                                       ToolTip.Tip="Daemon actions"
                                       AutomationProperties.Name="Daemon actions">

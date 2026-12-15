@@ -43,9 +43,9 @@ public sealed class PenButtonsDiagram : Control
     public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
     public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
-    /// <summary>With <see cref="PointAtEnds"/>, the colour of the tip and the eraser, so the two parts the tab is about
-    /// stand out from the rest of the pen. Laid over the pen's own fill at <see cref="EndFillOpacity"/>: a tint, not a
-    /// block of colour.</summary>
+    /// <summary>With <see cref="PointAtEnds"/>, the colour of the nib and the eraser, so the two parts the tab is about
+    /// stand out from the rest of the pen. The eraser is tinted with it, at <see cref="EndFillOpacity"/>. The nib is
+    /// filled solid: it is a few pixels across, where a tint is lost against the outline around it.</summary>
     public IBrush? EndFillBrush { get => GetValue(EndFillBrushProperty); set => SetValue(EndFillBrushProperty, value); }
     public const double EndFillOpacity = 0.35;
 
@@ -95,9 +95,13 @@ public sealed class PenButtonsDiagram : Control
             // The body's own outline, filled again inside a band across each end: the shape stays exact, and the
             // outline is drawn over it again so the colour does not cover the edge.
             double top = PenDiagramGeometry.PenCenterY - 40, height = 80;
-            foreach (var end in new[] { PenArtwork.Tip(PenDiagramGeometry.PenLength), PenArtwork.Eraser(PenDiagramGeometry.PenLength) })
+            foreach (var (end, fill) in new[]
+                     {
+                         (PenArtwork.Nib(PenDiagramGeometry.PenLength), EndFillBrush),
+                         (PenArtwork.Eraser(PenDiagramGeometry.PenLength), tint),
+                     })
                 using (ctx.PushClip(new Rect(PenDiagramGeometry.PenLeft + end.From, top, end.To - end.From, height)))
-                    ctx.DrawGeometry(tint, outline, PenBody);
+                    ctx.DrawGeometry(fill, outline, PenBody);
         }
         if (outline is not null) ctx.DrawGeometry(null, outline, PenSeams);
     }

@@ -14,8 +14,7 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The Daemon page as it is drawn (#1043, #1042): a plain status list, a button for OpenTabletDriver's own
-/// window that is always there, and a banner that leads the page when the app refused a daemon.
+/// The Daemon page as it is drawn (#1043, #1042): a plain status list, and a banner that leads the page when the app refused a daemon.
 /// </summary>
 ///
 /// <remarks>
@@ -26,22 +25,13 @@ public class DaemonPageTests
 {
     private const double Width = 1100, Height = 900;
 
-    /// <summary>The button exists whatever the daemon is doing. It used to appear only when the connected
-    /// daemon had a window beside it, which left the page giving no sign the window existed.</summary>
-    [AvaloniaTheory]
-    [InlineData(false, false)]   // nothing running
-    [InlineData(true, false)]    // attached
-    [InlineData(false, true)]    // a daemon the app declined
-    public void TheOpenTabletDriverButtonIsAlwaysThere(bool connected, bool refused)
+    /// <summary>OpenTabletDriver's own window opens from the status bar, on every page, so not from here too.</summary>
+    [AvaloniaFact]
+    public void ThePageHasNoButtonForOpenTabletDriversWindow()
     {
-        var connection = new FakeConnectionState { IsConnected = connected, IsDaemonRefused = refused };
-        using var shown = Show(connection);
-        var (view, window) = (shown.View, shown.Window);
+        using var shown = Show(new FakeConnectionState { IsConnected = true });
 
-        var button = ButtonNamed(view, "Open OpenTabletDriver");
-        Assert.NotNull(button);
-        Assert.True(button!.IsEffectivelyVisible);
-        Assert.True(button.IsEffectivelyEnabled);
+        Assert.Null(ButtonNamed(shown.View, "Open OpenTabletDriver"));
     }
 
     /// <summary>The banner and its button follow the refusal in both directions.</summary>
@@ -79,7 +69,7 @@ public class DaemonPageTests
         var (view, window) = (shown.View, shown.Window);
 
         var banner = Banner(view)!;
-        var status = ButtonNamed(view, "Open OpenTabletDriver")!;
+        var status = StatusHeading(view);
 
         Assert.True(banner.TranslatePoint(default, view)!.Value.Y < status.TranslatePoint(default, view)!.Value.Y);
     }
@@ -129,7 +119,7 @@ public class DaemonPageTests
         Assert.Contains("Development build", Visible());
         Assert.Contains(Visible(), t => t?.Contains("not the one a release bundles") == true);
         var banner = view.GetVisualDescendants().OfType<Alert>().Single(a => a.IsEffectivelyVisible);
-        var status = ButtonNamed(view, "Open OpenTabletDriver")!;
+        var status = StatusHeading(view);
         Assert.True(banner.TranslatePoint(default, view)!.Value.Y < status.TranslatePoint(default, view)!.Value.Y, "the banner leads the page");
 
         connection.DaemonSourcePath = OpenTabletArtist.Domain.DaemonExePaths.BundledPath(baseDir);
@@ -139,6 +129,9 @@ public class DaemonPageTests
         Assert.DoesNotContain(view.GetVisualDescendants().OfType<Alert>(), a => a.IsEffectivelyVisible);
         window.Close();
     }
+
+    private static TextBlock StatusHeading(DaemonView view) =>
+        view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "daemon" && t.IsEffectivelyVisible);
 
     private static Alert? Banner(DaemonView view) => view.GetVisualDescendants().OfType<Alert>().FirstOrDefault();
 

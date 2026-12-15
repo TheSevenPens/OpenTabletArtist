@@ -23,10 +23,11 @@
             <!-- Pivots only; the switcher moved to the shell top bar (#switcher-in-shell). -->
             <Grid>
                 <!-- Pivots — the pen's sub-sections. RadioButtons switched by ElementName; content gates on
-                     #XTab.IsChecked. Three, named for what they hold:
+                     #XTab.IsChecked. Five, named for what they hold:
                        basics    how the pen moves and presses, and the tip and eraser
                        pressure  the pressure switch, curve and smoothing
                        tilt      whether apps receive the pen's tilt, and two live pictures of it
+                       rotation  whether apps receive the pen's barrel rotation, and a live picture of it
                        buttons   the barrel buttons and the pen diagram
                      "buttons" is last so the first two sit where they always have, and it is hidden on a pen
                      with no barrel buttons. It was split back out of "basics" (which held the buttons, the
@@ -40,6 +41,8 @@
                     <RadioButton Content="pressure" x:Name="DynamicsTab"
                                  Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
                     <RadioButton Content="tilt" x:Name="TiltTab"
+                                 Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                    <RadioButton Content="rotation" x:Name="RotationTab"
                                  Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
                     <RadioButton Content="buttons" x:Name="ButtonsTab"
                                  IsVisible="{Binding HasPenButtons}"
@@ -195,6 +198,55 @@
                                                PenBrush="{DynamicResource TextPrimaryBrush}"
                                                AccentBrush="{DynamicResource AccentBrush}" />
                         <TextBlock Text="{Binding LiveAltitudeText}" FontSize="17" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+                </c:Section>
+            </StackPanel>
+
+            </WrapPanel>
+        </ScrollViewer>
+
+        <!-- ROTATION — the pen's barrel rotation, laid out as the tilt tab is: the Enabled / Disabled bar, then a live
+             picture. The bar is greyed out, with the reason, when the output doesn't send rotation to apps: Windows
+             Ink doesn't, Windows Pen Pointer does. The picture comes from the tablet's own reports, so it moves
+             either way, for a pen that reports rotation. -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #RotationTab.IsChecked}">
+            <WrapPanel ItemSpacing="32" LineSpacing="20" Margin="0,12,0,0">
+
+            <StackPanel Width="240" VerticalAlignment="Top">
+                <TextBlock Text="rotation" Classes="Display section" />
+                <c:Section Margin="0,12,0,0" HorizontalAlignment="Left" Width="240">
+                    <StackPanel Spacing="12">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left"
+                                    IsEnabled="{Binding RotationAvailable}">
+                            <RadioButton Classes="segment" Content="Enabled"
+                                         IsChecked="{Binding RotationEnabled, Mode=OneWay}"
+                                         Command="{Binding TurnRotationOnCommand}" />
+                            <RadioButton Classes="segment" Content="Disabled"
+                                         IsChecked="{Binding DisableRotation, Mode=OneWay}"
+                                         Command="{Binding TurnRotationOffCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding RotationNote}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}"
+                                   IsVisible="{Binding !RotationAvailable}" />
+                    </StackPanel>
+                </c:Section>
+            </StackPanel>
+
+            <StackPanel Width="260" VerticalAlignment="Top">
+                <TextBlock Text="barrel rotation" Classes="Display section" />
+                <TextBlock Text="How far the pen is turned in your fingers. Only some pens report it, such as Wacom's Art Pen."
+                           TextWrapping="Wrap" Margin="0,6,0,0"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+                <c:Section Padding="12,10" Margin="0,12,0,0">
+                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <c:BarrelRotationDiagram Rotation="{Binding LiveRotation}"
+                                                 TrackBrush="{DynamicResource TextMutedBrush}"
+                                                 LabelBrush="{DynamicResource TextMutedBrush}"
+                                                 PenBrush="{DynamicResource TextPrimaryBrush}"
+                                                 AccentBrush="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="{Binding LiveRotationText}" FontSize="17" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                     </StackPanel>
                 </c:Section>

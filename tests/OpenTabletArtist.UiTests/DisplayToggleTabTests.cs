@@ -212,6 +212,9 @@ public class DisplayToggleTabTests
         Assert.True(row.IsEffectivelyVisible);
         Assert.False(keys.IsEffectivelyVisible);   // "Not set" instead
         Assert.False(remove.IsEffectivelyVisible); // nothing to remove
+        // What the button draws, after its theme: capitals, as on Remove beside it.
+        string Drawn(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible).Text!;
+        Assert.Equal("ASSIGN…", Drawn(view.FindControl<Button>("DisplayToggleAssignShortcut")!));
 
         dialogs.HotkeyResult = new HotkeyChord(KeyModifiers.Control | KeyModifiers.Alt, Key.M);
         view.FindControl<Button>("DisplayToggleAssignShortcut")!.Command!.Execute(null);
@@ -219,6 +222,8 @@ public class DisplayToggleTabTests
         Assert.Equal(dialogs.HotkeyResult, monitor.Chord);
         Assert.True(keys.IsEffectivelyVisible);
         Assert.Equal(dialogs.HotkeyResult.Display, keys.Text);
+        Assert.Equal("CHANGE…", Drawn(view.FindControl<Button>("DisplayToggleAssignShortcut")!));
+        Assert.Equal("REMOVE", Drawn(remove));
         // The Hotkeys page draws the same object, so it shows the new chord too.
         Assert.Equal(dialogs.HotkeyResult.Display, hotkeys.Actions.Single().ChordDisplay);
         Assert.EndsWith("goes back.", hotkeys.MonitorHotkeyBackText);
