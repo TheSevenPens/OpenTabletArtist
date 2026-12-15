@@ -211,18 +211,19 @@ public sealed class PenPoseDiagram : Control
 
     private void DrawPen(DrawingContext ctx, PenPose pose, double turned, IBrush accentBrush, bool striped)
     {
-        // The pen's parts are set by brightness rather than taken as they are, so the grip is darker than the barrel
-        // and both stand off the page in light and dark themes alike.
+        // One light colour from end to end, like most pens: a dark grip or a band would make it look like one
+        // particular model. Only the nib and the buttons are darker. They are set by brightness rather than taken as
+        // they are, so they stand off the body in light and dark themes alike.
         var tint = ColorOf(BarrelBrush, Color.FromRgb(0xD8, 0xDC, 0xE8));
         var accent = ColorOf(accentBrush, Colors.HotPink);
-        Color barrel = Mix(WithPeak(tint, 255), Colors.White, 0.5), grip = WithPeak(tint, 118),
-            button = WithPeak(tint, 222), nib = WithPeak(tint, 84);
+        Color barrel = Mix(WithPeak(tint, 255), Colors.White, 0.5), button = WithPeak(tint, 185),
+            nib = WithPeak(tint, 84);
 
         // Along the pen from the tip: from, to, radius at each, colour.
         (double From, double To, double R0, double R1, Color Color)[] parts =
         [
-            (0, 0.3, 0.05, 0.08, nib), (0.3, 1.6, 0.15, 0.4, grip), (1.6, 4.3, 0.4, 0.46, grip),
-            (4.3, 4.45, 0.47, 0.47, accent), (4.45, 7.7, 0.46, 0.36, barrel), (7.7, PenLength, 0.36, TopRadius, barrel),
+            (0, 0.3, 0.05, 0.08, nib), (0.3, 1.6, 0.15, 0.4, barrel), (1.6, 4.3, 0.4, 0.46, barrel),
+            (4.3, 7.7, 0.46, 0.36, barrel), (7.7, PenLength, 0.36, TopRadius, barrel),
         ];
         bool topFacesViewer = pose.Axis.Dot(ToEye) >= 0;
         foreach (var p in topFacesViewer ? parts : parts.Reverse())   // far parts first
