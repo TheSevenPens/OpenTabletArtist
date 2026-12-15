@@ -190,9 +190,12 @@
                                   TrackBrush="{DynamicResource TextMutedBrush}"
                                   TextBrush="{DynamicResource TextPrimaryBrush}"
                                   BarrelBrush="{DynamicResource PenDiagramFillBrush}"
-                                  AccentBrush="{DynamicResource AccentBrush}" />
+                                  RotationBrush="{DynamicResource PenRotationBrush}"
+                                  AzimuthBrush="{DynamicResource PenAzimuthBrush}"
+                                  AltitudeBrush="{DynamicResource PenAltitudeBrush}" />
                 <!-- Each number has a flat picture, for when the 3D one is seen nearly edge on. Kept to a width so
-                     they stay under the pen on a wide page, and shrunk on a narrow one, which leaves the pen more room. -->
+                     they stay under the pen on a wide page, and shrunk on a narrow one, which leaves the pen more room.
+                     Each angle has its own colour, the same here as in the picture. -->
                 <Border Grid.Row="1" MaxWidth="760" BorderBrush="{DynamicResource DividerBrush}"
                         BorderThickness="0,1,0,0" Padding="0,12,0,4">
                     <Viewbox StretchDirection="DownOnly">
@@ -201,7 +204,7 @@
                                 <c:PenAngleGlyph Kind="Azimuth" Angle="{Binding LiveAzimuth}" Altitude="{Binding LiveAltitude}"
                                                  TrackBrush="{DynamicResource TextMutedBrush}"
                                                  PenBrush="{DynamicResource TextPrimaryBrush}"
-                                                 AccentBrush="{DynamicResource AccentBrush}" />
+                                                 ArcBrush="{DynamicResource PenAzimuthBrush}" />
                                 <!-- Wide enough for "360°", so the charts stand still as the numbers change. -->
                                 <StackPanel VerticalAlignment="Center" MinWidth="64">
                                     <TextBlock Text="azimuth" FontSize="15" Foreground="{DynamicResource TextMutedBrush}" />
@@ -213,7 +216,7 @@
                                 <c:PenAngleGlyph Kind="Altitude" Angle="{Binding LiveAltitude}"
                                                  TrackBrush="{DynamicResource TextMutedBrush}"
                                                  PenBrush="{DynamicResource TextPrimaryBrush}"
-                                                 AccentBrush="{DynamicResource AccentBrush}" />
+                                                 ArcBrush="{DynamicResource PenAltitudeBrush}" />
                                 <!-- Wide enough for "360°", so the charts stand still as the numbers change. -->
                                 <StackPanel VerticalAlignment="Center" MinWidth="64">
                                     <TextBlock Text="altitude" FontSize="15" Foreground="{DynamicResource TextMutedBrush}" />
@@ -225,7 +228,7 @@
                                 <c:PenAngleGlyph Kind="Rotation" Angle="{Binding LiveRotation}"
                                                  TrackBrush="{DynamicResource TextMutedBrush}"
                                                  PenBrush="{DynamicResource TextPrimaryBrush}"
-                                                 AccentBrush="{DynamicResource AccentBrush}" />
+                                                 ArcBrush="{DynamicResource PenRotationBrush}" />
                                 <!-- Wide enough for "360°", so the charts stand still as the numbers change. -->
                                 <StackPanel VerticalAlignment="Center" MinWidth="64">
                                     <TextBlock Text="rotation" FontSize="15" Foreground="{DynamicResource TextMutedBrush}" />

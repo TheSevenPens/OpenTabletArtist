@@ -544,6 +544,31 @@ public class PenTabsTests
         window.Close();
     }
 
+    /// <summary>Each chart is matched to its arc in the picture by colour, so the two must agree and no two angles
+    /// may share one, in every skin.</summary>
+    [AvaloniaFact]
+    public void EachAngle_HasAColourOfItsOwn_TheSameInThePictureAndItsChart()
+    {
+        var skins = new[] { Avalonia.Styling.ThemeVariant.Light, Avalonia.Styling.ThemeVariant.Dark,
+            Services.ThemeService.AnimeVariant, Services.ThemeService.DarkSakuraVariant, Services.ThemeService.CustomVariant };
+        var (window, view) = Page(Vm(WinInkAbsolute));
+        Select(view, "OrientationTab");
+        foreach (var skin in skins)
+        {
+            window.RequestedThemeVariant = skin;
+            Dispatcher.UIThread.RunJobs();
+
+            static Avalonia.Media.Color Of(Avalonia.Media.IBrush? b) => Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(b).Color;
+            var pen = Visible<PenPoseDiagram>(view).Single();
+            var charts = Visible<PenAngleGlyph>(view).ToDictionary(g => g.Kind, g => Of(g.ArcBrush));
+            Assert.Equal(Of(pen.AzimuthBrush), charts[PenAngleKind.Azimuth]);
+            Assert.Equal(Of(pen.AltitudeBrush), charts[PenAngleKind.Altitude]);
+            Assert.Equal(Of(pen.RotationBrush), charts[PenAngleKind.Rotation]);
+            Assert.Equal(3, charts.Values.Distinct().Count());
+        }
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void ThePenPicture_IsNotOnBasics()
     {

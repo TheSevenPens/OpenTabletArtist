@@ -31,8 +31,12 @@ public sealed class PenPoseDiagram : Control
         AvaloniaProperty.Register<PenPoseDiagram, IBrush?>(nameof(TextBrush));
     public static readonly StyledProperty<IBrush?> BarrelBrushProperty =
         AvaloniaProperty.Register<PenPoseDiagram, IBrush?>(nameof(BarrelBrush));
-    public static readonly StyledProperty<IBrush?> AccentBrushProperty =
-        AvaloniaProperty.Register<PenPoseDiagram, IBrush?>(nameof(AccentBrush));
+    public static readonly StyledProperty<IBrush?> RotationBrushProperty =
+        AvaloniaProperty.Register<PenPoseDiagram, IBrush?>(nameof(RotationBrush));
+    public static readonly StyledProperty<IBrush?> AzimuthBrushProperty =
+        AvaloniaProperty.Register<PenPoseDiagram, IBrush?>(nameof(AzimuthBrush));
+    public static readonly StyledProperty<IBrush?> AltitudeBrushProperty =
+        AvaloniaProperty.Register<PenPoseDiagram, IBrush?>(nameof(AltitudeBrush));
 
     /// <summary>Which way the pen leans, degrees: 0 toward +X, increasing toward +Y.</summary>
     public double? Azimuth { get => GetValue(AzimuthProperty); set => SetValue(AzimuthProperty, value); }
@@ -46,12 +50,16 @@ public sealed class PenPoseDiagram : Control
     public IBrush? TextBrush { get => GetValue(TextBrushProperty); set => SetValue(TextBrushProperty, value); }
     /// <summary>The pen's tint. The grip, the barrel and the buttons are lighter and darker shades of it.</summary>
     public IBrush? BarrelBrush { get => GetValue(BarrelBrushProperty); set => SetValue(BarrelBrushProperty, value); }
-    public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
+    /// <summary>The colour of each angle's arc. The chart under the picture uses the same one.</summary>
+    public IBrush? RotationBrush { get => GetValue(RotationBrushProperty); set => SetValue(RotationBrushProperty, value); }
+    public IBrush? AzimuthBrush { get => GetValue(AzimuthBrushProperty); set => SetValue(AzimuthBrushProperty, value); }
+    public IBrush? AltitudeBrush { get => GetValue(AltitudeBrushProperty); set => SetValue(AltitudeBrushProperty, value); }
 
     static PenPoseDiagram()
     {
         AffectsRender<PenPoseDiagram>(AzimuthProperty, AltitudeProperty, RotationProperty, PromptProperty,
-            TrackBrushProperty, TextBrushProperty, BarrelBrushProperty, AccentBrushProperty);
+            TrackBrushProperty, TextBrushProperty, BarrelBrushProperty, RotationBrushProperty, AzimuthBrushProperty,
+            AltitudeBrushProperty);
     }
 
     // The picture is laid out at this size, then scaled to fill the room it is given.
@@ -62,7 +70,9 @@ public sealed class PenPoseDiagram : Control
     private const double DialRadius = 3.4, SheetX = 6.8, SheetY = 5.2;
     private const int Facets = 44;
     // Above this the pen is upright: it leans nowhere, so there is no direction to draw.
-    private const double UprightAltitude = 88;
+    internal const double UprightAltitude = 88;
+    // The three angles' arcs, and the hand and dot that end one, are drawn alike. Only the colour tells them apart.
+    private const double ArcWidth = 3.2, HandWidth = 2.8, DotRadius = 5.5;
 
     // The eye: in front of the tablet, 36° above it, far enough back that the perspective is slight.
     private const double EyeElevation = 36 * Math.PI / 180, EyeDistance = 44, UnitsToPixels = 25.8;
@@ -99,7 +109,7 @@ public sealed class PenPoseDiagram : Control
 
         var track = TrackBrush ?? Brushes.Gray;
         var text = TextBrush ?? Brushes.Gray;
-        var accent = AccentBrush ?? Brushes.HotPink;
+        var rotation = RotationBrush ?? Brushes.HotPink;
 
         DrawTablet(ctx, track, text);
         if (!HasPen)
@@ -110,18 +120,18 @@ public sealed class PenPoseDiagram : Control
 
         double azimuth = Azimuth ?? 0, altitude = Altitude ?? 90;
         var pose = new PenPose(azimuth, altitude);
-        if (altitude <= UprightAltitude) DrawLean(ctx, azimuth, altitude, text);
+        if (altitude <= UprightAltitude) DrawLean(ctx, azimuth, altitude, AzimuthBrush ?? Brushes.RoyalBlue, AltitudeBrush ?? Brushes.DarkOrange);
 
         if (Rotation is double turned)
         {
-            DrawRing(ctx, pose, turned, track, accent, front: false);
-            DrawPen(ctx, pose, turned, accent, striped: true);
-            DrawRing(ctx, pose, turned, track, accent, front: true);
+            DrawRing(ctx, pose, turned, track, rotation, front: false);
+            DrawPen(ctx, pose, turned, rotation, striped: true);
+            DrawRing(ctx, pose, turned, track, rotation, front: true);
         }
         else
         {
             // Nothing says which way the buttons face, so show them where a hand would have them.
-            DrawPen(ctx, pose, 110, accent, striped: false);
+            DrawPen(ctx, pose, 110, rotation, striped: false);
         }
     }
 
@@ -144,8 +154,9 @@ public sealed class PenPoseDiagram : Control
             DrawCentered(ctx, $"{d}°", Project(OnDial(DialRadius + (d % 180 == 0 ? 0.85 : 1.05), d)), track, 12);
     }
 
-    /// <summary>The shadow, the way the pen leans round from 0°, and how far it is tipped over.</summary>
-    private static void DrawLean(DrawingContext ctx, double azimuth, double altitude, IBrush text)
+    /// <summary>The shadow, the azimuth (which way the pen leans, round from 0° on the tablet) and the altitude (how
+    /// far it stands up off the tablet).</summary>
+    private static void DrawLean(DrawingContext ctx, double azimuth, double altitude, IBrush azimuthBrush, IBrush altitudeBrush)
     {
         double reach = PenLength * Math.Cos(altitude * Math.PI / 180);
         Vec3 along = OnDial(1, azimuth), across = OnDial(0.4, azimuth + 90);
@@ -153,18 +164,20 @@ public sealed class PenPoseDiagram : Control
             ctx.DrawGeometry(Brushes.Black, null, Shape([Project(across * 0.2), Project(along * reach + across),
                 Project(along * reach + across * -1), Project(across * -0.2)]));
 
-        // From the tablet up to the pen, in the upright plane the pen leans in.
+        // Altitude: from the tablet up to the pen, in the upright plane the pen leans in.
         var lean = Enumerable.Range(0, 25).Select(i => altitude * i / 24 * Math.PI / 180)
             .Select(a => along * (DialRadius * Math.Cos(a)) + new Vec3(0, 0, DialRadius * Math.Sin(a))).ToArray();
-        using (ctx.PushOpacity(0.06))
-            ctx.DrawGeometry(text, null, Shape(lean.Prepend(default).Select(Project).ToArray()));
-        var dashed = new Pen(text, 1.4, new DashStyle([3, 3], 0));
-        ctx.DrawGeometry(null, dashed, Path(lean));
-        ctx.DrawLine(dashed, Project(default), Project(along * DialRadius));
+        using (ctx.PushOpacity(0.12))
+            ctx.DrawGeometry(altitudeBrush, null, Shape(lean.Prepend(default).Select(Project).ToArray()));
+        ctx.DrawGeometry(null, new Pen(altitudeBrush, ArcWidth, lineCap: PenLineCap.Round), Path(lean));
 
+        // Azimuth: round the dial from 0°, with a hand from the tip, as the rotation ring has one from the barrel.
         int steps = Math.Max(1, (int)Math.Ceiling(azimuth / 5));
-        ctx.DrawGeometry(null, new Pen(text, 2.2, lineCap: PenLineCap.Round),
+        ctx.DrawGeometry(null, new Pen(azimuthBrush, ArcWidth, lineCap: PenLineCap.Round),
             Path(Enumerable.Range(0, steps + 1).Select(i => OnDial(DialRadius, azimuth * i / steps))));
+        var end = Project(along * DialRadius);
+        ctx.DrawLine(new Pen(azimuthBrush, HandWidth, lineCap: PenLineCap.Round), Project(default), end);
+        ctx.DrawEllipse(azimuthBrush, null, end, DotRadius, DotRadius);
     }
 
     /// <summary>The half of the rotation ring in front of the pen, or the half behind it, so the pen can be painted
@@ -172,7 +185,7 @@ public sealed class PenPoseDiagram : Control
     private static void DrawRing(DrawingContext ctx, PenPose pose, double turned, IBrush track, IBrush accent, bool front)
     {
         var line = new Pen(track, 1.4);
-        var swept = new Pen(accent, 3.2, lineCap: PenLineCap.Round);
+        var swept = new Pen(accent, ArcWidth, lineCap: PenLineCap.Round);
         const int steps = 120;
         for (int i = 0; i < steps; i++) Arc(line, 360.0 * i / steps, 360.0 * (i + 1) / steps);
         for (int d = 0; d < 360; d += 45)
@@ -186,8 +199,8 @@ public sealed class PenPoseDiagram : Control
 
         if (FacesViewer(pose, turned) != front) return;
         var end = Project(pose.At(RingAt, turned, RingRadius));
-        ctx.DrawLine(new Pen(accent, 2.8, lineCap: PenLineCap.Round), Project(pose.At(RingAt, turned, 0.43)), end);
-        ctx.DrawEllipse(accent, null, end, 5.5, 5.5);
+        ctx.DrawLine(new Pen(accent, HandWidth, lineCap: PenLineCap.Round), Project(pose.At(RingAt, turned, 0.43)), end);
+        ctx.DrawEllipse(accent, null, end, DotRadius, DotRadius);
 
         void Arc(Pen pen, double from, double to)
         {
