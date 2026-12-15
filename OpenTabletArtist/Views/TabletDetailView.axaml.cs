@@ -50,7 +50,7 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         // The view model outlives this view (the shell keeps one per tablet) but is only told about display
         // changes while the view is attached, so a change made while another page was showing would
         // otherwise still be listed here. Subscribe first, then read, so nothing falls between the two.
-        Vm?.RefreshDisplaysCommand.Execute(null);
+        Vm?.Mapping.RefreshDisplaysCommand.Execute(null);
         // Live device-report stream feeds the aux-button highlight (Buttons tab) and the wheel gauge
         // (Wheels tab), so watch those tabs.
         ButtonsTab.IsCheckedChanged += OnLiveTabChanged;
@@ -73,7 +73,7 @@ public partial class TabletDetailView : UserControl, ITabbedContent
     }
 
     private void OnActiveAreaCommitted(object? sender, ActiveAreaEdit e) =>
-        _ = Vm?.CommitActiveArea(e.Width, e.Height, e.CenterX, e.CenterY);
+        _ = Vm?.Mapping.CommitActiveArea(e.Width, e.Height, e.CenterX, e.CenterY);
 
     // Calibration report moved off the tab into a dialog (#500/#501): open it over this window, bound to
     // the same results the tab shows.
@@ -158,7 +158,7 @@ public partial class TabletDetailView : UserControl, ITabbedContent
     }
 
     private void OnScreensChanged(object? sender, EventArgs e) =>
-        Vm?.RefreshDisplaysCommand.Execute(null);
+        Vm?.Mapping.RefreshDisplaysCommand.Execute(null);
 
     // A deep-link arriving while the page is already shown — clear the pending flag (we're handling it
     // live) and switch tabs.

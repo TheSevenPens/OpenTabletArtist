@@ -52,7 +52,7 @@ public class CalibrationErrorMapColumnTests
         var window = new Window { Content = view, Width = width, Height = 900 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        vm.Displays = [display]; // after the view's own load, which reads the (headless: no) displays
+        vm.Mapping.Displays = [display]; // after the view's own load, which reads the (headless: no) displays
         view.FindControl<RadioButton>("CalibrationTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         return (window, view, vm);

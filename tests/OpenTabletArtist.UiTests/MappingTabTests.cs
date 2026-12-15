@@ -162,7 +162,7 @@ public class MappingTabTests
         var box = RotationBox(view);
         Assert.True(box.IsEffectivelyEnabled);
 
-        vm.SelectedRotation = ((IEnumerable<RotationOption>)box.ItemsSource!).Single(o => o.Degrees == 90);
+        vm.Mapping.SelectedRotation = ((IEnumerable<RotationOption>)box.ItemsSource!).Single(o => o.Degrees == 90);
         Dispatcher.UIThread.RunJobs();
         Assert.False(box.IsEffectivelyEnabled);
 

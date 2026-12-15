@@ -197,7 +197,7 @@ public class CalibrationResultsTests
         var window = new Window { Content = view, Width = 1400, Height = 900 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        vm.Displays = [new DisplayInfo(1, "Test", 1920, 1080, 0, 0, IsPrimary: true)];
+        vm.Mapping.Displays = [new DisplayInfo(1, "Test", 1920, 1080, 0, 0, IsPrimary: true)];
         view.FindControl<RadioButton>("CalibrationTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
 
