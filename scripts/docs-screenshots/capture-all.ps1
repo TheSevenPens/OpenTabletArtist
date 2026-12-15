@@ -87,6 +87,7 @@ $targets = @(
     @('health',             'Health*',  $null),
     @('tablet-about',       'tablet',   'about'),
     @('tablet-mapping',     'tablet',   'mapping'),
+    @('tablet-display-toggle', 'tablet', 'display toggle'),
     @('tablet-calibration', 'tablet',   'calibration'),
     @('tablet-buttons',     'tablet',   'buttons'),
     @('tablet-wheels',      'tablet',   'wheels'),
