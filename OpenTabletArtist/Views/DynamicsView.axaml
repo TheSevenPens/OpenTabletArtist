@@ -179,13 +179,13 @@
                          raw pressure, the second the pressure after the curve + smoothing. -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                         <StackPanel Grid.Column="0" Spacing="6">
-                            <TextBlock Text="Draw with raw pressure" TextWrapping="Wrap" />
+                            <TextBlock Text="Before pressure processing" TextWrapping="Wrap" />
                             <ctrl:Canvas CornerRadius="0" Padding="0" ClipToBounds="True" Height="300">
                                 <ctrl:PenTestCanvas x:Name="PreviewCanvas" BrushMode="PressureToSize" FocusWhenLoaded="False" />
                             </ctrl:Canvas>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="Draw with processed pressure" TextWrapping="Wrap" />
+                            <TextBlock Text="After pressure processing" TextWrapping="Wrap" />
                             <ctrl:Canvas CornerRadius="0" Padding="0" ClipToBounds="True" Height="300">
                                 <ctrl:PenTestCanvas x:Name="PreviewCanvas2" BrushMode="PressureToSize" FocusWhenLoaded="False" />
                             </ctrl:Canvas>

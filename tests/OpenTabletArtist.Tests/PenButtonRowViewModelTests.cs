@@ -58,7 +58,8 @@ public class PenButtonRowViewModelTests
         Assert.True(row.IsDefaultAction);
         Assert.Equal("Barrel Switch", row.StateText);
         // Who decides what it does is written under it, now that the card has the room.
-        Assert.Contains("drawing software", row.DefaultDetail);
+        Assert.Equal("Your drawing software decides what to do. Usually this will result in a right-click or context menu.",
+            row.DefaultDetail);
     }
 
     [Fact]

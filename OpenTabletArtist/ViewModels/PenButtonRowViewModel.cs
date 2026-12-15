@@ -122,7 +122,7 @@ public partial class PenButtonRowViewModel : ObservableObject
     /// <summary>The note under a recorded shortcut: how long its keys stay down.</summary>
     public string ShortcutNote => "Held while you hold the button.";
 
-    private const string DefaultActionHelp = "Right-click or context menu. Your drawing software decides what it does.";
+    private const string DefaultActionHelp = "Your drawing software decides what to do. Usually this will result in a right-click or context menu.";
 
     partial void OnActionChanged(PenButtonAction value)
     {
