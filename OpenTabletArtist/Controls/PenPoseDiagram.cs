@@ -63,7 +63,12 @@ public sealed class PenPoseDiagram : Control
     }
 
     // The picture is laid out at this size, then scaled to fill the room it is given.
-    internal const double NaturalWidth = 460, NaturalHeight = 316;
+    internal const double NaturalWidth = 460, NaturalHeight = 294;
+    // An upright pen just reaches the top of the picture. One leaning straight away from you stands a little taller on
+    // screen and is drawn this far past the top, over the empty end of the tab strip. Keeping that room inside the
+    // picture left a gap above the pen in every ordinary pose.
+    internal const double Overshoot = 22;
+    private const double TipY = 190;
 
     // The scene, in units of about 2 cm: the pen is 8 long.
     internal const double RingAt = 5.5, RingRadius = 1.75, PenLength = 7.95, TopRadius = 0.26;
@@ -94,7 +99,7 @@ public sealed class PenPoseDiagram : Control
     {
         double k = UnitsToPixels * EyeDistance / (EyeDistance - p.Dot(ToEye));
         return new Point(NaturalWidth / 2 + p.X * k,
-            212 - (p.Z * Math.Cos(EyeElevation) - p.Y * Math.Sin(EyeElevation)) * k);
+            TipY - (p.Z * Math.Cos(EyeElevation) - p.Y * Math.Sin(EyeElevation)) * k);
     }
 
     /// <summary>Whether the side of the barrel at a rotation is turned toward the viewer.</summary>
@@ -114,7 +119,7 @@ public sealed class PenPoseDiagram : Control
         DrawTablet(ctx, track, text);
         if (!HasPen)
         {
-            if (!string.IsNullOrEmpty(Prompt)) DrawCentered(ctx, Prompt, new Point(NaturalWidth / 2, 72), text, 15);
+            if (!string.IsNullOrEmpty(Prompt)) DrawCentered(ctx, Prompt, new Point(NaturalWidth / 2, 50), text, 15);
             return;
         }
 

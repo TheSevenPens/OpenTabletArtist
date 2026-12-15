@@ -500,11 +500,14 @@ public class PenTabsTests
         window.Close();
     }
 
-    /// <summary>Every pose a tablet can report stays inside the picture: the top of the pen and all of the ring.</summary>
+    /// <summary>Every pose a tablet can report stays inside the picture, or within the little it may run past the top:
+    /// the top of the pen and all of the ring. An upright pen stays inside.</summary>
     [AvaloniaFact]
     public void ThePenPicture_HoldsThePenAtEveryLean()
     {
-        var picture = new Avalonia.Rect(0, 0, PenPoseDiagram.NaturalWidth, PenPoseDiagram.NaturalHeight);
+        var room = new Avalonia.Rect(0, -PenPoseDiagram.Overshoot, PenPoseDiagram.NaturalWidth,
+            PenPoseDiagram.NaturalHeight + PenPoseDiagram.Overshoot);
+        Assert.InRange(PenPoseDiagram.Project(new PenPose(0, 90).At(PenPoseDiagram.PenLength, 270, PenPoseDiagram.TopRadius)).Y, 0, 8);
         for (int azimuth = 0; azimuth < 360; azimuth += 15)
             for (int altitude = 20; altitude <= 90; altitude += 5)
             {
@@ -513,7 +516,7 @@ public class PenTabsTests
                 {
                     var top = PenPoseDiagram.Project(pose.At(PenPoseDiagram.PenLength, d, PenPoseDiagram.TopRadius));
                     var ring = PenPoseDiagram.Project(pose.At(PenPoseDiagram.RingAt, d, PenPoseDiagram.RingRadius));
-                    Assert.True(picture.Contains(top) && picture.Contains(ring), $"{azimuth}/{altitude}/{d}: {top} {ring}");
+                    Assert.True(room.Contains(top) && room.Contains(ring), $"{azimuth}/{altitude}/{d}: {top} {ring}");
                 }
             }
     }
@@ -535,12 +538,35 @@ public class PenTabsTests
         double Bottom(Visual g) => g.TranslatePoint(new Avalonia.Point(0, g.Bounds.Height), view)!.Value.Y;
         Assert.All(charts, g => Assert.InRange(Bottom(g), Top(view, g) + 1, view.Bounds.Height));
 
+        var bar = view.FindControl<PressureLevelBar>("RawPressureBar")!;
+        Assert.All(charts, g => Assert.True(Bottom(g) <= Top(view, bar), "the pressure bar is under the charts"));
+        Assert.InRange(Bottom(bar), Top(view, bar) + 1, view.Bounds.Height);
+
         // It grows with the window until one side of it runs out of room.
         double before = pen.Bounds.Width;
         window.Width += 400;
         window.Height += 300;
         Dispatcher.UIThread.RunJobs();
         Assert.True(pen.Bounds.Width > before * 1.2, $"{before} -> {pen.Bounds.Width}");
+        window.Close();
+    }
+
+    /// <summary>The pressure tab's bar with the raw reading alone, and a dash while the pen is up.</summary>
+    [AvaloniaFact]
+    public void TheOrientationTab_ShowsTheRawPressureOnly()
+    {
+        var vm = Vm(WinInkAbsolute);
+        var (window, view) = Page(vm);
+        Select(view, "OrientationTab");
+        var bar = view.FindControl<PressureLevelBar>("RawPressureBar")!;
+        Assert.Null(bar.Raw);
+        Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveInputText);
+
+        vm.OnPenSample(new PenSample(0.5, 0.5, 0, 0, Pressure: 0.25, 0, 0, 0, IsDown: true));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(0.25, bar.Raw);
+        Assert.False(bar.ShowProcessed);
+        Assert.Contains(Visible<TextBlock>(view), t => t.Text == vm.LiveInputText && t.Text != "—");
         window.Close();
     }
 

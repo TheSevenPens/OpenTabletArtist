@@ -132,7 +132,8 @@
 
         <!-- ORIENTATION — how the pen is held. On the left, whether apps receive its tilt and its barrel rotation, an
              Enabled / Disabled bar each (the same segments as the tip and eraser). On the right, the pen itself, live
-             and in 3D, as big as the page allows, with its three angles under it. These were two tabs, tilt and
+             and in 3D, as big as the page allows, with its three angles and its
+             pressure under it. These were two tabs, tilt and
              rotation; one picture shows both, so they share a page.
 
              A choice that would change nothing is greyed out, with the reason beneath, rather than left looking live
@@ -184,19 +185,25 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="10">
-                <c:PenPoseDiagram Azimuth="{Binding LiveAzimuth}" Altitude="{Binding LiveAltitude}"
-                                  Rotation="{Binding LiveRotation}" Prompt="{Binding LivePosePrompt}"
-                                  TrackBrush="{DynamicResource TextMutedBrush}"
-                                  TextBrush="{DynamicResource TextPrimaryBrush}"
-                                  BarrelBrush="{DynamicResource PenDiagramFillBrush}"
-                                  RotationBrush="{DynamicResource PenRotationBrush}"
-                                  AzimuthBrush="{DynamicResource PenAzimuthBrush}"
-                                  AltitudeBrush="{DynamicResource PenAltitudeBrush}" />
+            <!-- Against the top, so on a tall page the spare room is at the bottom. The bar and the charts are docked
+                 first, and the picture takes what they leave. -->
+            <DockPanel Grid.Column="1" VerticalAlignment="Top">
+                <!-- How hard the pen presses, as the tablet reports it: the pressure tab's bar without its processed
+                     reading. In ink, not the accent, which in the pink skins is the rotation's colour. -->
+                <Grid DockPanel.Dock="Bottom" MaxWidth="720" Margin="0,10,0,4" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="raw pressure" FontSize="15" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <c:PressureLevelBar x:Name="RawPressureBar" Grid.Column="1" Height="18" VerticalAlignment="Center"
+                                        Raw="{Binding LivePressure}" RawBrush="{DynamicResource TextPrimaryBrush}" />
+                    <!-- Wide enough for "0.0000", so the bar keeps its length when the pen lifts. -->
+                    <TextBlock Grid.Column="2" Text="{Binding LiveInputText}" MinWidth="52" VerticalAlignment="Center"
+                               FontFamily="{DynamicResource MonoFontFamily}"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Grid>
                 <!-- Each number has a flat picture, for when the 3D one is seen nearly edge on. Kept to a width so
                      they stay under the pen on a wide page, and shrunk on a narrow one, which leaves the pen more room.
                      Each angle has its own colour, the same here as in the picture. -->
-                <Border Grid.Row="1" MaxWidth="760" BorderBrush="{DynamicResource DividerBrush}"
+                <Border DockPanel.Dock="Bottom" MaxWidth="760" Margin="0,10,0,0" BorderBrush="{DynamicResource DividerBrush}"
                         BorderThickness="0,1,0,0" Padding="0,12,0,4">
                     <Viewbox StretchDirection="DownOnly">
                         <UniformGrid Columns="3" Width="720">
@@ -239,7 +246,15 @@
                         </UniformGrid>
                     </Viewbox>
                 </Border>
-            </Grid>
+                <c:PenPoseDiagram Azimuth="{Binding LiveAzimuth}" Altitude="{Binding LiveAltitude}"
+                                  Rotation="{Binding LiveRotation}" Prompt="{Binding LivePosePrompt}"
+                                  TrackBrush="{DynamicResource TextMutedBrush}"
+                                  TextBrush="{DynamicResource TextPrimaryBrush}"
+                                  BarrelBrush="{DynamicResource PenDiagramFillBrush}"
+                                  RotationBrush="{DynamicResource PenRotationBrush}"
+                                  AzimuthBrush="{DynamicResource PenAzimuthBrush}"
+                                  AltitudeBrush="{DynamicResource PenAltitudeBrush}" />
+            </DockPanel>
         </Grid>
 
         <!-- BUTTONS — the barrel buttons: the pen across the top with its buttons numbered from the tip, and one
