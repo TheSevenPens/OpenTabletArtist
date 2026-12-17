@@ -37,7 +37,7 @@ public class PenOutputUiTests
         Assert.Equal("OpenTabletDriver.Desktop.Output.RelativeMode", TabletDetailViewModel.ModePath(false, false, backend, false));
     }
 
-    // ── About › output: the tablet's own method (docs/design/per-tablet-pen-output.md) ──
+    // ── Tablet › output: the tablet's own method (docs/design/per-tablet-pen-output.md) ──
 
     [Fact]
     public void ATabletWithNoMethod_GetsWindowsInk() =>
@@ -53,18 +53,6 @@ public class PenOutputUiTests
     public void SwitchingMethod_IsRefusedOnlyWherePenPointerCantWork(
         PenOutputBackend target, bool relative, bool? supported, bool allowed) =>
         Assert.Equal(allowed, TabletDetailViewModel.CanSwitchPenMethod(target, relative, supported));
-
-    [Fact]
-    public void TheNote_ExplainsNoPenMode_ThenWhyPenPointerIsUnavailable_ElseSaysNothing()
-    {
-        Assert.Contains("no pen mode", TabletDetailViewModel.PenMethodNoteFor(null, false, true));
-        Assert.Contains("can't run Windows Pen Pointer",
-            TabletDetailViewModel.PenMethodNoteFor(PenOutputBackend.VMultiWindowsInk, true, false));
-        Assert.Contains("no relative mode",
-            TabletDetailViewModel.PenMethodNoteFor(PenOutputBackend.VMultiWindowsInk, true, true));
-        Assert.Equal("", TabletDetailViewModel.PenMethodNoteFor(PenOutputBackend.VMultiWindowsInk, false, true));
-        Assert.Equal("", TabletDetailViewModel.PenMethodNoteFor(PenOutputBackend.PenPointer, false, null));
-    }
 
     // ── Pen buttons under Windows Pen Pointer ─────────────────────
 

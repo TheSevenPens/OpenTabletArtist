@@ -78,7 +78,7 @@ public class TabletDetailViewModelTests
             refreshAction: () => Task.FromResult<(Settings?, Profile?)>((reloaded, reloaded.Profiles.First())));
 
         await vm.RefreshCommand.ExecuteAsync(null);
-        await vm.FixOutputModeCommand.ExecuteAsync(null); // any persist path goes through _settings
+        vm.SelectMovementCommand.Execute("relative"); // any persist path goes through _settings
 
         Assert.Same(reloaded, pushed);
         Assert.Null(vm.RefreshWarning);
@@ -102,7 +102,7 @@ public class TabletDetailViewModelTests
         await vm.RefreshCommand.ExecuteAsync(null);
         Assert.False(string.IsNullOrEmpty(vm.RefreshWarning));
 
-        await vm.FixOutputModeCommand.ExecuteAsync(null);
+        vm.SelectMovementCommand.Execute("relative");
         Assert.Same(original, pushed);
     }
 
@@ -290,7 +290,7 @@ public class TabletDetailViewModelTests
     // unsaved edit here, the reload is adopted silently — no banner, and later persists push the new
     // settings object (so we don't clobber the external change with the stale one).
     [Fact]
-    public async Task ReconcileExternalChange_NoUnsavedEdit_AdoptsSilently()
+    public void ReconcileExternalChange_NoUnsavedEdit_AdoptsSilently()
     {
         var original = MappedSettings("T", 50);
         var reloaded = MappedSettings("T", 80); // an external editor widened the mapping
@@ -302,7 +302,7 @@ public class TabletDetailViewModelTests
 
         vm.ReconcileExternalChange(reloaded, reloaded.Profiles.First());
 
-        await vm.FixOutputModeCommand.ExecuteAsync(null);      // any persist path goes through _settings
+        vm.SelectMovementCommand.Execute("relative");      // any persist path goes through _settings
         Assert.Same(reloaded, pushed);                         // now persisting through the adopted settings
     }
 
@@ -473,10 +473,9 @@ public class TabletDetailViewModelTests
         Assert.Equal(1, applies);                          // still just the one
     }
 
-    // The Movement dropdown reads the profile's mode and forwards only a real pick to the command, so the
-    // ComboBox echoing its own selection back (as it does on every reload) cannot re-apply.
+    // The output tab's movement cards show the profile's mode; picking the one already lit changes nothing.
     [Fact]
-    public void SelectedMovement_ReflectsMode_AndOnlyAppliesOnARealPick()
+    public void TheMovementCards_ReflectTheMode_AndOnlyApplyOnARealPick()
     {
         var settings = AbsoluteSettingsWith("T");
         int applies = 0;
@@ -484,14 +483,17 @@ public class TabletDetailViewModelTests
             settings.Profiles.First(), settings,
             applyAction: _ => { applies++; return Task.FromResult(SettingsApplyOutcome.Live); });
 
-        Assert.Equal("absolute", vm.SelectedMovement.Key);
+        void Pick(ChoiceCardViewModel card) => card.Command.Execute(card.Key);
+        Assert.True(vm.NormalMovementCard.IsSelected);
+        Assert.False(vm.MouseLikeMovementCard.IsSelected);
 
-        vm.SelectedMovement = vm.MovementOptions[0];       // echo of the current value — no-op
+        Pick(vm.NormalMovementCard);                       // the lit one — no-op
         Assert.Equal(0, applies);
 
-        vm.SelectedMovement = vm.MovementOptions[1];       // a real pick: Relative
+        Pick(vm.MouseLikeMovementCard);                    // a real pick: Relative
         Assert.Equal(1, applies);
-        Assert.Equal("relative", vm.SelectedMovement.Key);
+        Assert.False(vm.NormalMovementCard.IsSelected);
+        Assert.True(vm.MouseLikeMovementCard.IsSelected);
     }
 
     // ── #140 output-mode generalisation — Windows regression gate (the #510 review's 0.3 acceptance) ──
@@ -532,7 +534,6 @@ public class TabletDetailViewModelTests
         Assert.True(vm.IsAbsoluteMode);
         Assert.True(vm.CanCalibrate);
         Assert.False(vm.PressesLikeMouse);   // pressure and tilt reach apps
-        Assert.False(vm.CanFixOutputMode);   // nothing to fix
     }
 
     [Fact]
@@ -562,31 +563,26 @@ public class TabletDetailViewModelTests
         Assert.Equal(NativeAbsolute, settings.Profiles.First().OutputMode!.Path); // still native
     }
 
-    // "Fix output mode" is the explicit pen-output remediation and must still force the absolute mode of
-    // the pen-output method in use (Windows Pen Pointer where Windows supports it, otherwise Windows Ink),
-    // even when the tablet is on a native absolute mode.
+    // "Presses normally" turns pen output back on. A tablet on no pen mode has no method of its own, so it gets the
+    // default, Windows Ink, whatever this PC supports (docs/design/per-tablet-pen-output.md).
     [Fact]
-    public async Task FixOutputMode_ForcesPenOutputAbsolute_EvenFromNativeAbsolute()
+    public void PickingPressesNormally_OnANativeAbsoluteTablet_TurnsOnWindowsInk()
     {
-        // "Fix output mode" is a Windows-only remediation (CanFixOutputMode is IsWindows()-gated), so
-        // this scenario only applies on Windows — matching the SingleInstanceTests convention.
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows()) return;   // the choice is Windows-only
 
         var settings = SettingsWithMode("T", NativeAbsolute);
         var vm = new TabletDetailViewModel(
             settings.Profiles.First(), settings,
             applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+        Assert.True(vm.PressLikeMouseCard.IsSelected);
 
-        Assert.True(vm.CanFixOutputMode);   // native (non-WinInk) on Windows → fixable
+        vm.SelectPressModeCommand.Execute("pen");
 
-        await vm.FixOutputModeCommand.ExecuteAsync(null);
-
-        // A tablet on no pen mode has no method of its own, so it gets the default, Windows Ink, whatever
-        // this PC supports (docs/design/per-tablet-pen-output.md).
+        Assert.True(vm.PressNormallyCard.IsSelected);
         Assert.Equal(OtdHealth.PenOutput.WinInkAbsoluteModePath, settings.Profiles.First().OutputMode!.Path);
     }
 
-    // About › output: each tablet picks its own method, and the pick keeps the movement direction.
+    // Tablet › output: each tablet picks its own method, and the pick keeps the movement direction.
     [Fact]
     public async Task PickingPenPointer_MovesAnAbsoluteWindowsInkTablet()
     {
@@ -611,7 +607,6 @@ public class TabletDetailViewModelTests
         var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
             applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
         Assert.Null(vm.PenMethod);
-        Assert.Null(vm.SelectedPenMethod);
 
         await vm.SelectPenMethodCommand.ExecuteAsync("winink");
 

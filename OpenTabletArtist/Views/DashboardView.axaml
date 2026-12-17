@@ -204,7 +204,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="No presets yet. Save your settings as a preset on the Settings page."
+            <TextBlock Text="No presets yet. Save your settings as one on the presets page."
                        TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}"
                        IsVisible="{Binding !Presets.HasPresets}" />
             </StackPanel>

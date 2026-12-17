@@ -15,7 +15,7 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// One pen-output plugin's card on the Plugins tab (Advanced group): install / update / uninstall
+/// One pen-output plugin's card on driver › plugins: install / update / uninstall
 /// Kuuube's "Windows Pen Pointer" or "Windows Ink" plugin and show whether it's installed, compatible with
 /// the running driver, and actually in use by a profile. Moved off the Home page (#317) so Home just flags
 /// the issue and directs here. The Plugins tab shows one card per method (docs/design/windows-pen-pointer.md).
@@ -41,7 +41,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
     /// <summary>What else the plugin needs, shown under the status.</summary>
     public string RequirementText => Backend == PenOutputBackend.PenPointer
         ? "Needs a recent version of Windows 11. No extra driver."
-        : "Needs the VMulti driver, on Advanced → Drivers.";
+        : "Needs the VMulti driver.";
 
     /// <summary>The name of the output mode the plugin adds, which is also the plugin's name.</summary>
     private string ModeName => PluginName;

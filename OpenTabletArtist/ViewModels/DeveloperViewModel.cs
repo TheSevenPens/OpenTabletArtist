@@ -16,8 +16,8 @@ using OpenTabletDriver.Plugin.Tablet;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// Advanced → Developer: testing aids. Induce health warnings so the "Needs attention" cards can be
-/// reviewed and screenshotted, reveal the normally-hidden Filters/JSON tabs on a tablet's page, and
+/// app › dev: testing aids. Induce health warnings so the "Needs attention" cards can be
+/// reviewed and screenshotted, reveal the normally-hidden filters, diagnostics and JSON tabs on a tablet's page, and
 /// deliberately introduce <em>real</em> misconfigurations for reproducing UX issues. The health/tab
 /// state lives in the shared <see cref="DeveloperSettings"/> singleton (the view binds straight to
 /// <see cref="Settings"/>); the "break config" commands mutate the live tablet settings through the
@@ -42,7 +42,17 @@ public sealed partial class DeveloperViewModel : ObservableObject
             if (TriggerGroups.Any(g => g.Flags.Contains(e.PropertyName)))
                 OnPropertyChanged(nameof(TriggerTabs));
         };
+        if (_device != null)
+            _device.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(IDeviceData.ActiveTabletName)) OnPropertyChanged(nameof(ConfigErrorScope));
+            };
     }
+
+    /// <summary>Whose settings the config errors change. The page is otherwise about this app, so it says so.</summary>
+    public string ConfigErrorScope => _device?.ActiveTabletName is { Length: > 0 } name
+        ? $"These change the settings of the active tablet, {name}, not only this app."
+        : "These change the active tablet's settings, not only this app. No tablet is active now.";
 
     public DeveloperSettings Settings => DeveloperSettings.Instance;
 

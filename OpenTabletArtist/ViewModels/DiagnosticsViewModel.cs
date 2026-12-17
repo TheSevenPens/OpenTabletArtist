@@ -88,41 +88,12 @@ public partial class DiagnosticsViewModel : ObservableObject, IDisposable
             IsConnected = _connection.IsConnected;
             _connection.PropertyChanged += OnConnectionChanged;
         }
-        if (_deviceData != null)
-        {
-            _deviceData.DataLoaded += OnDeviceDataLoaded;
-            _deviceData.PropertyChanged += OnDeviceDataPropertyChanged;
-        }
     }
 
     private void OnConnectionChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(IConnectionState.IsConnected))
             IsConnected = _connection!.IsConnected;
-    }
-
-    private void OnDeviceDataLoaded()
-    {
-        // Connected-tablet set may have changed → refresh the picker (#190).
-        OnPropertyChanged(nameof(TabletNames));
-        OnPropertyChanged(nameof(ShowTabletPicker));
-        OnPropertyChanged(nameof(SelectedTablet));
-    }
-
-    private void OnDeviceDataPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(IDeviceData.ActiveTabletName))
-            OnPropertyChanged(nameof(SelectedTablet));
-    }
-
-    // --- Active-tablet picker (#190 phase 3): shown only when more than one tablet is connected ---
-
-    public IReadOnlyList<string> TabletNames => _deviceData?.DetectedTablets.Select(t => t.Name).ToList() ?? [];
-    public bool ShowTabletPicker => (_deviceData?.DetectedTablets.Count ?? 0) > 1;
-    public string? SelectedTablet
-    {
-        get => _deviceData?.ActiveTabletName;
-        set { if (value != null) _deviceData?.SetActiveTablet(value); }
     }
 
     /// <summary>With more than one tablet connected, the daemon's debug stream interleaves all of them;
@@ -317,11 +288,6 @@ public partial class DiagnosticsViewModel : ObservableObject, IDisposable
     {
         if (_connection != null)
             _connection.PropertyChanged -= OnConnectionChanged;
-        if (_deviceData != null)
-        {
-            _deviceData.DataLoaded -= OnDeviceDataLoaded;
-            _deviceData.PropertyChanged -= OnDeviceDataPropertyChanged;
-        }
         if (IsDebugging)
         {
             _daemon.DeviceReport -= OnDeviceReport;

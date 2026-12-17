@@ -49,7 +49,7 @@
          padding — it is the vertical that was buying nothing. -->
     <Border Padding="24,6" Background="{DynamicResource GlassBgBrush}"
             BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="*,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                 <!-- First the daemon, always: a dot and the state in a word, the same as Home's daemon card
                      used to show. The card is gone, so this is where the connection is seen from any page,
@@ -81,7 +81,7 @@
                         </StackPanel>
                     </Button>
                     <TextBlock x:Name="SaveStatus" Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap"
-                               VerticalAlignment="Center" />
+                               VerticalAlignment="Center" IsVisible="{Binding Footer.ShowSaveStatus}" />
                 </StackPanel>
                 <!-- The two notices describe something that already happened and ask for nothing, which
                      is the opposite of what text beside Save usually means. They leave when the artist
@@ -104,6 +104,11 @@
                 </Grid>
             </StackPanel>
 
+            <!-- What Save and Revert act on, or that this page has nothing for them (#1127). Save writes every
+                 tablet's settings, not only the one in the switcher, so it says so. -->
+            <TextBlock Grid.Column="1" x:Name="SaveScope" Text="{Binding Footer.Note}" VerticalAlignment="Center"
+                       Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+
             <!-- Two icon buttons, so they sit quietly at the edge of every page rather than as words
                  competing for attention; each says what it does in its tooltip and accessible name. Save
                  reads first (affirmative first/left, #502) and is the only one that ever asks to be
@@ -121,14 +126,15 @@
 
                  Both go away entirely while paused: Save is refused by the coordinator and Revert needs an
                  editable session, so leaving them greyed would be dead controls competing with the one
-                 live one above.
+                 live one above. They also go on a page with nothing to save, unless there are unsaved changes
+                 from another page (FooterActions).
 
                  A SplitButton was tried and withdrawn. Binding a SplitButton's IsEnabled takes the
                  chevron with it, and so does letting its command report it cannot execute; disabling
                  only the primary template part leaves the keyboard and automation paths still firing
                  Save, which Codex reproduced and I confirmed. Independent buttons have none of that. -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
-                        IsVisible="{Binding !SettingsSession.SettingsPaused}"
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                        IsVisible="{Binding Footer.ShowSaveAndRevert}"
                         IsEnabled="{Binding !SettingsSession.SettingsBusy}">
                 <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}" IconSize="18"
                               Command="{Binding SaveSettingsCommand}"
@@ -144,7 +150,7 @@
             <!-- OpenTabletDriver's own window, from any page. It was on the Daemon page, but it isn't the daemon,
                  and it is useful anywhere. Outside the panel above, so it stays while settings are paused or
                  busy: it doesn't touch them. -->
-            <Button Grid.Column="2" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
+            <Button Grid.Column="3" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
                     c:ButtonIcon.Data="{StaticResource IconOpenInNew}"
                     Theme="{StaticResource AccentButton}" VerticalAlignment="Center"
                     Command="{Binding Daemon.OpenOtdUxCommand}"

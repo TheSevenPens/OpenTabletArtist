@@ -1,0 +1,51 @@
+<UserControl x:Class="OpenTabletArtist.Views.PenPartsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:OpenTabletArtist.Controls"
+             xmlns:vm="using:OpenTabletArtist.ViewModels"
+             xmlns:views="using:OpenTabletArtist.Views">
+
+    <!-- The pen page's "tip & buttons" tab (#1015, #1127): the pen lying flat across the top, and under it a column for
+         each part of it in the order they come along the pen: the tip, the barrel buttons, the eraser. DataContext is a
+         TabletDetailViewModel. The ends and the buttons used to be two tabs with the same picture on both.
+
+         An elbow line joins each part to its column, so the mapping is a line to follow. When the window is too narrow
+         for the choices to sit in a row, they stack inside their columns; narrower still, the columns stack one under
+         another and the lines go (PenDiagramGeometry.Layout). -->
+    <UserControl.Styles>
+        <Style Selector="StackPanel.choices">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="ItemsControl.compact StackPanel.choices">
+            <Setter Property="Orientation" Value="Vertical" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <!-- The bar's segments overlap by their shared border, which is the side they touch on. -->
+        <Style Selector="ItemsControl.compact StackPanel.choices > RadioButton.segment">
+            <Setter Property="Margin" Value="0,0,0,-1" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel>
+        <ctrl:PenPartsDiagram x:Name="Diagram" HorizontalAlignment="Stretch"
+                              ButtonCount="{Binding PenButtonRows.Count}"
+                              FillBrush="{DynamicResource PenDiagramFillBrush}"
+                              StrokeBrush="{DynamicResource PenDiagramStrokeBrush}"
+                              AccentBrush="{DynamicResource AccentBrush}"
+                              EndFillBrush="{DynamicResource AccentBrush}" />
+
+        <ItemsControl x:Name="Parts" ItemsSource="{Binding PenParts}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ctrl:PenPartsPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.DataTemplates>
+                <DataTemplate DataType="vm:PenSwitchRowViewModel"><views:PenSwitchCard /></DataTemplate>
+                <DataTemplate DataType="vm:PenButtonRowViewModel"><views:PenButtonCard /></DataTemplate>
+            </ItemsControl.DataTemplates>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

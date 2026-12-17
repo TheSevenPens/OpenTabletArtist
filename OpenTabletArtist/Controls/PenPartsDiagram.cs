@@ -7,53 +7,42 @@ using OpenTabletArtist.Helpers;
 namespace OpenTabletArtist.Controls;
 
 /// <summary>
-/// The pen lying flat (the shared <see cref="PenArtwork"/> outline), tip on the left, with its barrel buttons numbered from the tip. When the cards below sit
-/// side by side, an elbow line joins each button to its card, so which card is which button is a line to follow
-/// and not a number to match. All the layout arithmetic is in <see cref="PenDiagramGeometry"/>; this only paints it.
+/// The pen lying flat (the shared <see cref="PenArtwork"/> outline), tip on the left, with its barrel buttons numbered from the tip. When the parts below sit
+/// side by side, an elbow line joins each part of the pen to its column: the tip, every button and the eraser. All the layout arithmetic is in <see cref="PenDiagramGeometry"/>; this only paints it.
 /// The pen is drawn at its natural size and shrinks evenly when the window is narrower than that.
 /// </summary>
-public sealed class PenButtonsDiagram : Control
+public sealed class PenPartsDiagram : Control
 {
     public static readonly StyledProperty<int> ButtonCountProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, int>(nameof(ButtonCount), 3);
+        AvaloniaProperty.Register<PenPartsDiagram, int>(nameof(ButtonCount), 3);
     public static readonly StyledProperty<bool> ShowConnectorsProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, bool>(nameof(ShowConnectors));
-    public static readonly StyledProperty<double> CardGapProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, double>(nameof(CardGap), PenDiagramGeometry.CardGap);
-    public static readonly StyledProperty<bool> PointAtEndsProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, bool>(nameof(PointAtEnds));
+        AvaloniaProperty.Register<PenPartsDiagram, bool>(nameof(ShowConnectors));
     public static readonly StyledProperty<IBrush?> FillBrushProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(FillBrush));
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(FillBrush));
     public static readonly StyledProperty<IBrush?> StrokeBrushProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(StrokeBrush));
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(StrokeBrush));
     public static readonly StyledProperty<IBrush?> AccentBrushProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(AccentBrush));
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(AccentBrush));
     public static readonly StyledProperty<IBrush?> EndFillBrushProperty =
-        AvaloniaProperty.Register<PenButtonsDiagram, IBrush?>(nameof(EndFillBrush));
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(EndFillBrush));
 
-    /// <summary>How many barrel buttons the pen has (1 to 3).</summary>
+    /// <summary>How many barrel buttons the pen has (none to 3).</summary>
     public int ButtonCount { get => GetValue(ButtonCountProperty); set => SetValue(ButtonCountProperty, value); }
-    /// <summary>Draw the lines to the cards. Off when the cards are stacked, where the lines would mean nothing.</summary>
+    /// <summary>Draw the lines to the columns. Off when the parts are stacked, where the lines would mean nothing.</summary>
     public bool ShowConnectors { get => GetValue(ShowConnectorsProperty); set => SetValue(ShowConnectorsProperty, value); }
-    /// <summary>The gap between the cards, so each line ends above its card's number.</summary>
-    public double CardGap { get => GetValue(CardGapProperty); set => SetValue(CardGapProperty, value); }
-    /// <summary>Draw the lines from the tip and the eraser to two columns (the basics tab), not from the barrel
-    /// buttons. Set <see cref="ButtonCount"/> to 0 with it, so the picture is the pen alone.</summary>
-    public bool PointAtEnds { get => GetValue(PointAtEndsProperty); set => SetValue(PointAtEndsProperty, value); }
     public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
     public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
-    /// <summary>With <see cref="PointAtEnds"/>, the colour of the nib and the eraser, so the two parts the tab is about
-    /// stand out from the rest of the pen. The eraser is tinted with it, at <see cref="EndFillOpacity"/>. The nib is
+    /// <summary>The colour of the nib and the eraser, so every part that has a column stands out from the barrel. The eraser is tinted with it, at <see cref="EndFillOpacity"/>. The nib is
     /// filled solid: it is a few pixels across, where a tint is lost against the outline around it.</summary>
     public IBrush? EndFillBrush { get => GetValue(EndFillBrushProperty); set => SetValue(EndFillBrushProperty, value); }
     public const double EndFillOpacity = 0.35;
 
-    static PenButtonsDiagram()
+    static PenPartsDiagram()
     {
-        AffectsRender<PenButtonsDiagram>(ButtonCountProperty, ShowConnectorsProperty, CardGapProperty, PointAtEndsProperty,
+        AffectsRender<PenPartsDiagram>(ButtonCountProperty, ShowConnectorsProperty,
             FillBrushProperty, StrokeBrushProperty, AccentBrushProperty, EndFillBrushProperty);
-        AffectsMeasure<PenButtonsDiagram>(ShowConnectorsProperty);
+        AffectsMeasure<PenPartsDiagram>(ShowConnectorsProperty);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -69,7 +58,7 @@ public sealed class PenButtonsDiagram : Control
         if (width <= 0) return;
 
         var outline = StrokeBrush is null ? null : new Pen(StrokeBrush, 1.5, lineJoin: PenLineJoin.Round);
-        double scale = Math.Clamp((width - 8) / PenDiagramGeometry.NaturalWidth, 0.3, 1);
+        double scale = Math.Clamp((width - (PenDiagramGeometry.MinSideBySideWidth - PenDiagramGeometry.NaturalWidth)) / PenDiagramGeometry.NaturalWidth, 0.3, 1);
 
         using (ctx.PushTransform(Matrix.CreateScale(scale, scale)))
         {
@@ -89,7 +78,7 @@ public sealed class PenButtonsDiagram : Control
     private void DrawPen(DrawingContext ctx, IPen? outline)
     {
         ctx.DrawGeometry(FillBrush, outline, PenBody);
-        if (PointAtEnds && EndFillBrush is ISolidColorBrush endColour)
+        if (EndFillBrush is ISolidColorBrush endColour)
         {
             var tint = new SolidColorBrush(endColour.Color, EndFillOpacity);
             // The body's own outline, filled again inside a band across each end: the shape stays exact, and the
@@ -108,8 +97,7 @@ public sealed class PenButtonsDiagram : Control
 
     private void DrawButtons(DrawingContext ctx)
     {
-        int count = Math.Clamp(ButtonCount, 0, 3);
-        for (int n = 1; n <= count; n++)
+        for (int n = 1; n <= ButtonCount; n++)
         {
             double cx = PenDiagramGeometry.ButtonCenterX(n);
             ctx.DrawRectangle(AccentBrush, null,
@@ -122,12 +110,9 @@ public sealed class PenButtonsDiagram : Control
 
     private void DrawConnectors(DrawingContext ctx, double width)
     {
-        if (StrokeBrush is null) return;
-        var line = new Pen(StrokeBrush, 1.5, lineJoin: PenLineJoin.Round);
-        var connectors = PointAtEnds
-            ? PenDiagramGeometry.EndConnectors(width, CardGap)
-            : PenDiagramGeometry.Connectors(width, Math.Clamp(ButtonCount, 0, 3), CardGap);
-        foreach (var connector in connectors)
+        if (AccentBrush is null) return;
+        var line = new Pen(AccentBrush, 1.5, lineJoin: PenLineJoin.Round);
+        foreach (var connector in PenDiagramGeometry.Connectors(width, ButtonCount))
         {
             var geometry = new StreamGeometry();
             using (var c = geometry.Open())
@@ -137,7 +122,7 @@ public sealed class PenButtonsDiagram : Control
                 c.EndFigure(false);
             }
             ctx.DrawGeometry(null, line, geometry);
-            ctx.DrawEllipse(StrokeBrush, null, ToPoint(connector.Points[^1]), 3, 3);
+            ctx.DrawEllipse(AccentBrush, null, ToPoint(connector.Points[^1]), 3, 3);
         }
     }
 

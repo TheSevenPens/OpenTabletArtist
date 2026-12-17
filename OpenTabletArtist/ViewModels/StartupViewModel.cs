@@ -4,7 +4,7 @@ using OpenTabletArtist.Services;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// View model for the Startup page (Advanced → Startup): the "launch with Windows" toggle (#360),
+/// View model for the startup tab (app › startup): the "launch with Windows" toggle (#360),
 /// moved off Home so the dashboard stays focused on tablet + health status.
 /// </summary>
 public partial class StartupViewModel : ObservableObject

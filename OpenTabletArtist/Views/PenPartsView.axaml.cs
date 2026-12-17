@@ -7,15 +7,15 @@ using OpenTabletArtist.ViewModels;
 namespace OpenTabletArtist.Views;
 
 /// <summary>
-/// The pen page's buttons tab (#1015): the pen picture and one card per barrel button. The only logic here is
-/// the breakpoint: wide enough, the cards sit side by side and the picture draws a line to each; too narrow, they
-/// stack and the lines go. The rule itself is <see cref="PenDiagramGeometry.Columns"/>, which is tested.
+/// The pen page's "tip &amp; buttons" tab (#1015, #1127): the pen picture and one column per part. The only logic here
+/// is which of the three arrangements fits. The rule itself is <see cref="PenDiagramGeometry.Layout"/>, which is
+/// tested.
 /// </summary>
-public partial class PenButtonsView : UserControl
+public partial class PenPartsView : UserControl
 {
     private TabletDetailViewModel? _vm;
 
-    public PenButtonsView()
+    public PenPartsView()
     {
         InitializeComponent();
         SizeChanged += (_, _) => Relayout();
@@ -44,10 +44,8 @@ public partial class PenButtonsView : UserControl
 
     private void Relayout()
     {
-        int count = _vm?.PenButtonRows.Count ?? 0;
-        double width = Bounds.Width;
-        bool sideBySide = width > 0 && PenDiagramGeometry.IsSideBySide(width, count);
-
-        Diagram.ShowConnectors = sideBySide;
+        var arrangement = PenDiagramGeometry.Layout(Bounds.Width, _vm?.PenButtonRows.Count ?? 0).Arrangement;
+        Diagram.ShowConnectors = arrangement != PartsArrangement.Stacked;
+        Parts.Classes.Set("compact", arrangement == PartsArrangement.Compact);
     }
 }

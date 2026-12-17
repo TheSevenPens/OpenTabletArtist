@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -14,7 +15,7 @@ using Xunit;
 
 namespace OpenTabletArtist.UiTests;
 
-/// <summary>The read-only pen-output column of ADVANCED → PLUGINS and the VMulti page (docs/design/per-tablet-pen-output.md),
+/// <summary>The read-only pen-output column of the driver page's plugins tab, with the VMulti driver in it (docs/design/per-tablet-pen-output.md),
 /// built on the real App with real view models, checked for binding errors and content.</summary>
 public class PenOutputPagesTests
 {
@@ -116,19 +117,25 @@ public class PenOutputPagesTests
         Assert.DoesNotContain("windows ink (vmulti)", texts);
     }
 
-    /// <summary>VMulti is never "not needed" (question B): the page always points at its Windows Ink pair.</summary>
+    /// <summary>VMulti is what the Windows Ink plugin needs, so it is in that method's section and not in the other's.</summary>
     [AvaloniaFact]
-    public void TheVMultiPage_AlwaysPairsWithWindowsInk_AndNeverSaysNotNeeded()
+    public void TheVMultiDriver_SitsUnderTheWindowsInkPlugin()
     {
-        using var vm = new VMultiViewModel(new FakeDialogService(), Health());
-
+        var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
+        var health = Health();
+        using var vmulti = new VMultiViewModel(new FakeDialogService(), health);
+        using var section = new PenOutputStatusViewModel(
+            new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.PenPointer),
+            new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.VMultiWindowsInk),
+            snapshot: () => VMultiMissing, vmultiDriver: vmulti);
         using var errors = BindingErrors.Capture();
-        var view = new VMultiView { DataContext = vm };
+        var view = new PenOutputStatusView { DataContext = section };
         HarnessTests.Show(view);
-        errors.AssertNone(nameof(VMultiView));
+        errors.AssertNone(nameof(PenOutputStatusView));
 
-        var visible = Visible(view);
-        Assert.DoesNotContain(visible, t => t.StartsWith("Not needed on this PC"));
-        Assert.Contains("Pairs with the Windows Ink plugin, on Advanced → Plugins.", visible);
+        var driver = Assert.Single(view.GetVisualDescendants().OfType<VMultiView>());
+        double Y(Control c) => c.TranslatePoint(default, view)!.Value.Y;
+        TextBlock Heading(string text) => view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == text);
+        Assert.InRange(Y(driver), Y(Heading("windows ink (vmulti)")), Y(Heading("windows pen pointer")));
     }
 }

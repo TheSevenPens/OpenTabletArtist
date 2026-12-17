@@ -1,0 +1,115 @@
+<UserControl x:Class="OpenTabletArtist.Views.OutputView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Styles>
+        <!-- A radio button drawn as a card: the choice's name and the line that explains it, both always in view.
+             DataContext is a ChoiceCardViewModel. One-way: the saved setting decides which is lit, and a click is
+             only a command. The two cards of a column share a parent, so they group on their own. -->
+        <Style Selector="RadioButton.choice">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+            <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+            <Setter Property="Command" Value="{Binding Command}" />
+            <Setter Property="CommandParameter" Value="{Binding Key}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding Description}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="Bd" Padding="16,13,14,14" BorderThickness="1"
+                            BorderBrush="{DynamicResource GlassBorderBrush}" Background="{DynamicResource BgSurfaceBrush}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Panel Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,0,0">
+                                <Ellipse x:Name="Ring" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1" />
+                                <Ellipse x:Name="Dot" IsVisible="False" Width="8" Height="8"
+                                         Fill="{DynamicResource TextInverseBrush}" />
+                            </Panel>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.choice:pointerover /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:focus-visible /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked /template/ Ellipse#Ring">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked /template/ Ellipse#Dot">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="RadioButton.choice:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The three halves of one decision, side by side (#1127): each limits the others, so all the choices stay in view.
+         Off Windows only movement applies: the driver's own output is the only one there. -->
+    <StackPanel Margin="0,6,0,0">
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
+            <StackPanel Grid.Column="0" x:Name="Movement">
+                <TextBlock Text="movement" Classes="Display section" Margin="0,0,0,12" />
+                <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
+                <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" x:Name="Pressing" IsVisible="{Binding CanDisableWindowsInk}">
+                <TextBlock Text="pressing" Classes="Display section" Margin="0,0,0,12" />
+                <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
+                <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" x:Name="PenOutput" IsVisible="{Binding CanDisableWindowsInk}">
+                <TextBlock Text="pen output" Classes="Display section" Margin="0,0,0,12" />
+                <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
+                <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- The result of the three, and what it rests on. -->
+        <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,16,0,20"
+                IsVisible="{Binding CanDisableWindowsInk}" />
+        <Grid ColumnDefinitions="*,2*" ColumnSpacing="24" IsVisible="{Binding CanDisableWindowsInk}">
+            <StackPanel x:Name="AppsGet">
+                <TextBlock Text="what your apps get" Classes="Display section" />
+                <ItemsControl ItemsSource="{Binding AppsGetFacts}" Margin="0,6,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="84,*" Margin="0,0,0,4">
+                                <TextBlock Grid.Column="0" Text="{Binding Label}"
+                                           Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="2" MaxWidth="600" HorizontalAlignment="Left" Margin="0,36,0,0">
+                <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
+                <TextBlock Text="Plugins and VMulti are set up once for this PC." TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Button x:Name="PluginsLink" Theme="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                        Command="{Binding OpenPluginsCommand}">
+                    <TextBlock Text="See them under driver" TextDecorations="Underline"
+                               Foreground="{DynamicResource AccentBrush}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

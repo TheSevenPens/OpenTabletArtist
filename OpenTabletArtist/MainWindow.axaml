@@ -67,14 +67,14 @@
              accent color + weight. The row sits below the caption/drag band (top ~40px, kept by the
              transparent drag strip near the bottom of this file), so the words are clickable while the
              native min/max/close buttons and window-drag still own the top edge.
-             (PRESETS + PER-APP PRESETS live in SETTINGS tabs, #571; DEVELOPER too, #572.) -->
+             Each page has one scope, named in the slot at the right (#1127). -->
         <Border Grid.Row="0" Background="Transparent">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="24,34,20,0"
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="24,34,20,0"
                   MinHeight="{DynamicResource NavRowHeight}">
                 <!-- The wordmarks, left-aligned. (No brand mark here — the OS window caption + taskbar
                      already carry the app name; a second one read as a duplicate.) Wraps to a second row
                      on a narrow window instead of clipping. -->
-                <ItemsControl Grid.Column="0" ItemsSource="{Binding NavSections}" VerticalAlignment="Bottom">
+                <ItemsControl Grid.Column="0" ItemsSource="{Binding NavSections}" VerticalAlignment="Top">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel Orientation="Horizontal" />
@@ -100,21 +100,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Right cluster: the tablet switcher (TABLET + PEN only), the dev screenshot aid (only
-                     when enabled) + the version stamp, pinned to the top so the version sits just under the
-                     native close button (not down on the wordmark baseline). -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
-                    <!-- The switcher lives in the SHELL, not on the page (#switcher-in-shell). It selects
-                         the app-wide active tablet — TABLET, PEN and SCRIBBLE are all linked to it — so it
-                         belongs to the chrome rather than to one page, and hosting it here buys back a
-                         whole band of vertical space on both pages. Bound to TabletPage even while PEN is
-                         showing: both pages write through AppSession.SetActiveTablet and share one detail
-                         VM per tablet, so either one drives both. It clears the native caption buttons by
-                         sitting inside the row that already starts below them. -->
-                    <views:TabletSwitcherBar VerticalAlignment="Center"
-                        IsVisible="{Binding ShowTabletSwitcher}"
-                        Tablets="{Binding TabletPage.Tablets}"
-                        SelectedTablet="{Binding TabletPage.SelectedTablet, Mode=TwoWay}" />
+                <!-- Right cluster: what the page applies to, and the dev screenshot aid (only when enabled). Both
+                     columns are the same width on every page, so the wordmarks wrap the same way everywhere. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
                     <!-- On-page screenshot control (#437): a developer aid, shown only when enabled on the
                          Developer tab. Captures whatever page you're currently viewing. -->
                     <Button x:Name="CapturePageButton" Click="OnCapturePage"
@@ -122,6 +110,12 @@
                             Theme="{StaticResource GhostButton}" Padding="10,5"
                             Content="Capture page" VerticalAlignment="Center"
                             ToolTip.Tip="Save a PNG of the current page to Pictures\OpenTabletArtist" />
+                    <!-- The scope slot (#1127). The switcher lives in the SHELL, not on the page
+                         (#switcher-in-shell): it selects the app-wide active tablet, and TABLET, PEN and SCRIBBLE
+                         are all linked to it. Bound to TabletPage even while PEN is showing: both pages write
+                         through AppSession.SetActiveTablet and share one detail VM per tablet, so either one
+                         drives both. -->
+                    <views:ScopeSlotView />
                 </StackPanel>
             </Grid>
         </Border>

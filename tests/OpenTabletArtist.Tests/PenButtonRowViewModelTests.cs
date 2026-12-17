@@ -47,7 +47,7 @@ public class PenButtonRowViewModelTests
         Assert.Equal("Disabled", row.Summary);
         Assert.Equal("Disabled", row.StateText);
         Assert.False(row.HasWarning);
-        Assert.Equal("BUTTON 1", row.SectionLabel);
+        Assert.Equal("button 1", row.Heading);
     }
 
     [Fact]
@@ -58,8 +58,8 @@ public class PenButtonRowViewModelTests
         Assert.True(row.IsDefaultAction);
         Assert.Equal("Barrel Switch", row.StateText);
         // Who decides what it does is written under it, now that the card has the room.
-        Assert.Equal("Your drawing software decides what to do. Usually this will result in a right-click or context menu.",
-            row.DefaultDetail);
+        Assert.Contains("Your drawing software decides what to do. Usually this will result in a right-click or context menu.",
+            row.Detail);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class PenButtonRowViewModelTests
 
         Assert.Equal("Right click", one.StateText);
         Assert.Equal("Middle click", two.StateText);
-        Assert.Null(one.DefaultDetail);
+        Assert.DoesNotContain("drawing software", one.Detail);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class PenButtonRowViewModelTests
         Assert.True(row.IsShortcut);
         Assert.Equal("Ctrl + Z", row.StateText);
         Assert.Equal("Keyboard shortcut", row.ShortcutLabel);
-        Assert.Null(row.DefaultDetail);
+        Assert.DoesNotContain("drawing software", row.Detail);
     }
 
     [Fact]
@@ -119,19 +119,19 @@ public class PenButtonRowViewModelTests
     [Fact]
     public void TheDefaultActionDetail_IsOnlyForTheDefaultAction_UnderWindowsInk()
     {
-        Assert.Null(Row(new Recorder(), null).DefaultDetail);
-        Assert.Null(Row(new Recorder(), AuxKeyBinding.MakeKeyBinding("B")).DefaultDetail);
-        Assert.NotNull(Row(new Recorder(), PenButtonBinding.MakeDefault(1)).DefaultDetail);
+        Assert.DoesNotContain("drawing software", Row(new Recorder(), null).Detail);
+        Assert.DoesNotContain("drawing software", Row(new Recorder(), AuxKeyBinding.MakeKeyBinding("B")).Detail);
+        Assert.Contains("drawing software", Row(new Recorder(), PenButtonBinding.MakeDefault(1)).Detail);
     }
 
     // ── Which button, and where ────────────────────────────────────
 
     [Theory]
-    [InlineData(3, 1, "closest to the tip")]
-    [InlineData(3, 2, "middle")]
-    [InlineData(3, 3, "farthest from the tip")]
-    [InlineData(2, 1, "closest to the tip")]
-    [InlineData(2, 2, "farthest from the tip")]
+    [InlineData(3, 1, "Closest to the tip.")]
+    [InlineData(3, 2, "In the middle.")]
+    [InlineData(3, 3, "Farthest from the tip.")]
+    [InlineData(2, 1, "Closest to the tip.")]
+    [InlineData(2, 2, "Farthest from the tip.")]
     public void PositionHint_SaysWhereTheButtonSitsOnThePen(int count, int index, string hint)
     {
         var row = new PenButtonRowViewModel(index, null, OtdHealth.PenOutputBackend.VMultiWindowsInk, true, new Recorder().Apply, null, count);

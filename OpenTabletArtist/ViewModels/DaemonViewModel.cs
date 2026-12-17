@@ -15,7 +15,7 @@ using OpenTabletDriver.Desktop;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// View model for the Daemon page (Advanced → OpenTabletDriver → Daemon): the full daemon status +
+/// View model for the Daemon page (driver › daemon): the full daemon status +
 /// controls (via the shared <see cref="DaemonStatusViewModel"/>), the embedded OpenTabletDriver version,
 /// and a launcher for OTD's own UX. The status card moved here off the Home dashboard, which now shows
 /// the daemon only when there's a problem.

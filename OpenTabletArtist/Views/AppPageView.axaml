@@ -1,0 +1,9 @@
+<UserControl x:Class="OpenTabletArtist.Views.AppPageView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:OpenTabletArtist.Controls">
+
+    <!-- The APP page. DataContext is the AppPageViewModel (typed-nav DataTemplate, #15); the shared
+         TabbedPageView draws the tab row and the selected tab from it. -->
+    <c:TabbedPageView />
+</UserControl>

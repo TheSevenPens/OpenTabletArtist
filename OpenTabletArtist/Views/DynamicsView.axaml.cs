@@ -27,6 +27,17 @@ public partial class DynamicsView : UserControl
         PreviewCanvas.Cleared += PreviewCanvas2.Clear;
         PreviewCanvas2.Cleared += PreviewCanvas.Clear;
         DataContextChanged += OnDataContextChanged;
+        SizeChanged += (_, e) => Preview.Width = PreviewWidth(e.NewSize.Width);
+    }
+
+    private const double SettingsWidth = 360, BlockGap = 40, MinPreviewWidth = 536;
+
+    /// <summary>The canvases take what the settings leave beside them, or the whole page when they are under them.
+    /// Not wider than 900: past that the two canvases only get further apart.</summary>
+    internal static double PreviewWidth(double page)
+    {
+        double beside = page - SettingsWidth - BlockGap;
+        return beside >= MinPreviewWidth ? Math.Min(beside, 900) : Math.Min(Math.Max(page, 0), 900);
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)

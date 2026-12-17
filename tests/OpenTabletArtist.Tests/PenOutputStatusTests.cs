@@ -7,7 +7,7 @@ using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-/// <summary>The read-only pen-output column of ADVANCED → PLUGINS (docs/design/per-tablet-pen-output.md, decision 3): each
+/// <summary>The read-only pen-output column of driver, plugins (docs/design/per-tablet-pen-output.md, decision 3): each
 /// method's readiness, the facts behind it and the tablets on it, read from the health snapshot.</summary>
 public class PenOutputStatusTests
 {
@@ -67,12 +67,12 @@ public class PenOutputStatusTests
     }
 
     [Fact]
-    public void MissingVMulti_MakesWindowsInkNotReady_AndPointsAtDrivers()
+    public void MissingVMulti_MakesWindowsInkNotReady_AndPointsAtTheDriverBelow()
     {
         var ink = PenOutputStatus.WindowsInk(AllReady() with { VMultiInstalled = false });
         Assert.False(ink.Ready);
         Assert.True(ink.NotReady);
-        Assert.Contains("DRIVERS", ink.Summary);
+        Assert.Contains("install the VMulti driver below", ink.Summary);
         Assert.True(ink.Lines.Single(l => l.Label == "VMulti driver").IsProblem);
         Assert.DoesNotContain(ink.Lines, l => l.Label == "Windows Ink plugin");
     }

@@ -8,7 +8,7 @@ namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
 /// Shared daemon status/control surface, backed by the <see cref="AppSession"/>. Both the Home problem
-/// card and the Daemon page (Advanced → OpenTabletDriver) bind to one instance, so the daemon state +
+/// card and the Daemon page (driver › daemon) bind to one instance, so the daemon state +
 /// controls aren't duplicated. Home shows it only when there's a problem (<see cref="ShowDaemonProblem"/>);
 /// the Daemon page always shows the full card.
 /// </summary>
@@ -177,7 +177,7 @@ public sealed partial class DaemonStatusViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     private System.Threading.Tasks.Task Refresh() => _session.RefreshAsync();
 
-    /// <summary>Navigate to the Daemon page (Advanced → OpenTabletDriver → Daemon).</summary>
+    /// <summary>Navigate to the Daemon page (driver › daemon).</summary>
     [RelayCommand]
     private void OpenDaemonPage() => _openDaemonPage?.Invoke();
 

@@ -27,25 +27,25 @@ public enum HealthSeverity
 /// locally (the same issue appears on Home and at the top of the page that owns the fix).</summary>
 public enum RemediationArea
 {
-    /// <summary>The Daemon page (Advanced → OpenTabletDriver → Daemon), which shows the connection and
+    /// <summary>The daemon tab (driver › daemon), which shows the connection and
     /// its Start/Restart/Refresh controls. Navigates — it does not act on the daemon itself.</summary>
     Daemon,
     /// <summary>macOS: open System Settings at Privacy &amp; Security › Input Monitoring, where the grant
     /// the daemon needs is given. OTA cannot grant it — only take the user to it.</summary>
     InputMonitoring,
-    /// <summary>The Windows Ink Plugin page under Advanced (install / update). (#317)</summary>
+    /// <summary>The Windows Ink plugin (install / update), under driver › plugins. (#317)</summary>
     WindowsInk,
-    /// <summary>The VMulti Driver page under Advanced (install / uninstall). (#317)</summary>
+    /// <summary>The VMulti driver (install / uninstall), under driver › plugins. (#317)</summary>
     VMulti,
     /// <summary>The Driver cleanup page (remove a conflicting manufacturer driver). (#317)</summary>
     DriverCleanup,
-    /// <summary>A specific tablet's Pen Behavior (output mode) tab.</summary>
+    /// <summary>A specific tablet's output tab (its output mode).</summary>
     TabletPenBehavior,
     /// <summary>A specific tablet's Display Mapping tab (the mapped area isn't a clean single display).</summary>
     TabletDisplayMapping,
     /// <summary>The Pen Dynamics filter is off/missing on a profile; fixing re-enables it (always-on invariant).</summary>
     TabletPenDynamics,
-    /// <summary>The CONFIGS page under Advanced (a tablet is on a custom config override, #467).</summary>
+    /// <summary>The configs tab, under driver (a tablet is on a custom config override, #467).</summary>
     Configs,
     /// <summary>A synthetic warning induced from the Developer tab; "fixing" it clears the induced flag.</summary>
     DeveloperInducedWarning,
@@ -60,9 +60,9 @@ public enum RemediationArea
     /// <summary>One-click fix for the artist-pen-behavior bundle: re-enable Windows Ink + pen tip + pressure
     /// + tilt on the tablet in a single apply (#artist-pen-health).</summary>
     RestorePenBehavior,
-    /// <summary>Deep-link to a tablet's Pen page › basics tab (the tip card: Default action or Disabled).</summary>
+    /// <summary>Deep-link to a tablet's Pen page › tip &amp; buttons tab (the tip card: Default action or Disabled).</summary>
     TabletPenInputs,
-    /// <summary>Deep-link to a tablet's Pen page › pressure tab (the Enabled / Disabled choice).</summary>
+    /// <summary>Deep-link to a tablet's Pen page › pressure &amp; smoothing tab (the Enabled / Disabled choice).</summary>
     TabletPenPressure,
     /// <summary>Deep-link to a tablet's Pen page › orientation tab (the tilt Enabled / Disabled choice).</summary>
     TabletPenTilt,
@@ -73,12 +73,12 @@ public enum RemediationArea
     /// <summary>One-click fix for a non-cardinal active-area rotation (#629): snap it to the nearest standard
     /// angle (0/90/180/270) and re-fit. Paired with a "Review" secondary that opens the Display Mapping tab.</summary>
     TabletResetRotation,
-    /// <summary>The Windows Pen Pointer plugin (install / update), on the Plugins tab under Advanced.</summary>
+    /// <summary>The Windows Pen Pointer plugin (install / update), under driver › plugins.</summary>
     PenPointer,
     /// <summary>One-click fix: move a tablet on Windows Pen Pointer, which this Windows can't run, to Windows
     /// Ink. Changes the output mode only; pressure, tilt and the pen tip are left as they are.</summary>
     SwitchTabletToWindowsInk,
-    /// <summary>Deep-link to a tablet's About tab, whose output section holds its pen-output method.</summary>
+    /// <summary>Deep-link to a tablet's output tab, which holds its pen-output method.</summary>
     TabletOutput,
 }
 
@@ -89,10 +89,10 @@ public sealed record Remediation(string ActionLabel, RemediationArea Area, strin
 /// <summary>One row of a multi-part issue (#artist-pen-health): the specific setting that's off plus a
 /// link to where it's reviewed. Used when a single Fix isn't possible because the offending settings live
 /// in different places. <see cref="Setting"/> names the problem, <see cref="Destination"/> is the location
-/// (e.g. "Pen › basics"), and <see cref="Area"/>/<see cref="TabletName"/> drive the navigation.</summary>
+/// (e.g. "Pen › orientation"), and <see cref="Area"/>/<see cref="TabletName"/> drive the navigation.</summary>
 public sealed record HealthLink(string Setting, string Destination, RemediationArea Area, string TabletName = "")
 {
-    /// <summary>Display text: location first, then the setting — e.g. "Pen › basics › Windows Ink is off".
+    /// <summary>Display text: location first, then the setting — e.g. "Tablet › output › Windows Ink is off".
     /// A row with no destination is just the setting: when every row of a card leads to the same page,
     /// repeating that page's name down the list is noise, not orientation.</summary>
     public string Label => string.IsNullOrEmpty(Destination) ? Setting : $"{Destination} › {Setting}";
@@ -393,7 +393,7 @@ public static class HealthEvaluator
                 Remediation: null));
         }
 
-        // --- Developer-induced synthetic warnings (Advanced → Developer): one per requested severity, so
+        // --- Developer-induced synthetic warnings (app › dev): one per requested severity, so
         //     the "Needs attention" cards can be reviewed at each tier. The Fix just clears the flag. ---
         foreach (var sev in i.InducedSeverities)
         {

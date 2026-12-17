@@ -437,19 +437,19 @@ public class HealthEvaluatorTests
         };
         var links = Assert.Single(HealthEvaluator.Evaluate(input)).Links!;
 
-        Assert.Equal("Pen › basics", links.Single(l => l.Area == RemediationArea.TabletPenInputs).Destination);        // the tip
-        Assert.Equal("Pen › pressure", links.Single(l => l.Area == RemediationArea.TabletPenPressure).Destination);    // pressure
+        Assert.Equal("Pen › tip & buttons", links.Single(l => l.Area == RemediationArea.TabletPenInputs).Destination);        // the tip
+        Assert.Equal("Pen › pressure & smoothing", links.Single(l => l.Area == RemediationArea.TabletPenPressure).Destination);    // pressure
         Assert.Equal("Pen › orientation", links.Single(l => l.Area == RemediationArea.TabletPenTilt).Destination);     // tilt
     }
 
     [Theory]
-    [InlineData(RemediationArea.TabletPenInputs, TabletDetailTab.PenInputs)]        // basics
+    [InlineData(RemediationArea.TabletPenInputs, TabletDetailTab.PenInputs)]        // tip & buttons
     [InlineData(RemediationArea.TabletPenTilt, TabletDetailTab.PenTilt)]            // tilt
     [InlineData(RemediationArea.TabletPenPressure, TabletDetailTab.PenDynamics)]    // pressure
-    [InlineData(RemediationArea.TabletPenBehavior, TabletDetailTab.PenBehavior)]
-    public void AHealthLink_OpensThePenTabThatHoldsItsSwitch(RemediationArea area, TabletDetailTab tab)
+    [InlineData(RemediationArea.TabletPenBehavior, TabletDetailTab.Output)]         // on the tablet page
+    public void AHealthLink_OpensTheTabThatHoldsItsSwitch(RemediationArea area, TabletDetailTab tab)
     {
-        Assert.Equal(tab, HealthPageViewModel.PenTabFor(area));
+        Assert.Equal(tab, HealthPageViewModel.TabFor(area));
     }
 
     [Fact]

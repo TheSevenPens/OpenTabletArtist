@@ -237,7 +237,7 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>Navigate every page in turn (Home, root nav leaves, each ADVANCED sub-tab), saving a
+    /// <summary>Navigate every page in turn (Home, root nav leaves, each tab of the DRIVER and APP pages), saving a
     /// screenshot of each into one fresh timestamped sub-folder, then restore the original page. Returns
     /// how many were saved and the folder they went to. Driven from the Developer tab's "Screenshot all
     /// pages" button (which owns the visual + the shell it navigates).</summary>
@@ -249,9 +249,9 @@ public partial class MainWindow : Window
         var format = DeveloperSettings.Instance.ScreenshotFormat;
         var dir = PageScreenshot.CreateSweepDirectory();
         var originalPage = vm.CurrentPage;
-        var originalTab = vm.Advanced.SelectedTab;
-        // Settings' tab was not restored, so a sweep started from Theme ended on Dev (#690).
-        var originalSettingsTab = vm.Settings.SelectedTab;
+        var originalDriverTab = vm.DriverPage.SelectedTab;
+        // The second page's tab was not restored, so a sweep started from Theme ended on Dev (#690).
+        var originalAppTab = vm.AppPage.SelectedTab;
         int saved = 0;
         try
         {
@@ -285,8 +285,8 @@ public partial class MainWindow : Window
         }
         finally
         {
-            vm.Advanced.SelectedTab = originalTab;
-            vm.Settings.SelectedTab = originalSettingsTab;
+            vm.DriverPage.SelectedTab = originalDriverTab;
+            vm.AppPage.SelectedTab = originalAppTab;
             vm.CurrentPage = originalPage;
         }
         return (saved, dir);

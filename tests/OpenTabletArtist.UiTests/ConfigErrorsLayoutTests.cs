@@ -11,7 +11,7 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// Advanced → Dev → Config errors: each row says what it does in words, and the control beside it is the
+/// App → dev → config errors: each row says what it does in words, and the control beside it is the
 /// same every time.
 /// </summary>
 /// <remarks>

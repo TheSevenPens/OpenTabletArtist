@@ -12,7 +12,7 @@ using Xunit;
 namespace OpenTabletArtist.Tests;
 
 /// <summary>
-/// The Health findings and ADVANCED → PLUGINS' pen-output readiness read one set of facts: the collected
+/// The Health findings and the driver page's pen-output readiness read one set of facts: the collected
 /// snapshot with live observations merged in (#1095). Driven through the real <see cref="HealthService"/>,
 /// <see cref="PenPointerFailureMonitor"/> and <see cref="PenOutputStatusViewModel"/>, with a collection that
 /// keeps returning the same frozen report, as a slow or stale one would.

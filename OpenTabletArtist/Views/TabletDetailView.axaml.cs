@@ -56,6 +56,8 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         ButtonsTab.IsCheckedChanged += OnLiveTabChanged;
         WheelsTab.IsCheckedChanged += OnLiveTabChanged;
         UpdateLiveInput(); // start now if we opened on a live tab
+        DiagnosticsTab.IsCheckedChanged += OnDiagnosticsTabChanged;
+        foreach (var tab in TabRail.Children) tab.PropertyChanged += OnTabPropertyChanged;
 
         // Interactive active-area edits from the diagram → persist through the VM (#199).
         ActiveAreaDiagramControl.AreaCommitted += OnActiveAreaCommitted;
@@ -66,6 +68,8 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         base.OnDetachedFromVisualTree(e);
         if (Vm != null) Vm.TabRequested -= OnTabRequested;
         if (_screens != null) { _screens.Changed -= OnScreensChanged; _screens = null; }
+        DiagnosticsTab.IsCheckedChanged -= OnDiagnosticsTabChanged;
+        foreach (var tab in TabRail.Children) tab.PropertyChanged -= OnTabPropertyChanged;
         ButtonsTab.IsCheckedChanged -= OnLiveTabChanged;
         WheelsTab.IsCheckedChanged -= OnLiveTabChanged;
         ActiveAreaDiagramControl.AreaCommitted -= OnActiveAreaCommitted;
@@ -176,8 +180,24 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         {
             case TabletDetailTab.DisplayMapping: MappingTab.IsChecked = true; break;
             case TabletDetailTab.About: AboutTab.IsChecked = true; break;
-            // PenBehavior deep-links to the PEN page now (pen split out, #pen-split) — handled there.
+            case TabletDetailTab.Output: OutputTab.IsChecked = true; break;
+            // The other tabs are the pen page's, and handled there.
         }
+    }
+
+    // A tab can go while it is open: mapping when a preset's hotkey puts the tablet on Mouse-like movement, or a
+    // developer tab when it is turned off. Its content would stay, or the page would be left empty.
+    private void OnTabPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsVisibleProperty && sender is RadioButton { IsVisible: false, IsChecked: true })
+            AboutTab.IsChecked = true;
+    }
+
+    // The diagnostics stream is started by hand on its tab, and must not go on once the tab is left: the driver
+    // copies every report while it runs. The shell stops it when the whole page is left.
+    private void OnDiagnosticsTabChanged(object? sender, RoutedEventArgs e)
+    {
+        if (DiagnosticsTab.IsChecked != true) _ = Vm?.Diagnostics?.StopDebuggingAsync();
     }
 
     private void OnLiveTabChanged(object? sender, RoutedEventArgs e) => UpdateLiveInput();

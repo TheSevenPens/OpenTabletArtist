@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using OpenTabletDriver.Desktop.Reflection;
 using OpenTabletArtist.Services;
 
 namespace OpenTabletArtist.ViewModels;
@@ -30,4 +33,27 @@ public sealed class FilterCardViewModel
     /// <summary>True for a filter left over from an older app/plugin name — inert (the driver has no
     /// plugin for it) and normally cleaned on load, but flagged so a stray one stands out.</summary>
     public bool IsLegacy { get; }
+
+    /// <summary>The cards for one profile's filters, in the order the driver runs them.</summary>
+    internal static IReadOnlyList<FilterCardViewModel> Cards(IEnumerable<PluginSettingStore?>? filters) =>
+        (filters ?? []).Select(f =>
+        {
+            var path = f?.Path ?? "Unknown";
+            var typeName = path.Split('.').LastOrDefault() ?? "Unknown";
+            return new FilterCardViewModel(
+                title: FriendlyFilterName(typeName),
+                fullPath: path,
+                enabled: f?.Enable ?? true,
+                origin: ProfileFilterMaintenance.Classify(path));
+        }).ToList();
+
+    /// <summary>Maps our plugin filter class names to the friendly labels they carry as
+    /// <c>[PluginName]</c> in the plugin; anything else (third-party filters) keeps its type name.</summary>
+    internal static string FriendlyFilterName(string typeName) => typeName switch
+    {
+        "DynamicsFilter" => "Pen Dynamics",
+        "HoverFilter" => "Hover Limit",
+        "CalibrationFilter" => "Calibration",
+        _ => typeName,
+    };
 }

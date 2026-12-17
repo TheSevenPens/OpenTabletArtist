@@ -6,7 +6,7 @@
 
     <!-- DataContext is the DeveloperViewModel; controls bind to the shared DeveloperSettings singleton
          (Settings.*). Tabbed layout — a tab per topic — so the page stays short as options grow. Hosted as
-         the ADVANCED page's last tab (it was a SETTINGS tab, #572), so the page title is the tab title — no PageTitle here. -->
+         the app page's last tab, so the page title is the tab title — no PageTitle here. -->
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
 
         <!-- Subtab rail — one subtab per topic. Dev and Theme are the two tabs that divide a third time
@@ -113,13 +113,15 @@
         <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ConfigErrorsSubtab.IsChecked}">
             <c:Section MaxWidth="640" HorizontalAlignment="Left" Title="Introduce config errors"
-                       Description="These make a real, persisted settings change on the active tablet, so the matching warning appears for genuine bad state. Undo each from the tablet's own tabs.">
+                       Description="These make a real, persisted settings change, so the matching warning appears for genuine bad state. Undo each from the tablet's own tabs.">
                 <!-- One row per error: what it does on the left, in words, and on the right the same small
                      Apply button every time. The buttons used to carry their own sentence ("Push active
                      area off-screen" under "Map active area partly off-screen"), which said everything
                      twice and made the page a column of large, different buttons. The pause is a state you
                      turn on and off, not something applied once, so it gets a switch in the same place. -->
                 <StackPanel Spacing="16">
+                    <TextBlock x:Name="ConfigErrorScope" Text="{Binding ConfigErrorScope}" FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="*,Auto" Classes="configError">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="Map active area partly off-screen" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -255,11 +257,17 @@
                       IsVisible="{Binding #InterfaceSubtab.IsChecked}">
             <Grid ColumnDefinitions="*,32,*" MaxWidth="1040" HorizontalAlignment="Left">
 
-                <!-- LEFT: reveal the normally-hidden tabs / controls — the tablet page's, then the Advanced page's. -->
+                <!-- LEFT: reveal the normally-hidden tabs / controls of the tablet and pen pages. -->
                 <StackPanel Grid.Column="0" Spacing="24">
                 <c:Section Title="Tablet page extras"
                            Description="Show extra diagnostic tabs and rarely-needed controls on a tablet's page. Hidden by default.">
                     <StackPanel Spacing="4">
+                        <c:ToggleSetting Label="Show the filters tab"
+                                         Description="The tablet's filters, in the order the driver runs them."
+                                         IsChecked="{Binding Settings.ShowFiltersTab}" />
+                        <c:ToggleSetting Label="Show the diagnostics tab"
+                                         Description="The live reports from the tablet's pen."
+                                         IsChecked="{Binding Settings.ShowDiagnosticsTab}" />
                         <c:ToggleSetting Label="Show the JSON tab"
                                          IsChecked="{Binding Settings.ShowJsonTab}" />
                         <c:ToggleSetting Label="Show the ‘Cut below input minimum’ pressure option"
@@ -268,18 +276,6 @@
                         <c:ToggleSetting Label="Show card-role tags"
                                          Description="Overlay a SECTION / ALERT / SELECT tag on the bottom-right of every card (#574) — a dev aid for the cardless redesign."
                                          IsChecked="{Binding Settings.ShowCardRoleTags}" />
-                    </StackPanel>
-                </c:Section>
-
-                <c:Section Title="Advanced page extras"
-                           Description="Show extra tabs on the Advanced page. Hidden by default.">
-                    <StackPanel Spacing="4">
-                        <c:ToggleSetting Label="Show the Diagnostics tab"
-                                         Description="The live pen-report stream, under Advanced."
-                                         IsChecked="{Binding Settings.ShowDiagnosticsTab}" />
-                        <c:ToggleSetting Label="Show the Filters tab"
-                                         Description="Every tablet's filters, under Advanced. Filters belong to a tablet, so each gets its own section."
-                                         IsChecked="{Binding Settings.ShowFiltersTab}" />
                     </StackPanel>
                 </c:Section>
                 </StackPanel>

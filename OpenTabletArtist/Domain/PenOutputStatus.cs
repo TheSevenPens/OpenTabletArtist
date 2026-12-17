@@ -14,9 +14,9 @@ public sealed record PenOutputStatusLine(string Label, string Value, bool? Ok)
 }
 
 /// <summary>
-/// What ADVANCED → PLUGINS (its pen-output column) says about one pen-output method: whether it is ready to use, the facts
-/// behind that, and which connected tablets use it. Read-only: each tablet picks its method on its own About
-/// tab, so this page only reports (docs/design/per-tablet-pen-output.md, decision 3).
+/// What driver › plugins (its pen-output column) says about one pen-output method: whether it is ready to use, the facts
+/// behind that, and which connected tablets use it. Read-only: each tablet picks its method on its own
+/// output tab, so this page only reports (docs/design/per-tablet-pen-output.md, decision 3).
 /// </summary>
 /// <param name="Name">The method's display name.</param>
 /// <param name="Ready">True when everything it needs is in place; false when something is known missing;
@@ -71,14 +71,14 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         string summary;
         if (ready == true) summary = "Ready. Tablets set to Windows Ink get pressure and tilt.";
         else if (plugin == false && installed == false)
-            summary = "Not ready: install the Windows Ink plugin below and the VMulti driver on ADVANCED → DRIVERS.";
+            summary = "Not ready: install the Windows Ink plugin and the VMulti driver below.";
         else if (plugin == false) summary = "Not ready: install the Windows Ink plugin below.";
         else if (mismatch) summary = "Not ready: the Windows Ink plugin isn't the version OTA expected. Reinstall it below.";
-        else if (installed == false) summary = "Not ready: install the VMulti driver on ADVANCED → DRIVERS.";
+        else if (installed == false) summary = "Not ready: install the VMulti driver below.";
         else if (working == false)
             summary = vmulti!.Enabled
-                ? "Not working: the VMulti driver is installed but not active. Check it on ADVANCED → DRIVERS."
-                : "Not working: the VMulti driver is installed but disabled. Check it on ADVANCED → DRIVERS.";
+                ? "Not working: the VMulti driver is installed but not active. Check it below."
+                : "Not working: the VMulti driver is installed but disabled. Check it below.";
         else if (s == null || plugin == null || installed == null || vmulti is null or { Check: VMultiCheck.Pending })
             summary = Checking;
         else summary = "Couldn't check whether the VMulti driver is working.";

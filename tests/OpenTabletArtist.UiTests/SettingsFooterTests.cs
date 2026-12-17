@@ -63,6 +63,7 @@ public class SettingsFooterTests
         public ICommand ReloadSettingsCommand => Reload;
         public ICommand RevertSettingsCommand => Revert;
         public DaemonPage Daemon { get; } = new();
+        public FooterActions Footer { get; init; } = FooterActions.For(true, false, false, false);
     }
 
     private sealed class DaemonPage
@@ -105,13 +106,15 @@ public class SettingsFooterTests
 
     private static (Window Window, FooterState State, Button[] Buttons) Footer(
         bool canEdit, bool busy = false, bool paused = false, string status = "", double width = 1100,
-        bool unsaved = false, string notice = "", string refreshed = "", FakeConnectionState? daemon = null)
+        bool unsaved = false, string notice = "", string refreshed = "", FakeConnectionState? daemon = null,
+        bool holdsSettings = true)
     {
         FooterState? opened = null;
         var state = new FooterState
         {
             DaemonStatus = new DaemonStatusViewModel(daemon ?? new FakeConnectionState { IsConnected = true },
                 () => opened!.DaemonPageOpened++),
+            Footer = FooterActions.For(holdsSettings, unsaved, paused, onlyUnsaved: status == "Unsaved changes"),
             SettingsSession = new SessionState
             {
                 CanEditSettings = canEdit,
@@ -340,6 +343,45 @@ public class SettingsFooterTests
         var (_, _, buttons) = Footer(canEdit: false, paused: true);
 
         Assert.All(buttons, b => Assert.False(b.IsEffectivelyVisible));
+    }
+
+    // ── What Save acts on (#1127) ────────────────────────────────────────────────────────────────
+
+    private static TextBlock Line(Window window, string name) =>
+        window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name);
+
+    /// <summary>Save writes every tablet's settings, not only the one in the switcher, so the words are beside it.</summary>
+    [AvaloniaFact]
+    public void SaveSaysItIsForAllTablets()
+    {
+        var (window, _, buttons) = Footer(canEdit: true);
+
+        Assert.Equal("all tablets", Line(window, "SaveScope").Text);
+        Assert.All(buttons, b => Assert.True(
+            Line(window, "SaveScope").TranslatePoint(default, window)!.Value.X < b.TranslatePoint(default, window)!.Value.X));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void OnAPageWithNothingToSave_TheActionsGiveWayToALineThatSaysSo()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, holdsSettings: false);
+
+        Assert.All(buttons, b => Assert.False(b.IsEffectivelyVisible));
+        Assert.Equal("Nothing to save on this page", Line(window, "SaveScope").Text);
+        window.Close();
+    }
+
+    /// <summary>Changes made on another page are still unsaved here, so Save comes back, and it is said once.</summary>
+    [AvaloniaFact]
+    public void WithUnsavedChangesFromAnotherPage_TheActionsComeBack()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, holdsSettings: false, unsaved: true, status: "Unsaved changes");
+
+        Assert.All(buttons, b => Assert.True(b.IsEffectivelyVisible));
+        Assert.Equal("Unsaved tablet changes", Line(window, "SaveScope").Text);
+        Assert.False(Line(window, "SaveStatus").IsEffectivelyVisible);
+        window.Close();
     }
 
     /// <summary>

@@ -1,12 +1,12 @@
 <UserControl x:Class="OpenTabletArtist.Views.PenSwitchCard"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:c="using:OpenTabletArtist.Controls">
 
     <!-- The pen tip and the eraser: two choices, Default action and Disabled, as one bar (the same segments as a
-         barrel button's card). The bar says it all, so nothing is written under it, except for a switch set
-         somewhere else, which neither choice describes. DataContext is a PenSwitchRowViewModel, so one card
-         serves both. It replaced a "Working normally" card with, for the tip, a separate "Disable pen tip"
+         barrel button's card), and a line that says what the chosen one means. DataContext is a PenSwitchRowViewModel,
+         so one card serves both. It replaced a "Working normally" card with, for the tip, a separate "Disable pen tip"
          switch under it, which said one thing in two places.
 
          There is no Toggle: the tip and the eraser end each press on touch and release on lift, so a toggle
@@ -14,12 +14,12 @@
 
          A switch set somewhere else (OTD's own UI) has neither lit: the card says what it does now, and that it
          may not work. Nothing is rewritten unless the user picks. The segments are one-way: the saved binding
-         decides which is lit, and a click is only a command. No GroupName, for the reason on PenButtonCard.
-
-         It fills its column, as a barrel button's card does, since the basics tab lays the two out the same way. -->
+         decides which is lit, and a click is only a command. No GroupName, for the reason on PenButtonCard. -->
     <c:Section HorizontalAlignment="Stretch">
-        <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+        <StackPanel Spacing="10">
+            <TextBlock Text="{Binding Heading}" Classes="Display section" />
+            <!-- A row or a column, decided by the view it is in (PenPartsView). -->
+            <StackPanel Classes="choices">
                 <RadioButton Classes="segment" Content="Default action"
                              IsChecked="{Binding IsRecommended, Mode=OneWay}"
                              Command="{Binding SetAutoCommand}" />
@@ -27,6 +27,9 @@
                              IsChecked="{Binding IsDisabled, Mode=OneWay}"
                              Command="{Binding DisableCommand}" />
             </StackPanel>
+
+            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       IsVisible="{Binding Detail, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
 
             <!-- Set somewhere else: neither is lit. -->
             <StackPanel Spacing="3" IsVisible="{Binding IsNotRecommended}">

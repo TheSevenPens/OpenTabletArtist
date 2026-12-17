@@ -16,7 +16,7 @@ using OpenTabletArtist.Views;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The pen button card (#1015) as it is drawn: a numbered header, the three choices always in view as one
+/// The pen button card (#1015) as it is drawn: its name, the three choices always in view as one
 /// segmented bar with the saved one lit, and a detail area that says what the choice means. A mouse click under
 /// Windows Ink shows a warning with a one-click fix, nothing is rewritten by showing it, and a choice that is
 /// backed out of leaves the bar as it was.
@@ -82,9 +82,8 @@ public class PenButtonCardTests
     {
         var (window, card, _, _) = Show(null, index: 2);
 
-        Assert.True(Shown(card, "BUTTON 2"));
-        Assert.True(Shown(card, "2"));                          // the number on the pen diagram
-        Assert.True(Shown(card, "middle"));                     // button 2 of a pen's three
+        Assert.True(Shown(card, "button 2"));                   // the number drawn on the pen
+        Assert.True(ShownContaining(card, "In the middle."));   // button 2 of a pen's three
         window.Close();
     }
 
@@ -114,7 +113,7 @@ public class PenButtonCardTests
         var (window, card, _, _) = Show(null);
 
         Assert.False(Shown(card, "Does nothing"), "the lit segment already says Disabled (#1046)");
-        Assert.True(Shown(card, "The button is ignored."));
+        Assert.True(ShownContaining(card, "The button is ignored."));
         Assert.Equal(new[] { "Disabled" }, Lit(card));
         window.Close();
     }
@@ -129,7 +128,7 @@ public class PenButtonCardTests
             .Select(b => ((TextBlock)b.Child!).Text).ToArray();
         Assert.Equal(new[] { "Ctrl", "Z" }, caps);
         Assert.True(ButtonNamed(card, "Change…")!.IsEffectivelyVisible);
-        Assert.True(Shown(card, "Held while you hold the button."));
+        Assert.True(ShownContaining(card, "Held while you hold the button."));
         Assert.Equal(new[] { "Keyboard shortcut" }, Lit(card));
         window.Close();
     }
@@ -139,8 +138,8 @@ public class PenButtonCardTests
     {
         var (window, card, _, _) = Show(PenButtonBinding.MakeDefault(1));
 
-        Assert.False(Shown(card, "The button is ignored."));
-        Assert.False(Shown(card, "Held while you hold the button."));
+        Assert.False(ShownContaining(card, "The button is ignored."));
+        Assert.False(ShownContaining(card, "Held while you hold the button."));
         Assert.True(ButtonNamed(card, "Change…") is not { IsEffectivelyVisible: true });
         window.Close();
     }
@@ -232,7 +231,7 @@ public class PenButtonCardTests
         Assert.Equal(1, spy.Applied);
         Assert.Null(spy.Last);
         Assert.False(Shown(card, "Does nothing"), "the lit segment already says Disabled (#1046)");
-        Assert.True(Shown(card, "The button is ignored."));
+        Assert.True(ShownContaining(card, "The button is ignored."));
         Assert.Equal(new[] { "Disabled" }, Lit(card));
         window.Close();
     }

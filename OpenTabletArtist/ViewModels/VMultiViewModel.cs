@@ -12,7 +12,7 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// The "VMulti Driver" page (Advanced): install / uninstall the VMulti virtual-pen driver and show its
+/// The VMulti driver, under driver › plugins: install / uninstall the VMulti virtual-pen driver and show its
 /// detection status. VMulti is a prerequisite for the Windows Ink output mode — the Windows Ink plugin
 /// injects pen pressure/tilt through VMulti's virtual HID device — so its state feeds the health-check
 /// catalog (#317). It is wanted on every Windows PC, including ones whose tablets use Windows Pen Pointer: it

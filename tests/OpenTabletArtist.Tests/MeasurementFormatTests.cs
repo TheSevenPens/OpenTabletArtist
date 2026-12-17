@@ -6,7 +6,7 @@ using Xunit;
 namespace OpenTabletArtist.Tests;
 
 /// <summary>
-/// Measurements print in the one unit chosen on Settings → Theme → Units.
+/// Measurements print in the one unit chosen on the app page's units tab.
 /// </summary>
 ///
 /// <remarks>

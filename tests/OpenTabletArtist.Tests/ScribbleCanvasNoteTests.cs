@@ -61,7 +61,7 @@ public class ScribbleCanvasNoteTests
         Assert.Equal(TestViewModel.NoTabletNote, vm.DriverDisabledNote);
     }
 
-    /// <summary>The note uses the words on the pen page's movement dropdown, not "output mode".</summary>
+    /// <summary>The note uses the words on the tablet page's movement cards, not "output mode".</summary>
     [Fact]
     public void MouseLikeMovement_NamesTheSettingAndWhereItIs()
     {
@@ -71,7 +71,7 @@ public class ScribbleCanvasNoteTests
         Assert.Equal(TestViewModel.MouseLikeNote, vm.DriverDisabledNote);
         Assert.Contains("Mouse-like", vm.DriverDisabledNote);
         Assert.Contains("Normal (Absolute)", vm.DriverDisabledNote);
-        Assert.Contains("basics", vm.DriverDisabledNote);
+        Assert.Contains("tablet, output", vm.DriverDisabledNote);
         Assert.DoesNotContain("output mode", vm.DriverDisabledNote, StringComparison.OrdinalIgnoreCase);
     }
 

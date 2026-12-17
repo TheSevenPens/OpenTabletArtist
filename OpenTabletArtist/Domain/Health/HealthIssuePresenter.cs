@@ -71,7 +71,7 @@ internal static class HealthIssuePresenter
                 "Windows Pen Pointer couldn't start",
                 "Windows didn't create the pen device that Windows Pen Pointer needs, so the pen won't work" +
                 WindowsVersionSuffix(f) + ". This usually means Windows is missing updates. Install all Windows " +
-                "updates and restart, or switch the tablet to Windows Ink on its About tab.",
+                "updates and restart, or switch the tablet to Windows Ink under tablet, output.",
                 new Remediation("Review", RemediationArea.PenPointer)),
         HealthCheckCodes.WindowsPenPointerUnsupported => new HealthIssue("windows.penPointerUnsupported", Severity(f.Severity),
                 "Windows Pen Pointer isn't available on this PC",
@@ -216,11 +216,11 @@ internal static class HealthIssuePresenter
     {
         var links = new List<HealthLink>();
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletWinInkOff))
-            links.Add(new HealthLink("Pen mode is off", "Pen › basics", RemediationArea.TabletPenBehavior, tablet));
+            links.Add(new HealthLink("Pen mode is off", "Tablet › output", RemediationArea.TabletPenBehavior, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPenTipDisabled))
-            links.Add(new HealthLink("Pen tip is disabled", "Pen › basics", RemediationArea.TabletPenInputs, tablet));
+            links.Add(new HealthLink("Pen tip is disabled", "Pen › tip & buttons", RemediationArea.TabletPenInputs, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPressureDisabled))
-            links.Add(new HealthLink("Pressure sensitivity is off", "Pen › pressure", RemediationArea.TabletPenPressure, tablet));
+            links.Add(new HealthLink("Pressure sensitivity is off", "Pen › pressure & smoothing", RemediationArea.TabletPenPressure, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletTiltDisabled))
             links.Add(new HealthLink("Tilt is disabled", "Pen › orientation", RemediationArea.TabletPenTilt, tablet));
 

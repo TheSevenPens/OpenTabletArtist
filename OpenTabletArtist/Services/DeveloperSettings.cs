@@ -4,7 +4,7 @@ using OpenTabletArtist.Domain.Health;
 namespace OpenTabletArtist.Services;
 
 /// <summary>
-/// App-wide developer/testing toggles (Advanced → Developer). A process-wide singleton so the page,
+/// App-wide developer/testing toggles (app › dev). A process-wide singleton so the page,
 /// the health service, and any open tablet page all observe the same state. The tab-visibility toggles
 /// persist (they're genuine preferences); the induced-warning flags are session-only, so a synthetic
 /// warning can never survive a restart and be mistaken for a real one.
@@ -37,12 +37,12 @@ public sealed partial class DeveloperSettings : ObservableObject
         _loading = false;
     }
 
-    /// <summary>Show the Filters tab on the Advanced page (#1049): every tablet's filters. Hidden by default — users
+    /// <summary>Show the filters tab on a tablet's page (#1049). Hidden by default — users
     /// never need it.</summary>
     [ObservableProperty] private bool _showFiltersTab;
     /// <summary>Show the JSON tab on a tablet's page. Hidden by default — users never need it.</summary>
     [ObservableProperty] private bool _showJsonTab;
-    /// <summary>Show the Diagnostics tab on the Advanced page (the live pen-report stream). Hidden by
+    /// <summary>Show the diagnostics tab on a tablet's page (the live pen-report stream). Hidden by
     /// default — it is a developer view, not something an artist needs.</summary>
     [ObservableProperty] private bool _showDiagnosticsTab;
     /// <summary>Show a small capture button at the bottom of the nav bar that screenshots the current

@@ -1,0 +1,28 @@
+<UserControl x:Class="OpenTabletArtist.Views.UnitsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:OpenTabletArtist.Controls">
+
+    <!-- The APP page's units tab: which unit lengths are printed in. DataContext is the UnitsViewModel. It was a
+         subtab of theme, which it has nothing to do with. -->
+    <StackPanel MaxWidth="560" HorizontalAlignment="Left">
+        <c:Section Title="Units">
+            <StackPanel Spacing="10">
+                <RadioButton GroupName="Units" x:Name="MetricOption" IsChecked="{Binding UnitsMetric}">
+                    <StackPanel>
+                        <TextBlock Text="Metric" FontWeight="SemiBold" />
+                        <TextBlock Classes="Detail" Text="Millimeters, e.g. 224 × 148 mm" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="Units" x:Name="ImperialOption" IsChecked="{Binding UnitsImperial}">
+                    <StackPanel>
+                        <TextBlock Text="Imperial" FontWeight="SemiBold" />
+                        <TextBlock Classes="Detail" Text="Inches, e.g. 8.8 × 5.8 in" />
+                    </StackPanel>
+                </RadioButton>
+                <TextBlock Text="Used for the lengths on the tablet’s about and mapping tabs."
+                           Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+        </c:Section>
+    </StackPanel>
+</UserControl>

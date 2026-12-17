@@ -19,7 +19,7 @@
         <!-- Daemon problem card: the daemon is surfaced here only when there's a connection problem or an
              op is in flight. It morphs to a "Connecting to daemon..." spinner while Fix runs, then clears on
              success (or reverts to the error). The full status + controls + version live on the Daemon page
-             (Advanced > OpenTabletDriver). It leads the page when it shows, being the worst thing there is:
+             (driver, daemon). It leads the page when it shows, being the worst thing there is:
              nothing else matters while nothing is connected. A daemon the app REFUSED has a card of its own
              in the findings below (#1042), so this one steps aside for it rather than say the same thing
              twice. Red, because the chip counts it as broken and the two must agree. -->

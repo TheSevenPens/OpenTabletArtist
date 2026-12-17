@@ -122,22 +122,6 @@
             <conv:NonEmptyToBoolConverter x:Key="NonEmptyToBool" />
             <conv:AllFalseBoolConverter x:Key="AllFalseBool" />
             <conv:NotFirstAndSecondBoolConverter x:Key="NotFirstAndSecondBool" />
-
-            <!-- Rich dropdowns (the Pen page's movement and pressing, the About tab's output): each item is
-                 a title over a muted explanation. The MaxWidth bounds the wrapping description (an open
-                 popup may otherwise auto-grow to one long line). -->
-            <DataTemplate x:Key="ChoiceOptionTemplate">
-                <StackPanel Spacing="2" MaxWidth="300" Margin="0,3">
-                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                </StackPanel>
-            </DataTemplate>
-            <!-- What the CLOSED box shows: the option's name alone. The explanation is for choosing, so it
-                 appears only in the open list (ChoiceOptionTemplate). -->
-            <DataTemplate x:Key="ChoiceOptionNameTemplate">
-                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 
@@ -157,17 +141,16 @@
         <DataTemplate DataType="{x:Type vm:CustomTabletConfigsViewModel}"><views:CustomTabletConfigsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DriverCleanupViewModel}"><views:DriverCleanupView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}"><views:DiagnosticsView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:FiltersViewModel}"><views:FiltersView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:TestViewModel}"><views:TestView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:LogViewModel}"><views:LogView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DaemonViewModel}"><views:DaemonView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:VMultiViewModel}"><views:VMultiView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:PluginsViewModel}"><views:PluginsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:PenOutputStatusViewModel}"><views:PenOutputStatusView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:AdvancedViewModel}"><views:AdvancedView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DriverPageViewModel}"><views:DriverPageView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AppPageViewModel}"><views:AppPageView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UnitsViewModel}"><views:UnitsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CompositeSectionViewModel}"><views:CompositeSectionView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:TwoColumnSectionViewModel}"><views:TwoColumnSectionView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StartupViewModel}"><views:StartupView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DeveloperViewModel}"><views:DeveloperView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ShortcutViewModel}"><views:ShortcutView /></DataTemplate>
