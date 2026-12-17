@@ -456,8 +456,8 @@
         </ScrollViewer>
 
         <!-- Display toggle tab: the cycle the hotkey steps through, arranged directly (#1084). The filmstrip is
-             the cycle; the tray under it holds a card for each display. Drag a card up into the strip, along it to reorder, or a frame back down to take it out; pressing a card adds or
-             removes it. Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not
+             the cycle; the tray under it holds a card for each display that isn't in it. Drag a card up into the
+             strip, along it to reorder, or a frame back down to take it out; pressing a card adds it. Saved immediately (an OTA preference, not OTD settings), so Save/Revert are not
              involved. With one display there is nothing to arrange: both are greyed out, not hidden, so the
              page does not jump when a second display is plugged in. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
@@ -522,15 +522,17 @@
                               Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
                     <TextBlock x:Name="DisplayToggleNeedsMore" TextWrapping="Wrap" MaxWidth="600"
                                Foreground="{DynamicResource TextPrimaryBrush}"
-                               Text="Add at least two to the cycle to use the toggle. Drag a card up from below, or press it." />
+                               Text="Add at least two to the cycle to use the toggle." />
                 </StackPanel>
 
                 <StackPanel Spacing="6" IsVisible="{Binding DisplayToggle.HasStops}">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock Classes="SectionLabel" Text="DISPLAYS" VerticalAlignment="Center" />
                         <TextBlock Classes="Detail" VerticalAlignment="Center"
-                                   Text="Drag one up into the cycle, or press it to add it or take it out. Dimmed ones are in the cycle." />
+                                   Text="Drag one up into the cycle, or press it to add it. Drag it back down to take it out." />
                     </StackPanel>
+                    <!-- ShowUsed="True" keeps a dimmed card here for each display in the cycle. The line above
+                         then has to say so, and that pressing one takes it out. -->
                     <ctrl:DisplayToggleTray x:Name="DisplayToggleTray"
                                             Displays="{Binding Mapping.Displays}"
                                             StopNumbers="{Binding DisplayToggle.StopNumbers}"
@@ -538,7 +540,7 @@
                                             PlaceCommand="{Binding DisplayToggle.PlaceStopCommand}"
                                             Strip="{Binding #DisplayToggleCycle}"
                                             AutomationProperties.Name="Displays you can add to the cycle"
-                                            AutomationProperties.HelpText="Left and Right pick a display. Enter adds it to the end of the cycle, or takes it out if it is in."
+                                            AutomationProperties.HelpText="Left and Right pick a display. Enter adds it to the end of the cycle."
                                             AccentBrush="{DynamicResource AccentBrush}"
                                             InkBrush="{DynamicResource TextPrimaryBrush}"
                                             FrameBrush="{DynamicResource BgSurfaceBrush}" />
