@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         Activated += (_, _) => (DataContext as MainViewModel)?.OnWindowActivated();
         Closed += (_, _) =>
         {
-            if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
+            if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchedToDefaults -= OnDefaultsLoaded; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
             if (_cycleSub != null) _cycleSub.Cycled -= OnMonitorCycled;
             ProfileToast.Dismiss();
             (DataContext as MainViewModel)?.Dispose();
@@ -55,13 +55,13 @@ public partial class MainWindow : Window
     // Report manual preset and monitor hotkey actions even while the app is in the tray.
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
+        if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchedToDefaults -= OnDefaultsLoaded; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
         if (_cycleSub != null) _cycleSub.Cycled -= OnMonitorCycled;
 
         var vm = DataContext as MainViewModel;
         _switchSub = vm?.ProfileSwitch;
         _cycleSub = vm?.MonitorCycle;
-        if (_switchSub != null) { _switchSub.Switched += OnProfileSwitched; _switchSub.SwitchFailed += OnProfileSwitchFailed; _switchSub.RestoreFailed += OnProfileRestoreFailed; }
+        if (_switchSub != null) { _switchSub.Switched += OnProfileSwitched; _switchSub.SwitchedToDefaults += OnDefaultsLoaded; _switchSub.SwitchFailed += OnProfileSwitchFailed; _switchSub.RestoreFailed += OnProfileRestoreFailed; }
         if (_cycleSub != null) _cycleSub.Cycled += OnMonitorCycled;
     }
 
@@ -71,6 +71,9 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() => ProfileToast.Show(
             snapshot == null ? "Restored saved settings" : $"Switched to “{snapshot}”"));
     }
+
+    private void OnDefaultsLoaded() =>
+        Dispatcher.UIThread.Post(() => ProfileToast.Show("Switched to the default settings"));
 
     // A hotkey whose preset has gone (deleted or moved outside the app, or while OTA was closed) used to
     // do nothing at all, which is indistinguishable from the hotkey being broken. Same toast channel as a

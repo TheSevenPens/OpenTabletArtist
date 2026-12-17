@@ -144,6 +144,28 @@
         <TextBlock Text="No presets yet. Save as preset takes a copy of your current settings."
                    FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
                    TextWrapping="Wrap" IsVisible="{Binding !HasPresets}" />
+
+        <!-- The way back to a clean start: built in, so there is nothing to update, rename or delete. Under the saved
+             ones and apart from them, as in the tray. -->
+        <TextBlock Classes="Display section" Text="built in" Margin="0,24,0,8" />
+        <c:Entity x:Name="DefaultsRow">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center" MinWidth="0">
+                    <WrapPanel ItemSpacing="8" LineSpacing="4">
+                        <TextBlock Classes="CardTitle" Text="Default settings" VerticalAlignment="Center" />
+                        <Border Classes="LoadedChip" IsVisible="{Binding DefaultsLastLoaded}"
+                                ToolTip.Tip="Loaded most recently. Your settings may have changed since.">
+                            <TextBlock Text="Last loaded" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock Text="Every tablet set up from scratch, on your main display" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Load" Theme="{StaticResource AccentButton}" Padding="12,6"
+                        VerticalAlignment="Center" AutomationProperties.Name="Load the default settings"
+                        Command="{Binding LoadDefaultsCommand}" />
+            </Grid>
+        </c:Entity>
     </StackPanel>
 
         <!-- What a preset is. The page assumed you already knew: it showed a list of names and a Load
@@ -156,7 +178,7 @@
             </c:Section>
             <c:Section Title="When you load one">
                 <TextBlock TextWrapping="Wrap"
-                           Text="It replaces the setup of all your tablets, not only the one you're using. If you have unsaved changes, you're asked about them first." />
+                           Text="It replaces the setup of all your tablets, not only the one you're using. If you have unsaved changes, you're asked about them first.&#x0a;&#x0a;Until you save, Revert to saved brings back the settings you had saved before." />
             </c:Section>
         </StackPanel>
     </WrapPanel>

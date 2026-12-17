@@ -237,6 +237,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _profileSwitch.BeforeReplaceAsync = restoring => restoring
             ? ConfirmRevertAsync() : ResolveUnsavedSettingsAsync();
         _profileSwitch.HasPendingInput = () => HasPendingInput;
+        var defaults = new DefaultSettings(_session, _session, _penOutputAutoSetup.DefaultModePathAsync);
+        _profileSwitch.DefaultSettings = defaults.BuildAsync;
+        _profileSwitch.SwitchedToDefaults += defaults.OnLoaded;
+        _profileSwitch.Switched += name => { if (name == null) defaults.OnReverted(); };
         _profileHotkeys = new ProfileHotkeyManager(_globalHotkeys, _profileSwitch);
         _monitorCycle = new MonitorCycleService(_session, _session);
         _monitorHotkeys = new MonitorCycleHotkeys(_globalHotkeys, _monitorCycle);

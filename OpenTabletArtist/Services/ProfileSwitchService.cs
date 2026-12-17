@@ -1,4 +1,5 @@
 using System.IO;
+using OpenTabletDriver.Desktop;
 using OtdInterop;
 
 namespace OpenTabletArtist.Services;
@@ -25,19 +26,34 @@ public sealed class ProfileSwitchService
     /// Unset means none.</summary>
     public Func<bool>? HasPendingInput { get; set; }
     public event Action<string?>? Switched;
+
+    /// <summary>Makes the built-in default settings; null when they can't be made. Wired by the shell.</summary>
+    public Func<Task<Settings?>>? DefaultSettings { get; set; }
+
+    /// <summary>The default settings were loaded. Not <see cref="Switched"/> with a name: a preset of the artist's own
+    /// may have any name.</summary>
+    public event Action? SwitchedToDefaults;
     public event Action<string>? SwitchFailed;
     public event Action<SettingsRestoreStatus>? RestoreFailed;
 
-    public async Task<bool> SwitchToAsync(string snapshotName)
+    public Task<bool> SwitchToAsync(string snapshotName) => LoadAsync(snapshotName, () =>
+    {
+        var directory = _presetDirectory();
+        return Task.FromResult(!string.IsNullOrEmpty(directory)
+            && _store.TryLoad(Path.Combine(directory, snapshotName + ".json"), out var settings) ? settings : null);
+    }, () => Switched?.Invoke(snapshotName));
+
+    /// <summary>Loads the built-in default settings, as a preset is loaded: the same question first, and nothing saved.</summary>
+    public Task<bool> SwitchToDefaultsAsync() => LoadAsync("Default settings",
+        () => DefaultSettings?.Invoke() ?? Task.FromResult<Settings?>(null), () => SwitchedToDefaults?.Invoke());
+
+    private async Task<bool> LoadAsync(string snapshotName, Func<Task<Settings?>> read, Action announce)
     {
         if (_replacing) return false;
         _replacing = true;
         try
         {
-            var directory = _presetDirectory();
-            if (string.IsNullOrEmpty(directory)
-                || !_store.TryLoad(Path.Combine(directory, snapshotName + ".json"), out var settings)
-                || settings is null)
+            if (await read() is not { } settings)
             {
                 SwitchFailed?.Invoke(snapshotName);
                 return false;
@@ -64,7 +80,7 @@ public sealed class ProfileSwitchService
                 SwitchFailed?.Invoke(snapshotName);
                 return false;
             }
-            Switched?.Invoke(snapshotName);
+            announce();
             return true;
         }
         finally { _replacing = false; }

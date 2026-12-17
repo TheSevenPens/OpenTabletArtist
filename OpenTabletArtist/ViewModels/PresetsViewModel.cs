@@ -58,12 +58,23 @@ public partial class PresetsViewModel : ObservableObject, IDisposable
         _profileSwitch = profileSwitch;
         _deviceData.DataLoaded += OnDataLoaded;
         _profileSwitch.Switched += OnSwitched;
+        _profileSwitch.SwitchedToDefaults += OnSwitchedToDefaults;
+    }
+
+    /// <summary>The built-in default settings are what was loaded most recently.</summary>
+    [ObservableProperty] private bool _defaultsLastLoaded;
+
+    private void OnSwitchedToDefaults()
+    {
+        OnSwitched(null);
+        DefaultsLastLoaded = true;
     }
 
     // Raised for a load from this page, the tray or a hotkey alike, so the badge is right whichever was used.
     private void OnSwitched(string? name)
     {
         _lastLoaded = name;
+        DefaultsLastLoaded = false;
         Presets = Arrange(Presets);
     }
 
@@ -173,6 +184,9 @@ public partial class PresetsViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private async Task LoadPreset(string name) => await _profileSwitch.SwitchToAsync(name);
+
+    [RelayCommand]
+    private async Task LoadDefaults() => await _profileSwitch.SwitchToDefaultsAsync();
 
     [RelayCommand]
     private async Task UpdatePreset(string name)
@@ -296,5 +310,6 @@ public partial class PresetsViewModel : ObservableObject, IDisposable
     {
         _deviceData.DataLoaded -= OnDataLoaded;
         _profileSwitch.Switched -= OnSwitched;
+        _profileSwitch.SwitchedToDefaults -= OnSwitchedToDefaults;
     }
 }

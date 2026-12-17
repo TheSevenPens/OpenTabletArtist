@@ -101,16 +101,23 @@ public sealed class PenOutputAutoSetup : IDisposable
 
     private async Task EnsureDefaultPenOutputAsync()
     {
-        const PenOutputBackend backend = PenOutput.DefaultBackend;
-        // The plugin provides the output mode: without it, the mode can't load. And Windows Ink without a
-        // working VMulti stops the pointer, so wait for the driver.
-        if (new PenOutputPluginService(backend).ReadInstalled(_session.PluginDirectory) == null) return;
-        if (!await VMultiIsFunctionalAsync()) return;
+        if (await DefaultModePathAsync() == null) return;
 
         // Delegate the mode-set to the shared SetupActions path (the same one the manual "enable" button
         // uses), passing a filter so tablets the user deliberately opted out of are skipped (#380/#406).
         // Only tablets on no pen mode are touched: a tablet on either method keeps it.
-        await _setup.SetDetectedTabletsToPenOutputAsync(backend, t => !WinInkAutoOptOut.IsOptedOut(t));
+        await _setup.SetDetectedTabletsToPenOutputAsync(PenOutput.DefaultBackend, t => !WinInkAutoOptOut.IsOptedOut(t));
+    }
+
+    /// <summary>The output mode a new tablet is given, or null where it wouldn't work.</summary>
+    public async Task<string?> DefaultModePathAsync()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        const PenOutputBackend backend = PenOutput.DefaultBackend;
+        // The plugin provides the output mode: without it, the mode can't load. And Windows Ink without a
+        // working VMulti stops the pointer, so wait for the driver.
+        if (new PenOutputPluginService(backend).ReadInstalled(_session.PluginDirectory) == null) return null;
+        return await VMultiIsFunctionalAsync() ? PenOutput.AbsoluteModePath(backend) : null;
     }
 
     /// <summary>Whether the virtual pen has a working HID control channel, from the shared health report
