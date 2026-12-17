@@ -19,8 +19,9 @@ namespace OpenTabletArtist.ViewModels;
 /// <summary>
 /// View model for the Log page — a live view of the OpenTabletDriver daemon's log, like OTD's
 /// own Console tab. Seeds from the daemon's buffered log on connect (<see cref="IDaemonLogSource"/>)
-/// and appends each pushed message. A minimum-level filter and a bounded buffer keep it readable and
-/// cheap; the view handles auto-scroll + copy via <see cref="ScrollToEndRequested"/> / <see cref="BuildLogText"/>.
+/// and adds each pushed message, newest at the top unless the user picks the other order. A minimum-level filter and
+/// a bounded buffer keep it readable and
+/// cheap; the view handles auto-scroll + copy via <see cref="ScrollToNewestRequested"/> / <see cref="BuildLogText"/>.
 /// </summary>
 public partial class LogViewModel : ObservableObject, IDisposable
 {
@@ -44,7 +45,28 @@ public partial class LogViewModel : ObservableObject, IDisposable
     public LogLevel[] Levels { get; } = { LogLevel.Debug, LogLevel.Info, LogLevel.Warning, LogLevel.Error };
     [ObservableProperty] private LogLevel _minLevel = LogLevel.Info;
 
-    /// <summary>Follow the tail: scroll to the newest entry as messages arrive.</summary>
+    internal const string NewestFirst = "Newest first";
+    internal const string OldestFirst = "Oldest first";
+    private const string OrderKey = "console.order";
+
+    /// <summary>Newest first unless the user picks otherwise, which is remembered. Oldest first hid trouble: the
+    /// page opened on a screen of start-up messages, with hours of errors out of sight below them.</summary>
+    public string[] Orders { get; } = { NewestFirst, OldestFirst };
+    [ObservableProperty] private string _order = AppSettings.Get(OrderKey) == OldestFirst ? OldestFirst : NewestFirst;
+
+    private bool IsNewestFirst => Order != OldestFirst;
+
+    partial void OnOrderChanged(string value)
+    {
+        AppSettings.Set(OrderKey, value);
+        Rebuild();
+        if (AutoScroll) ScrollToNewestRequested?.Invoke();
+    }
+
+    /// <summary>Where the newest entry is in <see cref="Entries"/>, or -1 when there is none.</summary>
+    public int NewestIndex => IsNewestFirst && Entries.Count > 0 ? 0 : Entries.Count - 1;
+
+    /// <summary>Follow the log: scroll to the newest entry as messages arrive.</summary>
     [ObservableProperty] private bool _autoScroll = true;
 
     /// <summary>Case-insensitive substring filter on the message text (#275).</summary>
@@ -66,8 +88,8 @@ public partial class LogViewModel : ObservableObject, IDisposable
 
     public bool ShowFilterSummary => !string.IsNullOrWhiteSpace(SearchText);
 
-    /// <summary>Raised (UI thread) when the view should scroll to the latest entry.</summary>
-    public event Action? ScrollToEndRequested;
+    /// <summary>Raised (UI thread) when the view should scroll to the newest entry, whichever end it is at.</summary>
+    public event Action? ScrollToNewestRequested;
 
     public LogViewModel(IDaemonLogSource log, IConnectionState? connection = null)
     {
@@ -100,7 +122,7 @@ public partial class LogViewModel : ObservableObject, IDisposable
             foreach (var m in current) _all.Add(new LogEntry(m));
             if (_all.Count > MaxEntries) _all.RemoveRange(0, _all.Count - MaxEntries);
             Rebuild();
-            if (AutoScroll) ScrollToEndRequested?.Invoke();
+            if (AutoScroll) ScrollToNewestRequested?.Invoke();
         });
     }
 
@@ -134,16 +156,18 @@ public partial class LogViewModel : ObservableObject, IDisposable
         {
             var entry = new LogEntry(msg);
             _all.Add(entry);
-            if (Passes(entry)) Entries.Add(entry);
+            if (!Passes(entry)) continue;
+            if (IsNewestFirst) Entries.Insert(0, entry);
+            else Entries.Add(entry);
         }
         if (_all.Count > MaxEntries) _all.RemoveRange(0, _all.Count - MaxEntries);
-        while (Entries.Count > MaxEntries) Entries.RemoveAt(0);
+        while (Entries.Count > MaxEntries) Entries.RemoveAt(IsNewestFirst ? Entries.Count - 1 : 0);
         OnPropertyChanged(nameof(HasEntries));
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(EmptyStateText));
         OnPropertyChanged(nameof(FilterSummary));
         OnPropertyChanged(nameof(ShowFilterSummary));
-        if (AutoScroll) ScrollToEndRequested?.Invoke();
+        if (AutoScroll) ScrollToNewestRequested?.Invoke();
     }
 
     private bool Passes(LogEntry e) => LogFilter.Matches(e.RawLevel, MinLevel, e.Message, SearchText);
@@ -151,7 +175,7 @@ public partial class LogViewModel : ObservableObject, IDisposable
     private void Rebuild()
     {
         Entries.Clear();
-        foreach (var e in _all.Where(Passes)) Entries.Add(e);
+        foreach (var e in (IsNewestFirst ? _all.AsEnumerable().Reverse() : _all).Where(Passes)) Entries.Add(e);
         OnPropertyChanged(nameof(HasEntries));
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(EmptyStateText));

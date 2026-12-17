@@ -54,7 +54,7 @@ public sealed class AppTray : IDisposable
     // picker (connected tablets + which is active).
     private string _displaySignature = "";
     private string _activeTabletSignature = "";
-    private string _presetSignature = "";
+    private string? _presetSignature;     // null: not built
 
     public AppTray(IClassicDesktopStyleApplicationLifetime desktop, MainWindow window,
         IConnectionState conn, IDeviceData deviceData, ISettingsCoordinator settingsCoord,
@@ -217,16 +217,15 @@ public sealed class AppTray : IDisposable
             _activeTabletSignature = "";
 
         // Loading a preset applies it to the daemon, so it is offered only while one is connected.
-        var presetNames = connected && _presets != null && _profileSwitch != null
-            ? PresetMenuNames(_presets.Presets)
-            : [];
-        _loadPresetItem.IsVisible = presetNames.Count > 0;
-        if (presetNames.Count > 0)
-            RebuildPresetMenu(presetNames);
+        // With none saved there are still the default settings.
+        var presets = connected && _profileSwitch != null;
+        _loadPresetItem.IsVisible = presets;
+        if (presets)
+            RebuildPresetMenu(PresetMenuNames(_presets?.Presets ?? []));
         else
-            _presetSignature = "";
+            _presetSignature = null;
 
-        _tabletSeparator.IsVisible = mappable || multipleTablets || presetNames.Count > 0;
+        _tabletSeparator.IsVisible = mappable || multipleTablets || presets;
     }
 
     /// <summary>The presets in the order the tray lists them: by name, so an entry stays where it was when
@@ -240,14 +239,24 @@ public sealed class AppTray : IDisposable
         if (signature == _presetSignature) return;
         _presetSignature = signature;
 
-        _presetMenu.Items.Clear();
+        FillPresetMenu(_presetMenu, names, name => _ = _profileSwitch!.SwitchToAsync(name),
+            () => _ = _profileSwitch!.SwitchToDefaultsAsync());
+    }
+
+    /// <summary>The saved presets, then the built-in default settings under a line of their own.</summary>
+    internal static void FillPresetMenu(NativeMenu menu, IReadOnlyList<string> names, Action<string> load, Action loadDefaults)
+    {
+        menu.Items.Clear();
         foreach (var name in names)
         {
             var item = new NativeMenuItem(name);
-            var target = name; // capture per-iteration
-            item.Click += (_, _) => _ = _profileSwitch!.SwitchToAsync(target);
-            _presetMenu.Items.Add(item);
+            item.Click += (_, _) => load(name);
+            menu.Items.Add(item);
         }
+        if (names.Count > 0) menu.Items.Add(new NativeMenuItemSeparator());
+        var defaults = new NativeMenuItem("Default settings");
+        defaults.Click += (_, _) => loadDefaults();
+        menu.Items.Add(defaults);
     }
 
     /// <summary>The detected profile for the active tablet, falling back to any detected one.</summary>

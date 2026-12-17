@@ -3,28 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:OpenTabletArtist.Controls">
 
-    <!-- Every section on the right leads to its own page the same way: a quiet link at the right end of its
-         heading ("Details ›", the same words each time; the page it opens is in its tooltip and accessible
-         name), in the same place whatever the section holds. -->
-    <UserControl.Styles>
-        <Style Selector="Button.sectionLink">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="VerticalAlignment" Value="Bottom" />
-            <Setter Property="Margin" Value="12,0,0,6" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-        </Style>
-        <Style Selector="Button.sectionLink:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-        </Style>
-        <Style Selector="Button.sectionLink:pointerover TextBlock">
-            <Setter Property="TextDecorations" Value="Underline" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.Resources>
         <!-- One tablet as a card. The connected tablets and the remembered ones are listed with the same
              card, so a remembered tablet keeps its "open settings" and "forget" actions when opened. -->
@@ -98,8 +76,8 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- Home (#1050): two columns. Your tablets are the only thing on the left. On the right, always in this
-         order: About, then your presets. Health has its own page, whose tab carries a badge, so
+    <!-- Home (#1050): two columns. Your tablets are the only thing on the left, and About is on
+         the right. Presets have a page of their own and the tray menu. Health has its own page, whose tab carries a badge, so
          Home has no health card, and the daemon is at the start of the status bar, seen from every page. No page title; the highlighted
          "home" wordmark in the top bar names the section (Zune). -->
     <!-- The columns are capped rather than the grid: a Left-aligned grid shrinks its star columns to their
@@ -147,67 +125,13 @@
                           IsVisible="{Binding TabletsOverview.HasTablets}" />
         </StackPanel>
 
-        <!-- RIGHT: About, then presets. The order is fixed. -->
-        <StackPanel Grid.Column="2" Spacing="30" MinWidth="0">
+        <!-- RIGHT: About. -->
+        <StackPanel Grid.Column="2" MinWidth="0">
 
             <!-- The folded-in About content (what-is, resources, version), rendered from the AboutViewModel
                  via the typed-nav DataTemplate so the markup isn't duplicated. -->
             <ContentControl Content="{Binding About}" />
 
-            <StackPanel>
-            <!-- PRESETS (#1050): the saved presets as one row of buttons, so changing preset is a click from the
-                 first page. The one loaded last is marked with a tick and the accent; "last loaded" rather
-                 than "active", since the settings may have been changed since (#1041). Loading is the same
-                 call the Presets page, the tray and the hotkeys make, including the question about unsaved
-                 edits, so nothing here can replace settings those routes would have asked about. -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                <TextBlock Text="presets" Classes="Display section" />
-                <Button Grid.Column="1" Classes="sectionLink" Command="{Binding OpenPresetsCommand}"
-                        AutomationProperties.Name="Open presets page" ToolTip.Tip="Open the Presets page">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <TextBlock Text="Details" VerticalAlignment="Center" />
-                        <PathIcon Data="{StaticResource IconChevronRight}" Width="12" Height="12" VerticalAlignment="Center"
-                                  Foreground="{Binding $parent[Button].Foreground}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
-            <ItemsControl ItemsSource="{Binding Presets.Presets}" IsVisible="{Binding Presets.HasPresets}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Panel Margin="0,0,10,10">
-                            <Button Theme="{StaticResource GhostButton}" Padding="14,8"
-                                    IsVisible="{Binding !IsLastLoaded}"
-                                    Command="{Binding $parent[ItemsControl].DataContext.LoadPresetCommand}"
-                                    CommandParameter="{Binding Name}"
-                                    AutomationProperties.Name="{Binding Name}"
-                                    ToolTip.Tip="Load this preset">
-                                <TextBlock Text="{Binding Name}" />
-                            </Button>
-                            <Button Theme="{StaticResource AccentButton}" Padding="14,8"
-                                    IsVisible="{Binding IsLastLoaded}"
-                                    Command="{Binding $parent[ItemsControl].DataContext.LoadPresetCommand}"
-                                    CommandParameter="{Binding Name}"
-                                    AutomationProperties.Name="{Binding Name, StringFormat='{}{0}, loaded last'}"
-                                    ToolTip.Tip="Loaded last. Click to load it again.">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <PathIcon Data="{StaticResource IconCheck}" Width="14" Height="14"
-                                              Foreground="{Binding $parent[Button].Foreground}" />
-                                    <TextBlock Text="{Binding Name}" />
-                                </StackPanel>
-                            </Button>
-                        </Panel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="No presets yet. Save your settings as a preset on the Settings page."
-                       TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}"
-                       IsVisible="{Binding !Presets.HasPresets}" />
-            </StackPanel>
         </StackPanel>
     </Grid>
 </UserControl>

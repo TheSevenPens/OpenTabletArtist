@@ -61,75 +61,30 @@
              (#207). Hit-test invisible; sits above the backdrop, behind the chrome and content. -->
         <controls:SakuraPetals />
 
+        <!-- Title-bar drag strip (#titlebar): the top edge is app-colored, so this transparent strip gives the window
+             its move/double-click-maximize behaviour. It is under the page menu, whose empty parts let a press through,
+             so the corner pages in the title bar's height still take their clicks. It stops short of the top-right for
+             the native caption buttons. -->
+        <Border VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="32" Margin="0,0,150,0"
+                Background="Transparent" PointerPressed="OnTitleBarPressed" DoubleTapped="OnTitleBarDoubleTapped" />
+
     <Grid RowDefinitions="Auto,*,Auto">
-        <!-- TOP WORDMARK BAR (Zune Phase 1). Replaces the left sidebar: the whole top-level nav as one
-             horizontal row of lowercase wordmarks (data-driven NavSections), the active one marked by
-             accent color + weight. The row sits below the caption/drag band (top ~40px, kept by the
-             transparent drag strip near the bottom of this file), so the words are clickable while the
-             native min/max/close buttons and window-drag still own the top edge.
-             (PRESETS + PER-APP PRESETS live in SETTINGS tabs, #571; DEVELOPER too, #572.) -->
-        <Border Grid.Row="0" Background="Transparent">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="24,34,20,0"
-                  MinHeight="{DynamicResource NavRowHeight}">
-                <!-- The wordmarks, left-aligned. (No brand mark here — the OS window caption + taskbar
-                     already carry the app name; a second one read as a duplicate.) Wraps to a second row
-                     on a narrow window instead of clipping. -->
-                <ItemsControl Grid.Column="0" ItemsSource="{Binding NavSections}" VerticalAlignment="Bottom">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <!-- The HEALTH tab carries a badge (#1050): how many findings there are, tinted by the
-                                 worst, drawn only while there are some. Every other tab has no Badge, so it binds
-                                 to nothing and draws a plain word. The badge is on the tab, so health is clear
-                                 from every page and one click goes to the Health page. -->
-                            <controls:NavTab Theme="{StaticResource WordmarkNav}" GroupName="Wordmarks"
-                                         BadgeTier="{Binding Badge.Tier}" BadgeCount="{Binding Badge.Count}"
-                                         ToolTip.Tip="{Binding Badge.Summary}"
-                                         AutomationProperties.Name="{Binding Badge.Summary}"
-                                         Content="{Binding Label, Converter={x:Static conv:LowerCaseConverter.Instance}}"
-                                         IsVisible="{Binding IsVisible}"
-                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                         Command="{Binding $parent[ItemsControl].DataContext.NavigateCommand}"
-                                         CommandParameter="{Binding Page}"
-                                         Margin="0,3,22,1" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+        <!-- The page menu. Each page has one scope, named at its right (#1127). -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <views:PageMenuView />
+            <!-- On-page screenshot control (#437): a developer aid, shown only when enabled on the
+                 Developer tab. Captures whatever page you're currently viewing. -->
+            <Button x:Name="CapturePageButton" Grid.Column="1" Click="OnCapturePage"
+                    IsVisible="{Binding Developer.Settings.OnPageScreenshot}"
+                    Theme="{StaticResource GhostButton}" Padding="10,5" Margin="0,0,24,0"
+                    Content="Capture page" VerticalAlignment="Bottom"
+                    ToolTip.Tip="Save a PNG of the current page to Pictures\OpenTabletArtist" />
+        </Grid>
 
-                <!-- Right cluster: the tablet switcher (TABLET + PEN only), the dev screenshot aid (only
-                     when enabled) + the version stamp, pinned to the top so the version sits just under the
-                     native close button (not down on the wordmark baseline). -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
-                    <!-- The switcher lives in the SHELL, not on the page (#switcher-in-shell). It selects
-                         the app-wide active tablet — TABLET, PEN and SCRIBBLE are all linked to it — so it
-                         belongs to the chrome rather than to one page, and hosting it here buys back a
-                         whole band of vertical space on both pages. Bound to TabletPage even while PEN is
-                         showing: both pages write through AppSession.SetActiveTablet and share one detail
-                         VM per tablet, so either one drives both. It clears the native caption buttons by
-                         sitting inside the row that already starts below them. -->
-                    <views:TabletSwitcherBar VerticalAlignment="Center"
-                        IsVisible="{Binding ShowTabletSwitcher}"
-                        Tablets="{Binding TabletPage.Tablets}"
-                        SelectedTablet="{Binding TabletPage.SelectedTablet, Mode=TwoWay}" />
-                    <!-- On-page screenshot control (#437): a developer aid, shown only when enabled on the
-                         Developer tab. Captures whatever page you're currently viewing. -->
-                    <Button x:Name="CapturePageButton" Click="OnCapturePage"
-                            IsVisible="{Binding Developer.Settings.OnPageScreenshot}"
-                            Theme="{StaticResource GhostButton}" Padding="10,5"
-                            Content="Capture page" VerticalAlignment="Center"
-                            ToolTip.Tip="Save a PNG of the current page to Pictures\OpenTabletArtist" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- CONTENT AREA (full width, below the wordmark bar). Most pages are plain content and use this
+        <!-- CONTENT AREA (full width, below the page menu). Most pages are plain content and use this
              outer scroll (Auto). The tablet detail page manages its own scrolling (fixed header + tab
-             rail, per-tab scroll), so it sets this to Disabled (#507). Caption clearance is now the
-             wordmark bar itself, so no top inset is needed here. -->
+             rail, per-tab scroll), so it sets this to Disabled (#507). Caption clearance is the
+             page menu itself, so no top inset is needed here. -->
         <ScrollViewer Grid.Row="1"
                       VerticalScrollBarVisibility="{Binding ContentScrollBarVisibility}"
                       HorizontalScrollBarVisibility="Disabled">
@@ -141,10 +96,5 @@
         <views:SettingsFooterView Grid.Row="2" />
     </Grid>
 
-    <!-- Title-bar drag strip (#titlebar): the top edge is app-colored now, so this transparent strip
-         gives the window its move/double-click-maximize behaviour. It stops short of the top-right so
-         the native caption buttons still receive their clicks. -->
-    <Border VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="32" Margin="0,0,150,0"
-            Background="Transparent" PointerPressed="OnTitleBarPressed" DoubleTapped="OnTitleBarDoubleTapped" />
     </Panel>
 </Window>

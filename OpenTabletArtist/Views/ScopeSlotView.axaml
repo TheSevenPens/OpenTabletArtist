@@ -1,0 +1,32 @@
+<UserControl x:Class="OpenTabletArtist.Views.ScopeSlotView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:OpenTabletArtist.Converters"
+             xmlns:views="using:OpenTabletArtist.Views">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.scope">
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCornerSize}" />
+            <Setter Property="LetterSpacing" Value="0.4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- What the page on screen applies to (#1127): the tablet switcher on the pages about one tablet, and a name on
+         the others. Home and health have no one scope, so it is empty there. It sits at the right of the page menu and
+         takes only the room the menu leaves, so a long tablet name is cut short and the menu never moves. DataContext is
+         the shell's. -->
+    <DockPanel HorizontalAlignment="Right" MinHeight="28" HorizontalSpacing="7" IsVisible="{Binding Scope.IsShown}">
+        <TextBlock x:Name="Caption" Classes="scope" DockPanel.Dock="Left" Text="APPLIES TO"
+                   Foreground="{DynamicResource TextMutedBrush}" />
+        <Panel>
+            <views:TabletSwitcherBar x:Name="Switcher" VerticalAlignment="Center"
+                                     IsVisible="{Binding Scope.IsTablet}"
+                                     Tablets="{Binding TabletPage.Tablets}"
+                                     SelectedTablet="{Binding TabletPage.SelectedTablet, Mode=TwoWay}" />
+            <TextBlock x:Name="ScopeLabel" Classes="scope" FontWeight="Bold" IsVisible="{Binding !Scope.IsTablet}"
+                       Text="{Binding Scope.Label, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        </Panel>
+    </DockPanel>
+</UserControl>

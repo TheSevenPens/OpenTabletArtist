@@ -18,20 +18,25 @@ public partial class PenSwitchRowViewModel : ObservableObject
     private readonly int _penButtonIndex;
     private readonly Func<PenSwitchKind, int, PluginSettingStore, Task> _applyAsync;
     private readonly Func<Task>? _disableAsync;
+    private readonly bool _penOutput;
 
     /// <param name="disableAsync">Clears the binding, for the Disabled choice of the tip and the eraser.</param>
+    /// <param name="penOutput">The tablet is on a pen mode, so the Default action is the pen's own. On a mouse-like
+    /// mode the tip only clicks.</param>
     public PenSwitchRowViewModel(
         PenSwitchKind kind,
         int penButtonIndex,
         PluginSettingStore? store,
         bool canEdit,
         Func<PenSwitchKind, int, PluginSettingStore, Task> applyAsync,
-        Func<Task>? disableAsync = null)
+        Func<Task>? disableAsync = null,
+        bool penOutput = true)
     {
         _kind = kind;
         _penButtonIndex = penButtonIndex;
         _applyAsync = applyAsync;
         _disableAsync = disableAsync;
+        _penOutput = penOutput;
         SectionLabel = kind switch
         {
             PenSwitchKind.Tip => "PEN TIP",
@@ -43,6 +48,15 @@ public partial class PenSwitchRowViewModel : ObservableObject
     }
 
     public string SectionLabel { get; }
+
+    /// <summary>The part's name over its column.</summary>
+    public string Heading => _kind == PenSwitchKind.Eraser ? "eraser" : "tip";
+
+    /// <summary>What the lit choice means, or empty where there is nothing sure to say.</summary>
+    public string Detail => IsDisabled ? "Touching the tablet with it does nothing."
+        : !IsRecommended ? ""
+        : _kind == PenSwitchKind.Eraser ? (_penOutput ? "Erases in most drawing apps." : "")
+        : _penOutput ? "Draws and clicks." : "Clicks.";
 
     /// <summary>First row in the merged Pen Switches card — its separating divider is hidden.</summary>
     public bool IsFirst { get; set; }
@@ -66,6 +80,7 @@ public partial class PenSwitchRowViewModel : ObservableObject
     partial void OnModeChanged(PenSwitchBindingMode value)
     {
         OnPropertyChanged(nameof(IsRecommended));
+        OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(IsNotRecommended));
         SetAutoCommand.NotifyCanExecuteChanged();
     }
@@ -81,6 +96,7 @@ public partial class PenSwitchRowViewModel : ObservableObject
         CanEdit = canEdit;
         _unbound = store?.Path == null;
         OnPropertyChanged(nameof(IsDisabled));
+        OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(IsNotRecommended));
         Mode = PenSwitchBinding.DetectMode(store, _kind, _penButtonIndex);
         BindingLabel = PenSwitchBinding.GetDisplayLabel(store, _kind, _penButtonIndex, GetPluginFriendlyName);

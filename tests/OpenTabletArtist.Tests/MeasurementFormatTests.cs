@@ -6,11 +6,11 @@ using Xunit;
 namespace OpenTabletArtist.Tests;
 
 /// <summary>
-/// Measurements print in the one unit chosen on Settings → Theme → Units.
+/// Measurements print in the one unit chosen on the app page's units tab.
 /// </summary>
 ///
 /// <remarks>
-/// The About and Mapping tabs share these formatters so the two cannot drift apart. They already had
+/// The Basics and Mapping tabs share these formatters so the two cannot drift apart. They already had
 /// once, when each wrote its own: one showed inches to two decimals, the other to one.
 /// </remarks>
 public class MeasurementFormatTests
@@ -47,7 +47,7 @@ public class MeasurementFormatTests
         Assert.Equal("10.6 × 6.6 in", TabletAboutInfo.FormatSize(269, 168, MeasurementUnits.Imperial));
     }
 
-    /// <summary>The About tab's active-area rows follow the unit too.</summary>
+    /// <summary>The basics tab's active-area rows follow the unit too.</summary>
     [Fact]
     public void TheAboutRows_FollowTheUnit()
     {

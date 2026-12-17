@@ -8,6 +8,9 @@ Implements [#966](https://github.com/TheSevenPens/OpenTabletArtist/issues/966) a
 
 `OtdHealth` remains a BCL-only evaluator. `OtdHealth.Collector` references it and `OtdInterop`; it owns
 profile interpretation, metadata/configuration reads, conflict parsing, and native environment probes.
+The app opens no connection of its own for a check, except on macOS with no tablet detected: it answers from
+what it already holds (`HealthCollectionAdapter`). The daemon logs errors for clients that come and go, and the
+app checks at least every 30 seconds. The command-line analyzer does open one:
 `OtdInterop.DiagnosticsConnection` exposes only five read RPCs and Windows pipe-server identification.
 It connects once, does not reconnect automatically, and disposing it closes only the client connection.
 `tools/OtdHealthCheck` references the collector, with no OTA, Avalonia, MVVM, or rendering dependency.

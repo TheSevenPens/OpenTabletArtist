@@ -1,0 +1,145 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using OpenTabletArtist.Helpers;
+
+namespace OpenTabletArtist.Controls;
+
+/// <summary>
+/// The pen lying flat (the shared <see cref="PenArtwork"/> outline), tip on the left, with its barrel buttons numbered from the tip. The parts the tab
+/// is about, the two ends or the buttons, are in the accent, and when their columns sit side by side an elbow line joins each to its own. All the layout arithmetic is in <see cref="PenDiagramGeometry"/>; this only paints it.
+/// The pen is drawn at its natural size and shrinks evenly when the window is narrower than that.
+/// </summary>
+public sealed class PenPartsDiagram : Control
+{
+    public static readonly StyledProperty<int> ButtonCountProperty =
+        AvaloniaProperty.Register<PenPartsDiagram, int>(nameof(ButtonCount), 3);
+    public static readonly StyledProperty<bool> ShowConnectorsProperty =
+        AvaloniaProperty.Register<PenPartsDiagram, bool>(nameof(ShowConnectors));
+    public static readonly StyledProperty<IBrush?> FillBrushProperty =
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(FillBrush));
+    public static readonly StyledProperty<IBrush?> StrokeBrushProperty =
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(StrokeBrush));
+    public static readonly StyledProperty<IBrush?> AccentBrushProperty =
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(AccentBrush));
+    public static readonly StyledProperty<IBrush?> EndFillBrushProperty =
+        AvaloniaProperty.Register<PenPartsDiagram, IBrush?>(nameof(EndFillBrush));
+
+    public static readonly StyledProperty<PenPartsShown> ShownProperty =
+        PenPartsPanel.ShownProperty.AddOwner<PenPartsDiagram>();
+
+    /// <summary>The parts that are picked out: the rest of the pen is drawn plain.</summary>
+    public PenPartsShown Shown { get => GetValue(ShownProperty); set => SetValue(ShownProperty, value); }
+    /// <summary>How many barrel buttons the pen has (none to 3).</summary>
+    public int ButtonCount { get => GetValue(ButtonCountProperty); set => SetValue(ButtonCountProperty, value); }
+    /// <summary>Draw the lines to the columns. Off when the parts are stacked, where the lines would mean nothing.</summary>
+    public bool ShowConnectors { get => GetValue(ShowConnectorsProperty); set => SetValue(ShowConnectorsProperty, value); }
+    public IBrush? FillBrush { get => GetValue(FillBrushProperty); set => SetValue(FillBrushProperty, value); }
+    public IBrush? StrokeBrush { get => GetValue(StrokeBrushProperty); set => SetValue(StrokeBrushProperty, value); }
+    public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
+    /// <summary>The colour of the nib and the eraser, on the tab that sets them. The eraser is tinted with it, at <see cref="EndFillOpacity"/>. The nib is
+    /// filled solid: it is a few pixels across, where a tint is lost against the outline around it.</summary>
+    public IBrush? EndFillBrush { get => GetValue(EndFillBrushProperty); set => SetValue(EndFillBrushProperty, value); }
+    public const double EndFillOpacity = 0.35;
+
+    static PenPartsDiagram()
+    {
+        AffectsRender<PenPartsDiagram>(ShownProperty, ButtonCountProperty, ShowConnectorsProperty,
+            FillBrushProperty, StrokeBrushProperty, AccentBrushProperty, EndFillBrushProperty);
+        AffectsMeasure<PenPartsDiagram>(ShowConnectorsProperty);
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double w = double.IsInfinity(availableSize.Width) ? PenDiagramGeometry.NaturalWidth : availableSize.Width;
+        return new Size(w, ShowConnectors ? PenDiagramGeometry.HeightWithConnectors : PenDiagramGeometry.HeightPenOnly);
+    }
+
+    public override void Render(DrawingContext ctx)
+    {
+        base.Render(ctx);
+        double width = Bounds.Width;
+        if (width <= 0) return;
+
+        var outline = StrokeBrush is null ? null : new Pen(StrokeBrush, 1.5, lineJoin: PenLineJoin.Round);
+        double scale = Math.Clamp((width - (PenDiagramGeometry.MinSideBySideWidth - PenDiagramGeometry.NaturalWidth)) / PenDiagramGeometry.NaturalWidth, 0.3, 1);
+
+        using (ctx.PushTransform(Matrix.CreateScale(scale, scale)))
+        {
+            DrawPen(ctx, outline);
+            DrawButtons(ctx, outline);
+        }
+
+        if (ShowConnectors) DrawConnectors(ctx, width);
+    }
+
+    // The outline is the same at every size and scaled by the render transform, so it is built once.
+    private static readonly Geometry PenBody =
+        PenArtwork.Outline(PenDiagramGeometry.PenLength, PenDiagramGeometry.PenCenterY, PenDiagramGeometry.PenLeft);
+    private static readonly Geometry PenSeams =
+        PenArtwork.SeamLines(PenDiagramGeometry.PenLength, PenDiagramGeometry.PenCenterY, PenDiagramGeometry.PenLeft);
+
+    private void DrawPen(DrawingContext ctx, IPen? outline)
+    {
+        ctx.DrawGeometry(FillBrush, outline, PenBody);
+        if (Shown == PenPartsShown.Ends && EndFillBrush is ISolidColorBrush endColour)
+        {
+            var tint = new SolidColorBrush(endColour.Color, EndFillOpacity);
+            // The body's own outline, filled again inside a band across each end: the shape stays exact, and the
+            // outline is drawn over it again so the colour does not cover the edge.
+            double top = PenDiagramGeometry.PenCenterY - 40, height = 80;
+            foreach (var (end, fill) in new[]
+                     {
+                         (PenArtwork.Nib(PenDiagramGeometry.PenLength), EndFillBrush),
+                         (PenArtwork.Eraser(PenDiagramGeometry.PenLength), tint),
+                     })
+                using (ctx.PushClip(new Rect(PenDiagramGeometry.PenLeft + end.From, top, end.To - end.From, height)))
+                    ctx.DrawGeometry(fill, outline, PenBody);
+        }
+        if (outline is not null) ctx.DrawGeometry(null, outline, PenSeams);
+    }
+
+    private void DrawButtons(DrawingContext ctx, IPen? outline)
+    {
+        bool picked = Shown == PenPartsShown.Buttons;
+        for (int n = 1; n <= ButtonCount; n++)
+        {
+            double cx = PenDiagramGeometry.ButtonCenterX(n);
+            ctx.DrawRectangle(picked ? AccentBrush : null, picked ? null : outline,
+                new Rect(cx - PenDiagramGeometry.ButtonWidth / 2, PenDiagramGeometry.ButtonTopY,
+                    PenDiagramGeometry.ButtonWidth, PenDiagramGeometry.ButtonHeight), 6, 6);
+            DrawCentered(ctx, n.ToString(CultureInfo.InvariantCulture), cx, PenDiagramGeometry.ButtonTopY + PenDiagramGeometry.ButtonHeight / 2,
+                12, picked ? Brushes.White : StrokeBrush, FontWeight.Bold);
+        }
+    }
+
+    private void DrawConnectors(DrawingContext ctx, double width)
+    {
+        if (AccentBrush is null) return;
+        var line = new Pen(AccentBrush, 1.5, lineJoin: PenLineJoin.Round);
+        foreach (var connector in PenDiagramGeometry.Connectors(width, Shown, ButtonCount))
+        {
+            var geometry = new StreamGeometry();
+            using (var c = geometry.Open())
+            {
+                c.BeginFigure(ToPoint(connector.Points[0]), false);
+                for (int i = 1; i < connector.Points.Count; i++) c.LineTo(ToPoint(connector.Points[i]));
+                c.EndFigure(false);
+            }
+            ctx.DrawGeometry(null, line, geometry);
+            ctx.DrawEllipse(AccentBrush, null, ToPoint(connector.Points[^1]), 3, 3);
+        }
+    }
+
+    private static Point ToPoint(PenDiagramGeometry.Point2 p) => new(p.X, p.Y);
+
+    private static void DrawCentered(DrawingContext ctx, string text, double cx, double cy, double size,
+        IBrush? brush, FontWeight weight)
+    {
+        if (brush is null) return;
+        var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            AppFonts.UiTypeface(weight: weight), size, brush);
+        ctx.DrawText(ft, new Point(cx - ft.Width / 2, cy - ft.Height / 2));
+    }
+}

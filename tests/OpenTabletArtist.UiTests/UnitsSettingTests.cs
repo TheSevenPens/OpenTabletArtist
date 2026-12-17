@@ -16,25 +16,21 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// Settings → Theme → Units, and the Mapping tab following it while it is open.
+/// The app page's units tab, and the Mapping tab following it while it is open.
 /// </summary>
 [Collection("AppSettingsFile")]
 public class UnitsSettingTests
 {
     [AvaloniaFact]
-    public void TheThemeRail_HasUnitsLast_AndPickingImperialSavesIt()
+    public void PickingImperial_SavesIt()
     {
         UnitsSettings.Set(MeasurementUnits.Metric);
         try
         {
-            var view = new ThemeView { DataContext = new ThemeViewModel() };
+            var view = new UnitsView { DataContext = new UnitsViewModel() };
             var window = new Window { Content = view, Width = 1100, Height = 800 };
             window.Show();
 
-            var rail = view.FindControl<StackPanel>("SubtabRail")!;
-            var units = Assert.IsType<RadioButton>(rail.Children.Last());
-            Assert.Equal("UNITS", units.Content);
-            units.IsChecked = true;
             Dispatcher.UIThread.RunJobs();
 
             Assert.True(view.FindControl<RadioButton>("MetricOption")!.IsChecked);

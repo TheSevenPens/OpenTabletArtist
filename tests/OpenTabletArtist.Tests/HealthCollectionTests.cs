@@ -41,6 +41,31 @@ public class HealthCollectionTests
         Assert.Null(service.Analysis);
     }
 
+    /// <summary>The check runs at least every 30 seconds, and a connection that comes and goes makes the daemon log
+    /// errors. So on Windows and Linux it answers from what the app holds; here there is no daemon to ask.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheCheck_AnswersFromWhatTheAppHolds_WithoutADaemonConnection(bool blocking)
+    {
+        using var monitor = new DriverConflictMonitor();
+        var connection = new FakeConnectionState { IsConnected = true };
+        async Task<(bool Connected, ConflictObservation Conflict)> Read()
+        {
+            var sources = HealthCollectionAdapter.Capture(connection, new FakeDeviceData(), true, monitor).Sources;
+            using var limit = new System.Threading.CancellationTokenSource(System.TimeSpan.FromSeconds(5));
+            return (await sources.Connect(limit.Token), await sources.Conflicts(limit.Token));
+        }
+
+        Assert.Equal((true, new ConflictObservation(false, false)), await Read());
+
+        monitor.Drivers.Add(new OpenTabletArtist.Domain.DetectedDriver("Huion", blocking, false, false, "", "", ""));
+        Assert.Equal((true, new ConflictObservation(true, blocking)), await Read());
+
+        connection.IsConnected = false;
+        Assert.False((await Read()).Connected);
+    }
+
     [Fact]
     public void AppAdapterPreservesUnknownInstallationAndDistinctSubjectIds()
     {

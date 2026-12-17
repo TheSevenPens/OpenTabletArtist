@@ -116,7 +116,7 @@ public class MappingTabTests
                 + $"{cell.TextLayout.Height:0.#}px of laid-out text");
         }
 
-        // One unit per cell since the Units preference (Settings → Theme → Units) replaced printing both,
+        // One unit per cell since the Units preference (app, units) replaced printing both,
         // so the cells are short enough for one line even at the narrowest window.
         Assert.All(cells, c => Assert.Single(c.TextLayout.TextLines));
     }

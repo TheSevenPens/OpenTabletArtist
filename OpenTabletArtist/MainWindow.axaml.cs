@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         Activated += (_, _) => (DataContext as MainViewModel)?.OnWindowActivated();
         Closed += (_, _) =>
         {
-            if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
+            if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchedToDefaults -= OnDefaultsLoaded; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
             if (_cycleSub != null) _cycleSub.Cycled -= OnMonitorCycled;
             ProfileToast.Dismiss();
             (DataContext as MainViewModel)?.Dispose();
@@ -55,13 +55,13 @@ public partial class MainWindow : Window
     // Report manual preset and monitor hotkey actions even while the app is in the tray.
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
+        if (_switchSub != null) { _switchSub.Switched -= OnProfileSwitched; _switchSub.SwitchedToDefaults -= OnDefaultsLoaded; _switchSub.SwitchFailed -= OnProfileSwitchFailed; _switchSub.RestoreFailed -= OnProfileRestoreFailed; }
         if (_cycleSub != null) _cycleSub.Cycled -= OnMonitorCycled;
 
         var vm = DataContext as MainViewModel;
         _switchSub = vm?.ProfileSwitch;
         _cycleSub = vm?.MonitorCycle;
-        if (_switchSub != null) { _switchSub.Switched += OnProfileSwitched; _switchSub.SwitchFailed += OnProfileSwitchFailed; _switchSub.RestoreFailed += OnProfileRestoreFailed; }
+        if (_switchSub != null) { _switchSub.Switched += OnProfileSwitched; _switchSub.SwitchedToDefaults += OnDefaultsLoaded; _switchSub.SwitchFailed += OnProfileSwitchFailed; _switchSub.RestoreFailed += OnProfileRestoreFailed; }
         if (_cycleSub != null) _cycleSub.Cycled += OnMonitorCycled;
     }
 
@@ -71,6 +71,9 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() => ProfileToast.Show(
             snapshot == null ? "Restored saved settings" : $"Switched to “{snapshot}”"));
     }
+
+    private void OnDefaultsLoaded() =>
+        Dispatcher.UIThread.Post(() => ProfileToast.Show("Switched to the default settings"));
 
     // A hotkey whose preset has gone (deleted or moved outside the app, or while OTA was closed) used to
     // do nothing at all, which is indistinguishable from the hotkey being broken. Same toast channel as a
@@ -237,7 +240,7 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>Navigate every page in turn (Home, root nav leaves, each ADVANCED sub-tab), saving a
+    /// <summary>Navigate every page in turn (Home, root nav leaves, each tab of the DRIVER and APP pages), saving a
     /// screenshot of each into one fresh timestamped sub-folder, then restore the original page. Returns
     /// how many were saved and the folder they went to. Driven from the Developer tab's "Screenshot all
     /// pages" button (which owns the visual + the shell it navigates).</summary>
@@ -249,9 +252,9 @@ public partial class MainWindow : Window
         var format = DeveloperSettings.Instance.ScreenshotFormat;
         var dir = PageScreenshot.CreateSweepDirectory();
         var originalPage = vm.CurrentPage;
-        var originalTab = vm.Advanced.SelectedTab;
-        // Settings' tab was not restored, so a sweep started from Theme ended on Dev (#690).
-        var originalSettingsTab = vm.Settings.SelectedTab;
+        var originalDriverTab = vm.DriverPage.SelectedTab;
+        // The second page's tab was not restored, so a sweep started from Theme ended on Dev (#690).
+        var originalAppTab = vm.AppPage.SelectedTab;
         int saved = 0;
         try
         {
@@ -261,7 +264,7 @@ public partial class MainWindow : Window
                 await Task.Delay(240); // let the page bind + lay out + a frame compose before rendering
 
                 // Whatever is on screen may divide again — the tablet and pen pages' tab menus, and the
-                // Theme and Dev subtab rails. Capture each, then put the selected one back. Found through
+                // Theme and Dev subtabs. Capture each, then put the selected one back. Found through
                 // ITabbedContent in the visual tree rather than by testing the page VM's type: the old
                 // check was "CurrentPage is TabletPageViewModel, then find a TabletDetailView", which the
                 // Pen page passed and then failed — PenPageViewModel derives from TabletPageViewModel but
@@ -285,8 +288,8 @@ public partial class MainWindow : Window
         }
         finally
         {
-            vm.Advanced.SelectedTab = originalTab;
-            vm.Settings.SelectedTab = originalSettingsTab;
+            vm.DriverPage.SelectedTab = originalDriverTab;
+            vm.AppPage.SelectedTab = originalAppTab;
             vm.CurrentPage = originalPage;
         }
         return (saved, dir);

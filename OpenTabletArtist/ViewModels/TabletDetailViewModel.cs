@@ -21,17 +21,21 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>A tablet-page tab that a health-issue "Fix" can deep-link to (so the fix opens on the tab
-/// that carries it, not the default About tab). See <see cref="TabletDetailViewModel.RequestTab"/>.</summary>
+/// that carries it, not the default basics tab). See <see cref="TabletDetailViewModel.RequestTab"/>.</summary>
 public enum TabletDetailTab
 {
-    PenBehavior,
+    /// <summary>tablet › basics: movement, pressing, the pen-output method, and what the tablet is.</summary>
+    Basics,
     DisplayMapping,
-    // Pen-page pivots targeted by the artist-pen-behavior health links (#artist-pen-health).
-    PenInputs,
-    PenDynamics,
+    // The pen page's tabs, targeted by the artist-pen-behavior health links (#artist-pen-health).
+    /// <summary>pen › tip &amp; eraser.</summary>
+    PenEnds,
+    /// <summary>pen › pressure.</summary>
+    PenPressure,
+    /// <summary>pen › smoothing.</summary>
+    PenSmoothing,
+    /// <summary>pen › orientation.</summary>
     PenTilt,
-    // The tablet page's About tab: its output section holds the pen-output method (per-tablet-pen-output.md).
-    About,
 }
 
 /// <summary>One row of the Calibration tab's positional report (#460): the target it was captured for
@@ -153,7 +157,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // Opens the calibration overlay for the chosen options; the host supplies the owner window.
     // Null when calibration isn't available (the focused Pen Dynamics dialog hides Screen Mapping).
     private readonly Func<CalibrationOptions, Task>? _onCalibrate;
-    // Navigates to the CONFIGS page — the config-override card's Review button on the ABOUT tab (#467).
+    // Navigates to the CONFIGS page — the config-override card's Review button on the basics tab (#467).
     private readonly Action? _openConfigsPage;
     // Returns the freshly-reloaded settings together with this tablet's profile from within them, so
     // the VM can keep _settings and _profile coherent (the profile is a reference inside the settings).
@@ -190,7 +194,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     partial void OnIsAbsoluteOutputModeChanged(bool value)
     {
         OnPropertyChanged(nameof(IsAbsoluteMode)); // keep the Absolute/Relative toggle in sync
-        OnPropertyChanged(nameof(SelectedMovement));
         OnPropertyChanged(nameof(CanCalibrate));   // calibration needs an Absolute mode (#127)
         OnPropertyChanged(nameof(CanRunCalibration));
         OnPropertyChanged(nameof(ShowConnectToCalibrateHint));
@@ -618,48 +621,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// selection is now command-driven and the checked state is display-only.</summary>
     public bool IsAbsoluteMode => IsAbsoluteOutputMode;
 
-    /// <summary>One entry in a rich dropdown on the pen page: a short title plus the line that explains it.
-    /// <see cref="Key"/> is the argument the matching Select… command takes.</summary>
-    public sealed record ChoiceOption(string Key, string Title, string Description);
-
-    public ChoiceOption[] MovementOptions { get; } =
-    [
-        new("absolute", "Normal (Absolute)", "The pen maps 1:1 to the screen — good for artists."),
-        new("relative", "Mouse-like (Relative)", "The pen moves the cursor like a mouse — often used with games."),
-    ];
-
-    public ChoiceOption[] PressModeOptions { get; } =
-    [
-        new("pen", "Presses normally", "Works like an artist would expect, with pressure sensitivity and tilt"),
-        new("mouse", "Presses like a mouse", "No pressure sensitivity or tilt"),
-    ];
-
-    /// <summary>The Movement dropdown's selection. Derived from the profile, and the setter only forwards a
-    /// real pick to <see cref="SelectMovementCommand"/> — which no-ops when the mode is already there, so
-    /// the ComboBox echoing the getter back on a reload cannot start an apply↔reload loop.</summary>
-    public ChoiceOption SelectedMovement
-    {
-        get => MovementOptions[IsAbsoluteMode ? 0 : 1];
-        set
-        {
-            if (value == null) return;
-            SelectMovementCommand.Execute(value.Key);
-            OnPropertyChanged(); // snap back to the profile's mode if the change did not apply
-        }
-    }
-
-    /// <summary>The Pressing dropdown's selection — same shape as <see cref="SelectedMovement"/>.</summary>
-    public ChoiceOption SelectedPressMode
-    {
-        get => PressModeOptions[DisableWindowsInk ? 1 : 0];
-        set
-        {
-            if (value == null) return;
-            SelectPressModeCommand.Execute(value.Key);
-            OnPropertyChanged();
-        }
-    }
-
     /// <summary>User picked a Movement card (Absolute / Relative). Fires only on a real click — unlike a
     /// TwoWay IsChecked binding, which the RadioButton group re-triggers on every reload.</summary>
     [RelayCommand]
@@ -674,7 +635,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (wantAbsolute ? IsAbsoluteOutputMode : IsRelativeOutputMode) return;
         // Preserve the current pen-output choice when switching direction (#549). Windows Pen Pointer has
         // no relative mode, so Relative under it is OTD's plain relative mode, which has no method; the
-        // About tab's output section says so, and the default method applies when pen mode comes back.
+        // output tab says so, and the default method applies when pen mode comes back.
         _ = SetOutputMode(ModePath(wantAbsolute, DisableWindowsInk));
     }
 
@@ -745,7 +706,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PressesLikeMouse));
         OnPropertyChanged(nameof(PressureAndTiltAvailable));
         OnPropertyChanged(nameof(PressureDisabledNote));
-        OnPropertyChanged(nameof(SelectedPressMode));
         if (_skipOutputModeChange || !OperatingSystem.IsWindows()) return;
         _ = SetOutputMode(ModePath(IsAbsoluteOutputMode, value));
     }
@@ -833,8 +793,28 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         Mapping.SelectMappedDisplay(); // highlights it; opening the page applies nothing
     }
 
-    /// <summary>Show the JSON tab — the raw settings JSON, hidden unless enabled on Advanced → Developer.</summary>
+    // The tablet page's developer tabs, hidden unless turned on under app › dev. They are here because each one
+    // shows this tablet's data (#1127).
+    /// <summary>Show the JSON tab: the raw settings JSON.</summary>
     public bool ShowJsonTab => DeveloperSettings.Instance.ShowJsonTab;
+    /// <summary>Show the FILTERS tab: this tablet's filters, in the order its profile lists them (see FiltersView for how that orders them).</summary>
+    public bool ShowFiltersTab => DeveloperSettings.Instance.ShowFiltersTab;
+    /// <summary>Show the DIAGNOSTICS tab: the live reports from this tablet's pen.</summary>
+    public bool ShowDiagnosticsTab => DeveloperSettings.Instance.ShowDiagnosticsTab && Diagnostics != null;
+
+    /// <summary>The live report viewer. The shell has one and shares it between tablets, since the driver has one
+    /// stream; it follows the active tablet. Null in the tray's dialog, which has no tabs.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDiagnosticsTab))]
+    private DiagnosticsViewModel? _diagnostics;
+
+    /// <summary>This tablet's filters, rebuilt whenever its settings are read or written.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFilters))]
+    private IReadOnlyList<FilterCardViewModel> _filters = [];
+
+    public bool HasFilters => Filters.Count > 0;
+
     /// <summary>Show the "Cut below input minimum" dead-zone checkbox in Pressure Dynamics — hidden unless
     /// re-enabled on the Developer tab (#569).</summary>
     public bool ShowCutBelowMinimum => DeveloperSettings.Instance.ShowCutBelowMinimum;
@@ -842,6 +822,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private void OnDeveloperSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(DeveloperSettings.ShowJsonTab)) OnPropertyChanged(nameof(ShowJsonTab));
+        else if (e.PropertyName == nameof(DeveloperSettings.ShowFiltersTab)) OnPropertyChanged(nameof(ShowFiltersTab));
+        else if (e.PropertyName == nameof(DeveloperSettings.ShowDiagnosticsTab)) OnPropertyChanged(nameof(ShowDiagnosticsTab));
         else if (e.PropertyName == nameof(DeveloperSettings.ShowCutBelowMinimum)) OnPropertyChanged(nameof(ShowCutBelowMinimum));
     }
 
@@ -909,14 +891,14 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         RefreshAbout(); // the ABOUT facts come from the same specs, so recover them on reconnect too
     }
 
-    /// <summary>Rebuild the ABOUT tab's fact lists from the tablet's live specs (empty when not detected).</summary>
+    /// <summary>Rebuild the basics tab's fact lists from the tablet's live specs (empty when not detected).</summary>
     private void RefreshAbout()
     {
         var info = _deviceData != null ? TabletAboutInfo.From(_deviceData.Tablets, TabletName) : null;
         TabletFacts = info != null ? TabletAboutFacts.BuildFacts(info) : System.Array.Empty<TabletFact>();
         ActiveAreaFacts = info != null ? TabletAboutFacts.BuildActiveAreaFacts(info, UnitsSettings.Current) : System.Array.Empty<TabletFact>();
         TabletFeatures = info != null ? TabletAboutFacts.BuildFeatures(info) : System.Array.Empty<TabletFact>();
-        SetAboutDiagram(info);
+        ShowActiveArea(info, UnitsSettings.Current);
     }
 
     // ── ABOUT tab's active-area diagram ─────────────────────────────────────────────────────────────
@@ -926,7 +908,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>Longest edge of the drawing, in DIPs. The rectangle is scaled to fit this box on its longer
     /// side, so a wide tablet and a squarer one are drawn at comparable visual weight.</summary>
-    private const double AboutDiagramMax = 232;
+    private const double AboutDiagramMax = 140;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAboutDiagram))]
@@ -951,7 +933,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Only drawn when the tablet is detected and reports a sane active area.</summary>
     public bool HasAboutDiagram => AboutDiagramWidth > 0;
 
-    private void SetAboutDiagram(TabletAboutInfo? a)
+    internal void ShowActiveArea(TabletAboutInfo? a, MeasurementUnits units)
     {
         if (a is null || a.WidthMm <= 0 || a.HeightMm <= 0)
         {
@@ -966,13 +948,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         AboutDiagramHeight = System.Math.Round(a.HeightMm * scale);
 
         double diag = System.Math.Sqrt(a.WidthMm * a.WidthMm + a.HeightMm * a.HeightMm);
-        var units = UnitsSettings.Current;
         AboutDiagramWidthLabel = TabletAboutInfo.FormatLength(a.WidthMm, units);
         AboutDiagramHeightLabel = TabletAboutInfo.FormatLength(a.HeightMm, units);
         AboutDiagramDiagonalLabel = TabletAboutInfo.FormatLength(diag, units);
     }
 
-    /// <summary>The tablet's core spec read-out for the ABOUT tab's SPECIFICATIONS card (identity + active
+    /// <summary>The tablet's core spec read-out for the basics tab's SPECIFICATIONS card (identity + active
     /// area size / diagonal / aspect ratio). Each row is included only when known.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTabletFacts))]
@@ -988,7 +969,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     public bool HasActiveAreaFacts => ActiveAreaFacts.Count > 0;
 
-    /// <summary>The tablet's capability read-out for the ABOUT tab's FEATURES card — everything after the
+    /// <summary>The tablet's capability read-out for the basics tab's FEATURES card — everything after the
     /// active-area aspect ratio (resolution, pressure, buttons, wheels/strips, touch, USB id).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTabletFeatures))]
@@ -997,11 +978,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public bool HasTabletFeatures => TabletFeatures.Count > 0;
 
 
-    // --- Config-override notice (#467): mirror the Home "Needs attention" card on the ABOUT tab, so the
+    // --- Config-override notice (#467): mirror the Home "Needs attention" card on the basics tab, so the
     // use of a custom config that shadows OTD's built-in is visible right where the tablet is inspected. ---
 
     /// <summary>This tablet is driven by a user config file that overrides OTD's vetted built-in of the
-    /// same name — shows an attention card on the ABOUT tab (#467).</summary>
+    /// same name — shows an attention card on the basics tab (#467).</summary>
     [ObservableProperty] private bool _isConfigOverride;
 
     private void RefreshConfigOverride()
@@ -1207,20 +1188,9 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         DisableWindowsInk = OperatingSystem.IsWindows() && !isWinInk;
         _skipOutputModeChange = false;
         OnPropertyChanged(nameof(CanChoosePressMode));
-        OnPropertyChanged(nameof(OutputModeFixText));
         OnPropertyChanged(nameof(PenMethod));
         OnPropertyChanged(nameof(RotationNote));
         OnPropertyChanged(nameof(RotationAvailable));
-        OnPropertyChanged(nameof(SelectedPenMethod));
-        OnPropertyChanged(nameof(PenMethodNote));
-        OnPropertyChanged(nameof(HasPenMethodNote));
-
-        // "Fix output mode → pen mode" is a Windows-only remediation. Off-Windows the native mode is the
-        // correct output, so there's nothing to fix. On Windows it's fixable when the mode isn't already a
-        // pen mode — UNLESS the user deliberately opted out via "Presses like a mouse", in which case
-        // nagging them to undo it would be wrong (#549).
-        CanFixOutputMode = OperatingSystem.IsWindows() && !isWinInk && _applyAction != null
-            && !WinInkAutoOptOut.IsOptedOut(_profile.Tablet);
 
         // Bindings — pen switches (tip, eraser, barrel buttons)
         var bindings = _profile.BindingSettings;
@@ -1234,6 +1204,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         DragBindingsEnabled = bindings.EnableDragBindings;
         _skipPenInputPersist = false;
         OnPropertyChanged(nameof(PressureDisabledNote));
+        RefreshOutputChoices(); // after the pen input toggles, which decide part of what apps get
 
         // ExpressKeys — editable single-key bindings. While mapping is suspended we show the stashed
         // bindings (greyed) so the user still sees what will come back.
@@ -1280,87 +1251,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         RefreshCalibrationStatus();
     }
 
-    /// <summary>Recomputes the raw-JSON view from the current <see cref="_profile"/>. Called on a full refresh and
-    /// again after a dynamics edit persists, so the JSON tab tracks it without a manual Refresh. (The filters have
-    /// their own tab, on the Advanced page, and read the saved profiles themselves, #1049.)</summary>
-    private void UpdateRawJson() =>
+    /// <summary>Recomputes the raw JSON and the filter list from the current <see cref="_profile"/>. Called on a full
+    /// refresh and again after a dynamics edit persists, so both developer tabs track it without a manual Refresh.</summary>
+    private void UpdateRawJson()
+    {
         RawJson = JsonConvert.SerializeObject(_profile, Formatting.Indented);
-
-    /// <summary>The line above the Fix button, naming the pen mode the fix uses.</summary>
-    public string OutputModeFixText =>
-        $"Pressure and tilt need the {PenOutput.PluginName(TabletBackend)} output mode";
-
-    /// <summary>Puts the tablet on the absolute mode of its pen-output method: the one its mode belongs to,
-    /// otherwise the default, Windows Ink (docs/design/per-tablet-pen-output.md).</summary>
-    [RelayCommand]
-    private async Task FixOutputMode()
-    {
-        await SetOutputMode(PenOutput.AbsoluteModePath(TabletBackend));
-    }
-
-    // ── About › output: the tablet's own pen-output method (docs/design/per-tablet-pen-output.md) ────────
-
-    public ChoiceOption[] PenMethodOptions { get; } =
-    [
-        new("winink", "Windows Ink (VMulti)", "The proven method. Needs the VMulti driver."),
-        new("penpointer", "Windows Pen Pointer",
-            "Needs no driver, but is newer. Absolute only, and pen buttons set to a mouse click or scroll don't work."),
-    ];
-
-    /// <summary>The method this tablet is on, or null when it is on no pen mode (no pressure or tilt).</summary>
-    public PenOutputBackend? PenMethod => PenOutput.BackendOf(OutputModePath);
-
-    /// <summary>The output dropdown's selection: derived from the profile, and the setter forwards a real
-    /// pick to <see cref="SelectPenMethodCommand"/>, as <see cref="SelectedMovement"/> does.</summary>
-    public ChoiceOption? SelectedPenMethod
-    {
-        get => PenMethod switch
-        {
-            PenOutputBackend.VMultiWindowsInk => PenMethodOptions[0],
-            PenOutputBackend.PenPointer => PenMethodOptions[1],
-            _ => null,
-        };
-        set
-        {
-            if (value == null) return;
-            SelectPenMethodCommand.Execute(value.Key);
-            OnPropertyChanged(); // snap back if the pick did not apply
-        }
-    }
-
-    /// <summary>What the output section says under the dropdown: why Windows Pen Pointer can't be chosen,
-    /// or that the tablet is on no pen mode. Empty when there is nothing to say.</summary>
-    public string PenMethodNote =>
-        PenMethodNoteFor(PenMethod, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported);
-
-    public bool HasPenMethodNote => PenMethodNote.Length > 0;
-
-    /// <summary>The rule behind <see cref="PenMethodNote"/>, pure so it can be tested.</summary>
-    internal static string PenMethodNoteFor(PenOutputBackend? method, bool relative, bool? penPointerSupported)
-    {
-        if (method == null)
-            return "This tablet is on no pen mode, so it has no pressure or tilt. Choose a method to turn them on.";
-        if (method == PenOutputBackend.VMultiWindowsInk && penPointerSupported == false)
-            return "This version of Windows can't run Windows Pen Pointer.";
-        if (method == PenOutputBackend.VMultiWindowsInk && relative)
-            return "Windows Pen Pointer has no relative mode. Set Movement to Normal on the Pen page to use it.";
-        return "";
-    }
-
-    /// <summary>Whether a pick of <paramref name="target"/> can apply: Windows Pen Pointer needs a Windows
-    /// that may run it (unknown is allowed, as auto-setup allows it) and an absolute tablet.</summary>
-    internal static bool CanSwitchPenMethod(PenOutputBackend target, bool relative, bool? penPointerSupported) =>
-        target != PenOutputBackend.PenPointer || (!relative && penPointerSupported != false);
-
-    /// <summary>User picked a method in About › output. Keeps the movement direction; turns pen mode on when
-    /// the tablet was on none. Never re-applies the method it is already on.</summary>
-    [RelayCommand]
-    private async Task SelectPenMethod(string key)
-    {
-        var target = key == "penpointer" ? PenOutputBackend.PenPointer : PenOutputBackend.VMultiWindowsInk;
-        if (PenMethod == target) return;
-        if (!CanSwitchPenMethod(target, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported)) return;
-        await SetOutputMode(ModePath(!IsRelativeOutputMode, disablePenOutput: false, target));
+        Filters = FilterCardViewModel.Cards(_profile.Filters);
     }
 
     private void RefreshPenSwitchRows()
@@ -1369,9 +1265,9 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         var canEdit = _applyAction != null;
         var output = TabletPenOutput;
         var tip = new PenSwitchRowViewModel(PenSwitchKind.Tip, 1, bindings.TipButton, canEdit, ApplyPenSwitchBindingAsync,
-            DisablePenTipAsync);
+            DisablePenTipAsync, penOutput: output != null);
         var eraser = new PenSwitchRowViewModel(PenSwitchKind.Eraser, 1, bindings.EraserButton, canEdit, ApplyPenSwitchBindingAsync,
-            DisablePenEraserAsync);
+            DisablePenEraserAsync, penOutput: output != null);
         tip.IsFirst = true; // suppresses the leading divider in the merged card
 
         // Barrel buttons are the three choices of #1015 (Default action / Keyboard shortcut / Disabled).
@@ -1381,12 +1277,9 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
                 ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count));
         PenButtonRows = buttons;
 
-        // Expose each switch by slot so the visual pen diagram can bind tip/eraser/buttons (#pen-switch-diagram).
         PenTipRow = tip;
         PenEraserRow = eraser;
-        PenButton1Row = buttons.ElementAtOrDefault(0);
-        PenButton2Row = buttons.ElementAtOrDefault(1);
-        PenButton3Row = buttons.ElementAtOrDefault(2);
+        PenEnds = [tip, eraser];
     }
 
     /// <summary>The binding editor for ExpressKeys and wheel rows, told what this tablet's output mode allows.
@@ -1581,7 +1474,6 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _outputModeShort = "";
     [ObservableProperty] private string _outputModePath = "";
-    [ObservableProperty] private bool _canFixOutputMode;
     [ObservableProperty] private bool _isAbsoluteOutputMode;
     [ObservableProperty] private bool _isRelativeOutputMode;
     private bool _skipOutputModeChange;
@@ -1634,22 +1526,19 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         PendingTab = null;
         return tab;
     }
-    // Per-slot views for the visual pen diagram (button slots are null when the pen lacks that button).
     [ObservableProperty] private PenSwitchRowViewModel? _penTipRow;
     [ObservableProperty] private PenSwitchRowViewModel? _penEraserRow;
+
+    /// <summary>The pen's barrel buttons in order, button 1 first (nearest the tip). Empty for a pen with none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPenButtons))]
-    private PenButtonRowViewModel? _penButton1Row;
-    [ObservableProperty] private PenButtonRowViewModel? _penButton2Row;
-    [ObservableProperty] private PenButtonRowViewModel? _penButton3Row;
+    private IReadOnlyList<PenButtonRowViewModel> _penButtonRows = [];
 
-    /// <summary>The pen's barrel buttons in order, button 1 first (nearest the tip). The buttons tab lays out one
-    /// card per entry, so it works for a pen with one, two or three buttons alike.</summary>
-    [ObservableProperty] private IReadOnlyList<PenButtonRowViewModel> _penButtonRows = [];
+    /// <summary>The pen has barrel buttons, so the pen page has a buttons tab.</summary>
+    public bool HasPenButtons => PenButtonRows.Count > 0;
 
-    /// <summary>True when the pen has at least one barrel button — gates the PEN BUTTONS tab (#494), so
-    /// pens with none don't show an empty tab.</summary>
-    public bool HasPenButtons => PenButton1Row != null;
+    /// <summary>The tip and the eraser, in that order: the columns of the pen page's first tab.</summary>
+    [ObservableProperty] private IReadOnlyList<PenSwitchRowViewModel> _penEnds = [];
 
     [ObservableProperty] private string _auxButtonCount = "0";
     [ObservableProperty] private bool _noAuxButtons;
@@ -1659,7 +1548,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // ── Pressure tab: its own editor (#751) ──
 
     /// <summary>Pen dynamics' own editor (#751): curve, smoothing, presets, debounce and the live processed dot.
-    /// The pressure pivot and Pen › basics bind through this property.</summary>
+    /// The pressure and smoothing tabs bind through this property.</summary>
     public PenDynamicsEditor Dynamics { get; }
 
     private PenDynamicsEditor NewPenDynamicsEditor() => new(
@@ -1912,6 +1801,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             _deviceData.DataLoaded -= RefreshConfigOverride;
         }
         DeveloperSettings.Instance.PropertyChanged -= OnDeveloperSettingsChanged;
+        PcPenOutput = null; // stops listening to it
         UnitsSettings.Changed -= OnUnitsChanged;
         StopLiveInput();
         WheelBindings.Dispose();

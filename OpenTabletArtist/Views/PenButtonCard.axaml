@@ -5,14 +5,14 @@
              xmlns:vm="using:OpenTabletArtist.ViewModels"
              xmlns:conv="using:Avalonia.Data.Converters">
 
-    <!-- One pen barrel button (#1015). DataContext is a PenButtonRowViewModel. A numbered header, the three
+    <!-- One pen barrel button (#1015). DataContext is a PenButtonRowViewModel. Its name, the three
          choices laid out as one bar so none is hidden behind a menu, and a detail area that changes with the
          choice, built only from bindings OTD already ships:
            Default action     the pen's native behavior (the Barrel Switch under Windows Ink)
            Keyboard shortcut  held while the button is held
            Disabled           nothing bound
          The cards used to be a one-line summary and a "…" menu, because stacked radios were four times as tall
-         in a narrow column. The buttons tab now lays the cards out across the page, so the width is there and
+         in a narrow column. They are now laid out across the page, so the width is there and
          the choices can stay in view.
 
          A button set somewhere else (OTD's own UI) has none of the three lit: the card says what it does now
@@ -33,29 +33,17 @@
         </Style>
     </UserControl.Styles>
 
-    <c:Section Padding="16" HorizontalAlignment="Stretch">
-        <StackPanel Spacing="14">
+    <c:Section HorizontalAlignment="Stretch">
+        <StackPanel Spacing="10">
 
-            <!-- Which button: the number on the pen diagram, its name, and where it sits on the pen. -->
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                <Panel Width="26" Height="26" VerticalAlignment="Center">
-                    <Ellipse Fill="{DynamicResource AccentBrush}" />
-                    <TextBlock Text="{Binding Number}" FontSize="13" FontWeight="Bold"
-                               Foreground="{DynamicResource TextInverseBrush}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Panel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding SectionLabel}" Classes="SectionLabel" />
-                    <TextBlock Text="{Binding PositionHint}" FontSize="12"
-                               Foreground="{DynamicResource TextMutedBrush}"
-                               IsVisible="{Binding PositionHint, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
-                </StackPanel>
-            </Grid>
+            <!-- The number is the one drawn on the pen picture. -->
+            <TextBlock Text="{Binding Heading}" Classes="Display section" />
 
             <!-- The three choices, always in view. No GroupName on purpose: the segments of one card share a
                  parent, so they group on their own, and a shared name would make every card's segments
-                 un-light each other's (ACancelledChoice_LeavesEveryCardAsItWas). -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                 un-light each other's (ACancelledChoice_LeavesEveryCardAsItWas). A row or a column, decided by the
+                 view the card is in (PenPartsView). -->
+            <StackPanel Classes="choices">
                 <RadioButton Classes="segment" Content="Default action"
                              IsChecked="{Binding IsDefaultAction, Mode=OneWay}"
                              Command="{Binding UseDefaultActionCommand}"
@@ -68,66 +56,46 @@
                              Command="{Binding DisableCommand}" />
             </StackPanel>
 
-            <!-- What the chosen one means. The area keeps a minimum height so cards in a row line up. Large
-                 titles are only for what the lit segment does not already say (#1046): the Barrel Switch and
-                 "Does nothing" were repeating "Default action" and "Disabled" just above them. -->
-            <StackPanel Spacing="8" MinHeight="56">
-                <StackPanel Spacing="3" IsVisible="{Binding IsDefaultAction}">
-                    <TextBlock Text="{Binding StateText}" FontSize="17" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
-                               IsVisible="{Binding ShowTitle}" />
-                    <TextBlock Text="{Binding DefaultDetail}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               IsVisible="{Binding DefaultDetail, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
-                </StackPanel>
+            <!-- What the chosen one means. Large titles are only for what the lit segment does not already say
+                 (#1046): the Barrel Switch and "Does nothing" were repeating "Default action" and "Disabled" just
+                 above them. A button set somewhere else has one too, as none of the three is lit for it. -->
+            <TextBlock Text="{Binding StateText}" FontSize="17" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding ShowTitle}" />
 
-                <StackPanel Spacing="10" IsVisible="{Binding IsShortcut}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <ItemsControl ItemsSource="{Binding ShortcutKeys}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:KeyPart">
-                                    <Panel>
-                                        <Border Classes="keycap" IsVisible="{Binding IsKey}">
-                                            <TextBlock Text="{Binding Text}" FontSize="13" />
-                                        </Border>
-                                        <TextBlock Text="+" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource TextMutedBrush}"
-                                                   IsVisible="{Binding IsSeparator}" />
-                                    </Panel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Change…" Command="{Binding UseShortcutCommand}"
-                                Theme="{StaticResource GhostButton}" Padding="12,4" Margin="8,0,0,0"
-                                VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding ShortcutNote}" Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
+            <WrapPanel ItemSpacing="14" LineSpacing="8" IsVisible="{Binding IsShortcut}">
+                <ItemsControl ItemsSource="{Binding ShortcutKeys}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:KeyPart">
+                            <Panel>
+                                <Border Classes="keycap" IsVisible="{Binding IsKey}">
+                                    <TextBlock Text="{Binding Text}" FontSize="13" />
+                                </Border>
+                                <TextBlock Text="+" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           IsVisible="{Binding IsSeparator}" />
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Change…" Command="{Binding UseShortcutCommand}"
+                        Theme="{StaticResource GhostButton}" Padding="12,4" VerticalAlignment="Center" />
+            </WrapPanel>
 
-                <StackPanel Spacing="3" IsVisible="{Binding IsDisabled}">
-                    <TextBlock Text="The button is ignored." TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                </StackPanel>
-
-                <!-- Set somewhere else: none of the three is lit; say what it does now. -->
-                <StackPanel Spacing="3" IsVisible="{Binding IsOther}">
-                    <TextBlock Text="{Binding StateText}" FontSize="17" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                </StackPanel>
-            </StackPanel>
+            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       IsVisible="{Binding Detail, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" />
 
             <!-- Unsuitable for the output mode: plain sentence, and the one-click fix when there is one. -->
             <StackPanel Spacing="8" IsVisible="{Binding HasWarning}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <PathIcon Data="{StaticResource IconAlert}" Width="15" Height="15" VerticalAlignment="Top"
                               Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
-                    <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" MaxWidth="300"
+                    <TextBlock Grid.Column="1" Text="{Binding Warning}" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                </StackPanel>
+                </Grid>
                 <Button Content="Switch to Barrel Switch" Command="{Binding SwitchToBarrelCommand}"
                         IsVisible="{Binding CanSwitchToBarrel}"
                         Theme="{StaticResource AccentButton}" Padding="12,5" HorizontalAlignment="Left" />

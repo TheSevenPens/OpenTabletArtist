@@ -21,8 +21,8 @@ public partial class LogView : UserControl
         if (DataContext is LogViewModel vm)
         {
             _vm = vm;
-            vm.ScrollToEndRequested += ScrollToEnd;
-            ScrollToEnd(); // catch up to whatever's already buffered
+            vm.ScrollToNewestRequested += ScrollToNewest;
+            ScrollToNewest(); // catch up to whatever's already buffered
         }
     }
 
@@ -31,15 +31,15 @@ public partial class LogView : UserControl
         base.OnDetachedFromVisualTree(e);
         if (_vm != null)
         {
-            _vm.ScrollToEndRequested -= ScrollToEnd;
+            _vm.ScrollToNewestRequested -= ScrollToNewest;
             _vm = null;
         }
     }
 
-    private void ScrollToEnd()
+    private void ScrollToNewest()
     {
-        if (LogList.ItemCount > 0)
-            LogList.ScrollIntoView(LogList.ItemCount - 1);
+        if (Vm?.NewestIndex is >= 0 and { } newest && newest < LogList.ItemCount)
+            LogList.ScrollIntoView(newest);
     }
 
     private LogViewModel? Vm => DataContext as LogViewModel;

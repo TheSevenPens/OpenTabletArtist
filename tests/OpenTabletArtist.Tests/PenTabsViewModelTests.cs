@@ -8,7 +8,7 @@ using OtdInterop;
 
 namespace OpenTabletArtist.Tests;
 
-// The pen page's basics / pressure / buttons split: what the view model reports for it. A pen that presses
+// The pen page: what the view model reports for it. A pen that presses
 // like a mouse (Windows, plain output) takes neither pressure nor tilt, so the toggles for them are inert; and
 // a tip with nothing bound is "Disabled", not "changed to a custom action".
 // Constructs TabletDetailViewModel (see TabletDetailViewModelTests): shares the display-enumerator seam.

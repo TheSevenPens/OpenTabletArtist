@@ -149,7 +149,7 @@ public class PenArtworkTests
         Assert.True(xs[1] > PenLeft + PenLength - 50, "the eraser's seam is near the eraser end");
     }
 
-    /// <summary>The basics tab marks the nib alone. It used to mark the cone as well, which read as the whole front of
+    /// <summary>The pen page marks the nib alone. It used to mark the cone as well, which read as the whole front of
     /// the pen. So the span ends at the nib's seam, and is as thin as the nib.</summary>
     [Fact]
     public void TheNib_EndsAtItsSeam_AndLeavesOutTheCone()
@@ -188,16 +188,18 @@ public class PenArtworkTests
 
     [Theory]
     [InlineData(1280, 3)]
-    [InlineData(1052, 3)]
-    [InlineData(900, 2)]
+    [InlineData(950, 3)]
+    [InlineData(800, 2)]
     [InlineData(2400, 3)]
     public void TheRunsAcross_AreBelowThePensBody_SoNoLineGoesThroughIt(double width, int buttons)
     {
         double bottom = PenCenterY + PenArtwork.MaxHalfWidthPerLength * PenLength;
 
-        foreach (var line in Connectors(Math.Max(width, Slots(buttons) * MinCardWidth + (Slots(buttons) - 1) * CardGap), buttons))
+        var lines = Connectors(width, PenPartsShown.Buttons, buttons);
+        Assert.NotEmpty(lines);
+        foreach (var line in lines)
             foreach (var p in line.Points.Skip(1).Take(line.Points.Count - 2))
-                Assert.True(p.Y > bottom, $"line {line.Number} turns at y={p.Y}, inside the pen (bottom {bottom:0.0})");
+                Assert.True(p.Y > bottom, $"line {line.Part} turns at y={p.Y}, inside the pen (bottom {bottom:0.0})");
     }
 
     [Fact]

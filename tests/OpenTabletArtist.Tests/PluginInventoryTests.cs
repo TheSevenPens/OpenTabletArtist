@@ -16,13 +16,6 @@ public class PluginInventoryTests
     public void PathBelongsToAssembly(string asm, string path, bool expected)
         => Assert.Equal(expected, PluginInventory.PathBelongsToAssembly(asm, path));
 
-    [Fact]
-    public void Status_ReflectsActive()
-    {
-        Assert.Equal("Active", new PluginInfo("X", "1.0", true).Status);
-        Assert.Equal("Installed", new PluginInfo("X", "1.0", false).Status);
-    }
-
     // PluginDll (#plugin-version): the list used to read whichever DLL came first, which reported the
     // Windows Ink plugin as 13.0.0.0 — Newtonsoft.Json's version, since it sorts ahead of WindowsInk.dll.
     //

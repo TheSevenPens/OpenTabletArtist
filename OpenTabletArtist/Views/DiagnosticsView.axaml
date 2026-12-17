@@ -4,7 +4,8 @@
              xmlns:c="using:OpenTabletArtist.Controls"
 >
 
-    <!-- DataContext is the DiagnosticsViewModel, supplied by the typed-nav DataTemplate (#15). -->
+    <!-- The tablet page's diagnostics tab, a developer view. DataContext is the DiagnosticsViewModel. Which tablet it
+         reads is the switcher's business (#1127): it had a picker of its own while it was on a page with none. -->
     <StackPanel MaxWidth="900" HorizontalAlignment="Left">
         <!-- Controls -->
         <c:Section Margin="0,0,0,12">
@@ -27,15 +28,6 @@
                         <TextBlock Text="{Binding ReportCount, StringFormat='Reports: {0}'}"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    IsVisible="{Binding IsDebugging}" />
-                    </StackPanel>
-
-                    <!-- Active-tablet picker, only when more than one tablet is connected (#190 phase 3). -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"
-                                IsVisible="{Binding ShowTabletPicker}">
-                        <TextBlock Text="Show" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <ComboBox ItemsSource="{Binding TabletNames}" SelectedItem="{Binding SelectedTablet}"
-                                  MinWidth="200" />
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

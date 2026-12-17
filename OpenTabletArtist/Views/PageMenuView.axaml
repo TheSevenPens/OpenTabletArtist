@@ -1,0 +1,74 @@
+<UserControl x:Class="OpenTabletArtist.Views.PageMenuView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:OpenTabletArtist.Controls"
+             xmlns:conv="using:OpenTabletArtist.Converters"
+             xmlns:views="using:OpenTabletArtist.Views">
+
+    <UserControl.Styles>
+        <Style Selector="views|PageMenuView.narrow controls|NavTab.page">
+            <Setter Property="FontSize" Value="{DynamicResource TypeNavNarrowSize}" />
+        </Style>
+        <Style Selector="views|PageMenuView.narrow views|ScopeSlotView TextBlock#Caption">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The top of the window: the pages an artist works on as large words, the other pages in small capitals in the
+         corner beside the window's own buttons, and what the page on screen applies to. DataContext is the shell's.
+
+         No background: the empty parts must let a press through to the strip below that drags the window. -->
+    <Panel>
+        <!-- The corner. Right margin: the window's own buttons, which Avalonia draws over the page. There are four
+             (full screen, minimize, maximize, close), about 190 wide together, and they are not in headless renders. -->
+        <ItemsControl x:Name="Corner" ItemsSource="{Binding CornerPages}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                      Margin="0,2,204,0" AutomationProperties.Name="Setup and health">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="16" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <!-- HEALTH carries a badge (#1050): how many findings there are, tinted by the worst, drawn only while
+                         there are some. The others have no Badge, so it binds to nothing and draws a plain word. -->
+                    <controls:NavTab Theme="{StaticResource CornerNav}" GroupName="Wordmarks"
+                                     BadgeTier="{Binding Badge.Tier}" BadgeCount="{Binding Badge.Count}"
+                                     ToolTip.Tip="{Binding Badge.Summary}"
+                                     AutomationProperties.Name="{Binding Badge.Summary}"
+                                     Content="{Binding Label}"
+                                     IsVisible="{Binding IsVisible}"
+                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                     Command="{Binding $parent[ItemsControl].DataContext.NavigateCommand}"
+                                     CommandParameter="{Binding Page}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="24,28,24,0">
+            <ItemsControl x:Name="Pages" Grid.Column="0" ItemsSource="{Binding MainPages}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="22" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <controls:NavTab Classes="page" Theme="{StaticResource WordmarkNav}" GroupName="Wordmarks"
+                                         Content="{Binding Label, Converter={x:Static conv:LowerCaseConverter.Instance}}"
+                                         IsVisible="{Binding IsVisible}"
+                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                         Command="{Binding $parent[ItemsControl].DataContext.NavigateCommand}"
+                                         CommandParameter="{Binding Page}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- The switcher lives in the SHELL, not on the page (#switcher-in-shell): it selects the app-wide active
+                 tablet, and TABLET, PEN and SCRIBBLE are all linked to it. Bound to TabletPage even while PEN is showing:
+                 both pages write through AppSession.SetActiveTablet and share one detail VM per tablet, so either one
+                 drives both. -->
+            <views:ScopeSlotView Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+        </Grid>
+    </Panel>
+</UserControl>

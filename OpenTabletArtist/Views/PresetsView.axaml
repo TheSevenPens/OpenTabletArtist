@@ -20,26 +20,26 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- DataContext is the PresetsViewModel, supplied by the typed-nav DataTemplate (#15). Hosted as a
-         SETTINGS tab (#571), so the page title is the Settings tab title — no PageTitle here.
+    <!-- DataContext is the PresetsViewModel, supplied by the typed-nav DataTemplate (#15). A page of
+         its own (#1127), not one of the app's settings: a preset holds the setup of every tablet, as the top bar says.
 
          Two columns: the presets themselves on the left, what a preset IS on the right.
 
          A WrapPanel of definite-width blocks, NOT a fixed-column Grid (#691). Two constraints pull
          against each other here. Each column needs a definite width, because star columns inside a
-         content-sized parent have nothing to divide and collapse. But 540+32+320 is 892, and the window
+         content-sized parent have nothing to divide and collapse. But 600+32+400 is 1032, and the window
          advertises an 800px minimum with the content scroller's horizontal bar disabled — so the prose
          column was clipped off the right edge, unreachable.
 
          Wrapping satisfies both: the blocks keep their definite widths, and the second drops below the
          first when the window can't fit them side by side. The root must stay STRETCHED for that —
          HorizontalAlignment="Left" measures with infinite width, so nothing would ever wrap. -->
-    <WrapPanel ItemSpacing="32" LineSpacing="28">
-    <StackPanel Width="540">
+    <WrapPanel ItemSpacing="32" LineSpacing="28" Margin="0,18,0,0">
+    <StackPanel Width="600">
         <!-- One header for the whole column: what this list is, where it lives, and the two things you
              can do to the list itself. It used to be two stacked bands — a lone accent button, then a
              separate "saved presets" label with an unexplained folder glyph pushed to the far right of a
-             540px column — which read as two unrelated strips of chrome for one idea, and hid the label
+             narrower column — which read as two unrelated strips of chrome for one idea, and hid the label
              and the folder entirely until you had saved something.
 
              This is the same shape as the configurations-folder card: heading, the folder path beneath
@@ -47,7 +47,7 @@
              legible without a tooltip. Save stays a labelled accent target rather than going into a
              menu — it is why the page exists, the way Load is on each row — and the actions land in the
              same column as the rows' Load/"…", so the whole page shares one rhythm. -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="2,0,0,12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
             <StackPanel Grid.Column="0" VerticalAlignment="Center" MinWidth="0">
                 <TextBlock Classes="Display section" Text="saved presets" />
                 <TextBlock Text="{Binding PresetDirectory}"
@@ -92,6 +92,14 @@
                             </StackPanel>
 
                             <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                                <!-- The shortcut that loads it, or the way to give it one. Set on the hotkeys tab. -->
+                                <Button Classes="hotkeyLink" Theme="{StaticResource LinkButton}" Margin="0,0,12,0"
+                                        VerticalAlignment="Center"
+                                        ToolTip.Tip="Hotkeys are set under app, hotkeys"
+                                        Command="{Binding $parent[ItemsControl].DataContext.OpenHotkeysCommand}">
+                                    <TextBlock Text="{Binding HotkeyLink}" TextDecorations="Underline"
+                                               Foreground="{DynamicResource AccentBrush}" />
+                                </Button>
                                 <Button Content="Load" Theme="{StaticResource AccentButton}"
                                         Command="{Binding $parent[ItemsControl].DataContext.LoadPresetCommand}"
                                         CommandParameter="{Binding Name}"
@@ -136,16 +144,42 @@
         <TextBlock Text="No presets yet. Save as preset takes a copy of your current settings."
                    FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
                    TextWrapping="Wrap" IsVisible="{Binding !HasPresets}" />
+
+        <!-- The way back to a clean start: built in, so there is nothing to update, rename or delete. Under the saved
+             ones and apart from them, as in the tray. -->
+        <TextBlock Classes="Display section" Text="built in" Margin="0,24,0,8" />
+        <c:Entity x:Name="DefaultsRow">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center" MinWidth="0">
+                    <WrapPanel ItemSpacing="8" LineSpacing="4">
+                        <TextBlock Classes="CardTitle" Text="Default settings" VerticalAlignment="Center" />
+                        <Border Classes="LoadedChip" IsVisible="{Binding DefaultsLastLoaded}"
+                                ToolTip.Tip="Loaded most recently. Your settings may have changed since.">
+                            <TextBlock Text="Last loaded" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock Text="Every tablet set up from scratch, on your main display" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Load" Theme="{StaticResource AccentButton}" Padding="12,6"
+                        VerticalAlignment="Center" AutomationProperties.Name="Load the default settings"
+                        Command="{Binding LoadDefaultsCommand}" />
+            </Grid>
+        </c:Entity>
     </StackPanel>
 
         <!-- What a preset is. The page assumed you already knew: it showed a list of names and a Load
              button, and nothing said that Load replaces the settings for every tablet at once. Prose
              rather than a tooltip, because the thing worth knowing is what the whole page does. -->
-        <c:Section Width="320" VerticalAlignment="Top" Title="What a preset is">
-            <StackPanel Spacing="10">
+        <StackPanel Width="400" VerticalAlignment="Top" Spacing="24">
+            <c:Section Title="What a preset is">
                 <TextBlock TextWrapping="Wrap"
-                           Text="A preset is a named copy of OpenTabletDriver's whole configuration — every tablet you have set up, with its area, mapping, pen settings and filters, saved together in one file." />
-            </StackPanel>
-        </c:Section>
+                           Text="A named copy of OpenTabletDriver's whole configuration — every tablet you have set up, with its area, mapping, pen settings and filters, saved together in one file." />
+            </c:Section>
+            <c:Section Title="When you load one">
+                <TextBlock TextWrapping="Wrap"
+                           Text="It replaces the setup of all your tablets, not only the one you're using. If you have unsaved changes, you're asked about them first.&#x0a;&#x0a;Until you save, Revert to saved brings back the settings you had saved before." />
+            </c:Section>
+        </StackPanel>
     </WrapPanel>
 </UserControl>

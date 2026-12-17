@@ -137,8 +137,7 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                     _ = _session.SwitchTabletToPenOutputAsync(r.TabletName, OtdHealth.PenOutputBackend.VMultiWindowsInk);
                 break;
             case RemediationArea.TabletOutput:
-                // The tablet page's About tab, whose output section holds the tablet's pen-output method.
-                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.About);
+                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Basics);
                 break;
             case RemediationArea.DriverCleanup:
                 _openDriverCleanup?.Invoke();
@@ -156,10 +155,8 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                 Daemon.OpenDaemonPageCommand.Execute(null);
                 break;
             case RemediationArea.TabletPenBehavior:
-                // Deep-link to the PEN page, on the Movement pivot that carries the fix (pen settings split
-                // out of the tablet page, #pen-split). Falls back to the tablet page if pen nav isn't wired.
-                if (!string.IsNullOrEmpty(r.TabletName))
-                    (_navigateToPen ?? _navigateToTablet)(r.TabletName, TabletDetailTab.PenBehavior);
+                // The output mode is on the tablet page's basics tab (#1127).
+                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Basics);
                 break;
             case RemediationArea.TabletDisplayMapping:
                 // Deep-link to the tablet's page, on the Display Mapping tab that carries the fix.
@@ -220,17 +217,19 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
         // Daemon page, and routing those through the tablet deep-link would open a tablet named "".
         if (link.Area == RemediationArea.Daemon) { Daemon.OpenDaemonPageCommand.Execute(null); return; }
 
-        (_navigateToPen ?? _navigateToTablet)(link.TabletName, PenTabFor(link.Area));
+        var tab = TabFor(link.Area);
+        // The output mode is on the tablet page; the pen's own switches are on the pen page.
+        var navigate = tab == TabletDetailTab.Basics ? _navigateToTablet : _navigateToPen ?? _navigateToTablet;
+        navigate(link.TabletName, tab);
     }
 
-    /// <summary>The Pen-page tab that owns the setting a review link is about: the tip and tilt switches are on
-    /// basics, the pressure switch on the pressure tab.</summary>
-    internal static TabletDetailTab PenTabFor(RemediationArea area) => area switch
+    /// <summary>The tab that owns the setting a review link is about.</summary>
+    internal static TabletDetailTab TabFor(RemediationArea area) => area switch
     {
-        RemediationArea.TabletPenInputs => TabletDetailTab.PenInputs,                                   // basics
-        RemediationArea.TabletPenTilt => TabletDetailTab.PenTilt,                                       // tilt
-        RemediationArea.TabletPenPressure => TabletDetailTab.PenDynamics,                                // pressure
-        _ => TabletDetailTab.PenBehavior, // TabletPenBehavior > Movement
+        RemediationArea.TabletPenInputs => TabletDetailTab.PenEnds,        // pen › tip & eraser
+        RemediationArea.TabletPenTilt => TabletDetailTab.PenTilt,          // pen › orientation
+        RemediationArea.TabletPenPressure => TabletDetailTab.PenPressure,  // pen › pressure
+        _ => TabletDetailTab.Basics,                                       // tablet › basics
     };
 
     /// <summary>Hidden developer affordance: right-clicking a synthetic ("developer-induced") card clears

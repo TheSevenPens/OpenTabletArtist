@@ -1,74 +1,174 @@
 <UserControl x:Class="OpenTabletArtist.Views.PluginsView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="using:OpenTabletArtist.Controls">
+             xmlns:c="using:OpenTabletArtist.Controls"
+             xmlns:d="using:OpenTabletArtist.Domain"
+             xmlns:vm="using:OpenTabletArtist.ViewModels"
+             xmlns:bconv="using:Avalonia.Data.Converters">
 
-    <!-- DataContext is the PluginsViewModel, supplied by the typed-nav DataTemplate (#15).
+    <!-- The driver page's plugins tab. DataContext is the PluginsViewModel, supplied by the typed-nav DataTemplate (#15).
 
-         The installed-plugin list on the left; on Windows, the pen-output status on the right: whether each
-         pen method is ready, and its plugin's card. That section had its own OUTPUT tab for a while, but it is
-         read-only and is about these same plugins, so it sits beside them. -->
-    <!-- Neither MaxWidth nor HorizontalAlignment, matching the tablet About tab and the Developer panes.
-         Both attributes worked against even columns here:
-           - "Left" sizes a Grid to its CONTENT, so the star columns divided only what the content needed.
-             The plugin list is narrow, so the left column shrank to it and the halves came out lopsided.
-           - MaxWidth alone then CENTRED the grid once the window was wider than the cap, which left a
-             gutter down the left and broke the page's alignment with the tab menu above it. -->
-    <Grid ColumnDefinitions="*,32,*">
+         One card per plugin. There used to be two columns, the installed plugins beside a section for each pen-output
+         method, so the Windows Ink and Windows Pen Pointer plugins were each described twice (#1127). Now a card has what
+         is known about its plugin, and some know more than others. The VMulti driver has its own tab; the card of the
+         plugin that needs it says how it is and links there.
 
-        <StackPanel Grid.Column="0">
-        <!-- Header card: title + folder actions.
+         The column is capped, not the Grid: a MaxWidth on the Grid would centre it and break the page's alignment with
+         the tab menu above it. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="820" />
+        </Grid.ColumnDefinitions>
 
-             Both actions sit behind one "…", as on the configs, daemon, Windows Ink, VMulti and
-             driver-cleanup cards. They were two bare glyphs stacked under the heading, which read as a
-             small toolbar and left each action to a tooltip to explain. -->
-        <c:Section>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="installed plugins" Classes="Display section"
-                           VerticalAlignment="Center" />
-                <c:IconButton Grid.Column="1" VerticalAlignment="Top"
-                              Icon="{StaticResource IconDotsHorizontal}"
-                              ToolTip.Tip="Plugin folder actions"
-                              AutomationProperties.Name="Plugin folder actions">
-                    <c:IconButton.Flyout>
-                        <MenuFlyout>
-                            <MenuItem Header="Rescan plugin folder" Command="{Binding RefreshCommand}" />
-                            <MenuItem Header="Open plugin folder" Command="{Binding BrowseCommand}" />
-                        </MenuFlyout>
-                    </c:IconButton.Flyout>
-                </c:IconButton>
-            </Grid>
-        </c:Section>
+        <StackPanel>
+            <c:Section>
+                <!-- The folder actions sit behind one "…", as on the configs, daemon, VMulti and driver-cleanup cards. -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="plugins" Classes="Display section" />
+                        <TextBlock Text="Set up once for this PC. Each tablet picks its pen output under tablet, basics."
+                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasPenOutput}" />
+                        <TextBlock Text="{Binding EmptyMessage}" FontStyle="Italic" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   IsVisible="{Binding EmptyMessage, Converter={StaticResource NonEmptyToBool}}" />
+                    </StackPanel>
+                    <c:IconButton Grid.Column="1" VerticalAlignment="Top"
+                                  Icon="{StaticResource IconDotsHorizontal}"
+                                  ToolTip.Tip="Plugin folder actions"
+                                  AutomationProperties.Name="Plugin folder actions">
+                        <c:IconButton.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Rescan plugin folder" Command="{Binding RefreshCommand}" />
+                                <MenuItem Header="Open plugin folder" Command="{Binding BrowseCommand}" />
+                            </MenuFlyout>
+                        </c:IconButton.Flyout>
+                    </c:IconButton>
+                </Grid>
+            </c:Section>
 
-        <!-- Empty state -->
-        <TextBlock Text="{Binding EmptyMessage}" FontStyle="Italic"
-                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,0"
-                   IsVisible="{Binding !HasPlugins}" />
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PluginCard">
+                        <c:Entity>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <!-- Wraps rather than squeezing the name when the window is small. -->
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,8,0"
+                                                   VerticalAlignment="Center" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Version}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   IsVisible="{Binding Version, Converter={StaticResource NonEmptyToBool}}" />
+                                        <c:Chip Text="{Binding Status}" Kind="{Binding StatusKind}"
+                                                IsVisible="{Binding Status, Converter={StaticResource NonEmptyToBool}}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding About}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               IsVisible="{Binding About, Converter={StaticResource NonEmptyToBool}}" />
+                                    <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding Note, Converter={StaticResource NonEmptyToBool}}" />
 
-        <!-- One card per installed plugin: name/version, with an Active/Installed badge. -->
-        <ItemsControl ItemsSource="{Binding Plugins}" IsVisible="{Binding HasPlugins}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <c:Entity>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Version}"
-                                           Foreground="{DynamicResource TextMutedBrush}"
-                                           IsVisible="{Binding Version, Converter={StaticResource NonEmptyToBool}}" />
-                            </StackPanel>
-                            <c:Chip Grid.Column="1" Text="{Binding Status}" Kind="Accent" />
-                        </Grid>
-                    </c:Entity>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                                    <!-- The driver the plugin needs: how it is, and the way to it. -->
+                                    <Button Classes="driverLink" Theme="{StaticResource LinkButton}" HorizontalAlignment="Left"
+                                            Margin="0,2"
+                                            Command="{Binding $parent[ItemsControl].DataContext.OpenVMultiCommand}"
+                                            AutomationProperties.Name="{Binding DriverText}"
+                                            ToolTip.Tip="Open the vmulti tab"
+                                            IsVisible="{Binding Driver, Converter={x:Static bconv:ObjectConverters.IsNotNull}}">
+                                        <c:Chip Text="{Binding DriverText}" Kind="{Binding DriverKind}" />
+                                    </Button>
+
+                                    <ItemsControl ItemsSource="{Binding Facts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="d:PenOutputStatusLine">
+                                                <!-- A Grid, not a horizontal stack: a stack gives its text endless width, so it never wraps. -->
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <TextBlock Classes="warning" IsVisible="{Binding IsProblem}" VerticalAlignment="Top" />
+                                                    <TextBlock Grid.Column="1" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}">
+                                                        <Run Text="{Binding Label}" /><Run Text=": " /><Run Text="{Binding Value}" />
+                                                    </TextBlock>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- The driver version the installed plugin was built for, then an update check's
+                                         result or an install's progress. Those two are status, not actions: the menu they
+                                         would otherwise live in is closed while the work runs. -->
+                                    <ContentControl Content="{Binding Actions}"
+                                                    IsVisible="{Binding Actions, Converter={x:Static bconv:ObjectConverters.IsNotNull}}">
+                                        <ContentControl.ContentTemplate>
+                                            <DataTemplate x:DataType="vm:PenPluginViewModel">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                                                               IsVisible="{Binding PluginInstalled}">
+                                                        <Run Text="Built for OTD v" /><Run Text="{Binding PluginSupportedDriverVersion}" /><Run Text=" (running v" /><Run Text="{Binding CurrentOtdVersion}" /><Run Text=")" />
+                                                    </TextBlock>
+                                                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding PluginVersionMismatch}">
+                                                        <TextBlock Classes="warning" VerticalAlignment="Top" />
+                                                        <TextBlock Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   Text="{Binding CurrentOtdVersion, StringFormat='May be incompatible with OpenTabletDriver v{0}'}" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding PluginUpdateCheckStatus}" FontStyle="Italic"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               TextWrapping="Wrap" IsVisible="{Binding HasPluginUpdateCheckStatus}" />
+                                                    <TextBlock Text="{Binding PluginBusyStatus}"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               TextWrapping="Wrap" IsVisible="{Binding PluginBusy}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ContentControl.ContentTemplate>
+                                    </ContentControl>
+
+                                    <TextBlock Text="{Binding UsedBy}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               IsVisible="{Binding UsedBy, Converter={StaticResource NonEmptyToBool}}" />
+                                </StackPanel>
+
+                                <!-- The plugin's actions, behind one "…" as on the daemon cards. The items are mutually
+                                     exclusive in pairs (Install XOR Uninstall, Check-for-update XOR Install-update), so
+                                     the menu is never longer than three. -->
+                                <ContentControl Grid.Column="1" VerticalAlignment="Top" Content="{Binding Actions}"
+                                                IsVisible="{Binding Actions, Converter={x:Static bconv:ObjectConverters.IsNotNull}}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="vm:PenPluginViewModel">
+                                            <c:IconButton Icon="{StaticResource IconDotsHorizontal}"
+                                                          ToolTip.Tip="{Binding PluginName, StringFormat='{}{0} plugin actions'}"
+                                                          AutomationProperties.Name="{Binding PluginName, StringFormat='{}{0} plugin actions'}">
+                                                <c:IconButton.Flyout>
+                                                    <MenuFlyout>
+                                                        <MenuItem Header="Refresh plugin info"
+                                                                  Command="{Binding RefreshPluginCommand}"
+                                                                  IsVisible="{Binding ShowPluginRefresh}" />
+                                                        <Separator />
+                                                        <MenuItem Header="Install plugin"
+                                                                  Command="{Binding InstallCommand}"
+                                                                  IsVisible="{Binding ShowPluginInstall}" />
+                                                        <MenuItem Header="Check for plugin update"
+                                                                  Command="{Binding CheckForUpdateCommand}"
+                                                                  IsVisible="{Binding ShowPluginCheckUpdate}" />
+                                                        <MenuItem Header="{Binding PluginLatestVersion, StringFormat='Install plugin update (v{0})'}"
+                                                                  Command="{Binding InstallUpdateCommand}"
+                                                                  IsVisible="{Binding ShowPluginInstallUpdate}" />
+                                                        <MenuItem Header="Uninstall plugin"
+                                                                  Command="{Binding UninstallCommand}"
+                                                                  IsVisible="{Binding ShowPluginUninstall}"
+                                                                  Foreground="{DynamicResource ErrorBrush}" />
+                                                    </MenuFlyout>
+                                                </c:IconButton.Flyout>
+                                            </c:IconButton>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                            </Grid>
+                        </c:Entity>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
-
-
-        <!-- Null off Windows, where both pen-output plugins don't apply. -->
-        <ContentControl Grid.Column="2" VerticalAlignment="Top"
-                        Content="{Binding PenOutput}" IsVisible="{Binding HasPenOutput}" />
     </Grid>
 </UserControl>

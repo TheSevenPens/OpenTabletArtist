@@ -15,7 +15,7 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// One pen-output plugin's card on the Plugins tab (Advanced group): install / update / uninstall
+/// What one pen-output plugin's card on driver › plugins can do: install / update / uninstall
 /// Kuuube's "Windows Pen Pointer" or "Windows Ink" plugin and show whether it's installed, compatible with
 /// the running driver, and actually in use by a profile. Moved off the Home page (#317) so Home just flags
 /// the issue and directs here. The Plugins tab shows one card per method (docs/design/windows-pen-pointer.md).
@@ -41,7 +41,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
     /// <summary>What else the plugin needs, shown under the status.</summary>
     public string RequirementText => Backend == PenOutputBackend.PenPointer
         ? "Needs a recent version of Windows 11. No extra driver."
-        : "Needs the VMulti driver, on Advanced → Drivers.";
+        : "Needs the VMulti driver.";
 
     /// <summary>The name of the output mode the plugin adds, which is also the plugin's name.</summary>
     private string ModeName => PluginName;
@@ -138,6 +138,9 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
     private string? PluginParentDirectory =>
         string.IsNullOrEmpty(_pluginDirectory) ? null : Path.GetDirectoryName(_pluginDirectory);
 
+    /// <summary>Read the installed plugin again, without asking the plugin repository about updates.</summary>
+    public void ReadFromDisk() => RefreshInstalledStatus();
+
     private void RefreshInstalledStatus()
     {
         var installed = _plugin.ReadInstalled(PluginParentDirectory);
@@ -151,7 +154,6 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
             PluginVersionMismatch = false;
             PluginUpdateAvailable = false;
             PluginUpdateCheckStatus = "";
-            _health.Refresh(); // reflect an uninstall immediately, not on the next background poll (#317)
             return;
         }
 
@@ -162,7 +164,15 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         PluginVersionMismatch = !PenOutputPluginService.IsCompatible(installed);
 
         RecomputeUpdate();
-        _health.Refresh(); // reflect an install/update immediately, not on the next background poll (#317)
+    }
+
+    /// <summary>Read the installed plugin and have health look again, so an install or removal shows at once and not
+    /// on the next background poll (#317). Not for a data load: health runs on that by itself, and doing it here as
+    /// well ran the whole check three times over.</summary>
+    private void RefreshInstalledStatusAndHealth()
+    {
+        RefreshInstalledStatus();
+        _health.Refresh();
     }
 
     private async Task FetchLatestAsync()
@@ -221,7 +231,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         PluginUpdateCheckStatus = "";
         try
         {
-            RefreshInstalledStatus();
+            RefreshInstalledStatusAndHealth();
             await FetchLatestAsync();
         }
         finally
@@ -284,7 +294,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
                 bundleIncompatible = outcome == PluginInstallOutcome.Incompatible;
             }
 
-            RefreshInstalledStatus();
+            RefreshInstalledStatusAndHealth();
             await FetchLatestAsync();
 
             if (!ok)
@@ -369,7 +379,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
             }
 
             await _session.Daemon.LoadPluginsAsync();
-            RefreshInstalledStatus();
+            RefreshInstalledStatusAndHealth();
 
             await _dialogs.ShowMessageAsync(DialogTitle,
                 ok && !PluginInstalled

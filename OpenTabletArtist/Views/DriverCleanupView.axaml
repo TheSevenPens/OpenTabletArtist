@@ -5,9 +5,10 @@
 
     <!-- DataContext is the DriverCleanupViewModel, supplied by the typed-nav DataTemplate (#15).
 
-         One column: this is the LEFT half of the DRIVERS page, and the VMulti driver is the right half —
-         the page-level split lives in TwoColumnSectionView, not here. Width comes from that column. -->
-    <StackPanel>
+         What is in the way on the left, the tool that clears it on the right. Definite widths in a WrapPanel, so the
+         tool drops under the list in a narrow window (#691). -->
+    <WrapPanel ItemSpacing="32" LineSpacing="28">
+    <StackPanel x:Name="ConflictList" Width="560" VerticalAlignment="Top">
         <!-- The heading shows whether or not there are conflicts, so the column is never headless. -->
         <TextBlock Text="conflicting drivers detected" Classes="Display section" />
 
@@ -60,12 +61,12 @@
                    FontStyle="Italic" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextMutedBrush}"
                    IsVisible="{Binding !Conflicts.HasConflicts}" />
+    </StackPanel>
 
-        <!-- TabletDriverCleanup, under its own heading so it reads as a separate thing from the conflict
-         scan above it. Section.Title renders the label itself, so no hand-rolled heading is needed —
-         unlike the conflicts list, which needs its own because it is an ItemsControl rather than a
-         Section. -->
-        <c:Section Title="Driver cleanup tool" Margin="0,8,0,0">
+        <!-- TabletDriverCleanup, under its own heading so it reads as a separate thing from the conflict scan.
+             Section.Title renders the label itself, so no hand-rolled heading is needed, unlike the conflicts list,
+             which needs its own because it is an ItemsControl rather than a Section. -->
+        <c:Section x:Name="CleanupTool" Title="Driver cleanup tool" Width="400" VerticalAlignment="Top">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" VerticalAlignment="Center" MinWidth="0">
                 <TextBlock Classes="CardTitle" Text="TabletDriverCleanup" />
@@ -117,5 +118,5 @@
             </c:IconButton>
         </Grid>
         </c:Section>
-    </StackPanel>
+    </WrapPanel>
 </UserControl>

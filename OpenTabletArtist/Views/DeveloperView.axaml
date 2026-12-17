@@ -6,32 +6,28 @@
 
     <!-- DataContext is the DeveloperViewModel; controls bind to the shared DeveloperSettings singleton
          (Settings.*). Tabbed layout — a tab per topic — so the page stays short as options grow. Hosted as
-         the ADVANCED page's last tab (it was a SETTINGS tab, #572), so the page title is the tab title — no PageTitle here. -->
-    <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
+         the app page's last tab, so the page title is the tab title — no PageTitle here. -->
+    <Grid RowDefinitions="Auto,*">
 
-        <!-- Subtab rail — one subtab per topic. Dev and Theme are the two tabs that divide a third time
-             (page menu -> tab menu -> subtabs), so this is the app's only vertical rail; the tablet page
-             had one until it moved to the horizontal tab menu. Each subtab is a RadioButton in one
-             implicit group, with the pane below bound to its IsChecked. -->
-        <Border Grid.Row="1" Grid.Column="0" Margin="0,0,16,0" BorderThickness="0,0,1,0"
-                BorderBrush="{DynamicResource DividerBrush}">
-            <StackPanel x:Name="SubtabRail" Width="{StaticResource SubtabRailWidth}" Spacing="2">
-                <RadioButton Content="WARNINGS" IsChecked="True" x:Name="WarningsSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-                <RadioButton Content="CONFIG ERRORS" x:Name="ConfigErrorsSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-                <RadioButton Content="TABLETS" x:Name="TabletsSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-                <RadioButton Content="INTERFACE" x:Name="InterfaceSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-                <RadioButton Content="SCREENSHOTS" x:Name="ScreenshotsSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-            </StackPanel>
-        </Border>
+        <!-- One subtab per topic, at the right above the content. Dev and Theme are the two tabs that divide a third
+             time (page menu -> tab menu -> subtabs). Each subtab is a RadioButton in one implicit group, with the pane
+             below bound to its IsChecked. -->
+        <StackPanel Grid.Row="0" x:Name="SubtabRail" Classes="subtabRow">
+            <RadioButton Content="WARNINGS" IsChecked="True" x:Name="WarningsSubtab"
+                         Theme="{StaticResource PivotTab}" />
+            <RadioButton Content="CONFIG ERRORS" x:Name="ConfigErrorsSubtab"
+                         Theme="{StaticResource PivotTab}" />
+            <RadioButton Content="TABLETS" x:Name="TabletsSubtab"
+                         Theme="{StaticResource PivotTab}" />
+            <RadioButton Content="INTERFACE" x:Name="InterfaceSubtab"
+                         Theme="{StaticResource PivotTab}" />
+            <RadioButton Content="SCREENSHOTS" x:Name="ScreenshotsSubtab"
+                         Theme="{StaticResource PivotTab}" />
+        </StackPanel>
 
         <!-- WARNINGS: force each real catalog warning with its true copy. Synthetic and non-persisted —
              nothing on disk changes, the warning is simply asserted onto the Health page. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #WarningsSubtab.IsChecked}">
             <c:Section MaxWidth="640" HorizontalAlignment="Left" Title="Trigger health warnings"
                        Description="Each toggle makes the real catalog warning appear on the Health page with its true text and Fix button. Turn it off to remove it.">
@@ -110,16 +106,18 @@
         <!-- CONFIG ERRORS: the opposite of WARNINGS — these write a REAL, persisted change to the active
              tablet, so the matching warning appears for genuine bad state rather than being asserted.
              Undo each from the tablet's own tabs. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ConfigErrorsSubtab.IsChecked}">
             <c:Section MaxWidth="640" HorizontalAlignment="Left" Title="Introduce config errors"
-                       Description="These make a real, persisted settings change on the active tablet, so the matching warning appears for genuine bad state. Undo each from the tablet's own tabs.">
+                       Description="These make a real, persisted settings change, so the matching warning appears for genuine bad state. Undo each from the tablet's own tabs.">
                 <!-- One row per error: what it does on the left, in words, and on the right the same small
                      Apply button every time. The buttons used to carry their own sentence ("Push active
                      area off-screen" under "Map active area partly off-screen"), which said everything
                      twice and made the page a column of large, different buttons. The pause is a state you
                      turn on and off, not something applied once, so it gets a switch in the same place. -->
                 <StackPanel Spacing="16">
+                    <TextBlock x:Name="ConfigErrorScope" Text="{Binding ConfigErrorScope}" FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="*,Auto" Classes="configError">
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="Map active area partly off-screen" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -226,7 +224,7 @@
 
         <!-- TABLETS: force a supported tablet into Home's list (#force-tablet) — a real, saved but
              not-detected profile, so its row can be exercised without the hardware. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #TabletsSubtab.IsChecked}">
             <c:Section MaxWidth="640" HorizontalAlignment="Left" Title="Force a tablet in the list"
                        Description="Add a saved (remembered, not-detected) profile for any tablet OpenTabletDriver supports, so it shows in Home's tablet list without the hardware — handy for exercising the row, its mapped-display line, and navigation. It's a real profile: remove it with the row's trash icon, or Clear here. Adding a tablet replaces the one previously forced this session.">
@@ -251,15 +249,21 @@
 
         <!-- INTERFACE: two columns — tablet-page extras (hidden tabs / controls) on the left, the
              force-window-size presets on the right. Both tweak how the app's own UI is shown. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #InterfaceSubtab.IsChecked}">
             <Grid ColumnDefinitions="*,32,*" MaxWidth="1040" HorizontalAlignment="Left">
 
-                <!-- LEFT: reveal the normally-hidden tabs / controls — the tablet page's, then the Advanced page's. -->
+                <!-- LEFT: reveal the normally-hidden tabs / controls of the tablet and pen pages. -->
                 <StackPanel Grid.Column="0" Spacing="24">
                 <c:Section Title="Tablet page extras"
                            Description="Show extra diagnostic tabs and rarely-needed controls on a tablet's page. Hidden by default.">
                     <StackPanel Spacing="4">
+                        <c:ToggleSetting Label="Show the filters tab"
+                                         Description="The tablet's filters, and whether each is enabled."
+                                         IsChecked="{Binding Settings.ShowFiltersTab}" />
+                        <c:ToggleSetting Label="Show the diagnostics tab"
+                                         Description="The live reports from the tablet's pen."
+                                         IsChecked="{Binding Settings.ShowDiagnosticsTab}" />
                         <c:ToggleSetting Label="Show the JSON tab"
                                          IsChecked="{Binding Settings.ShowJsonTab}" />
                         <c:ToggleSetting Label="Show the ‘Cut below input minimum’ pressure option"
@@ -268,18 +272,6 @@
                         <c:ToggleSetting Label="Show card-role tags"
                                          Description="Overlay a SECTION / ALERT / SELECT tag on the bottom-right of every card (#574) — a dev aid for the cardless redesign."
                                          IsChecked="{Binding Settings.ShowCardRoleTags}" />
-                    </StackPanel>
-                </c:Section>
-
-                <c:Section Title="Advanced page extras"
-                           Description="Show extra tabs on the Advanced page. Hidden by default.">
-                    <StackPanel Spacing="4">
-                        <c:ToggleSetting Label="Show the Diagnostics tab"
-                                         Description="The live pen-report stream, under Advanced."
-                                         IsChecked="{Binding Settings.ShowDiagnosticsTab}" />
-                        <c:ToggleSetting Label="Show the Filters tab"
-                                         Description="Every tablet's filters, under Advanced. Filters belong to a tablet, so each gets its own section."
-                                         IsChecked="{Binding Settings.ShowFiltersTab}" />
                     </StackPanel>
                 </c:Section>
                 </StackPanel>
@@ -317,7 +309,7 @@
         <!-- SCREENSHOTS: its own tab rather than a column of INTERFACE. It was folded in there when an
              older Screenshot tab was retired, but it is a capture tool, not a way of showing the UI, and
              it had outgrown sharing a column with the window-size presets. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ScreenshotsSubtab.IsChecked}">
             <!-- Capture the live app UI to a PNG via RenderTargetBitmap (#437). Renders the actual
                  controls, so it's pixel-perfect and free of the window-focus / occlusion / DPI issues that

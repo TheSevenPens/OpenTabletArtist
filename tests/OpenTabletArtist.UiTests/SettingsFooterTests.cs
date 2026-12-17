@@ -63,6 +63,7 @@ public class SettingsFooterTests
         public ICommand ReloadSettingsCommand => Reload;
         public ICommand RevertSettingsCommand => Revert;
         public DaemonPage Daemon { get; } = new();
+        public FooterActions Footer { get; init; } = FooterActions.For(true, false, false, false);
     }
 
     private sealed class DaemonPage
@@ -105,13 +106,15 @@ public class SettingsFooterTests
 
     private static (Window Window, FooterState State, Button[] Buttons) Footer(
         bool canEdit, bool busy = false, bool paused = false, string status = "", double width = 1100,
-        bool unsaved = false, string notice = "", string refreshed = "", FakeConnectionState? daemon = null)
+        bool unsaved = false, string notice = "", string refreshed = "", FakeConnectionState? daemon = null,
+        bool holdsSettings = true)
     {
         FooterState? opened = null;
         var state = new FooterState
         {
             DaemonStatus = new DaemonStatusViewModel(daemon ?? new FakeConnectionState { IsConnected = true },
                 () => opened!.DaemonPageOpened++),
+            Footer = FooterActions.For(holdsSettings, unsaved, paused, onlyUnsaved: status == "Unsaved changes"),
             SettingsSession = new SessionState
             {
                 CanEditSettings = canEdit,
@@ -342,6 +345,78 @@ public class SettingsFooterTests
         Assert.All(buttons, b => Assert.False(b.IsEffectivelyVisible));
     }
 
+    // ── What Save acts on (#1127) ────────────────────────────────────────────────────────────────
+
+    private static TextBlock Line(Window window, string name) =>
+        window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name);
+
+    /// <summary>Save writes every tablet's settings, not only the one in the switcher. Its tooltip says so; a label
+    /// beside it read as a stray word.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SavesTooltip_SaysItIsForAllTablets(bool unsaved)
+    {
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: unsaved);
+
+        Assert.Contains("all your tablets", ToolTip.GetTip(buttons.Single(b => b.Name == "SaveButton")) as string);
+        Assert.Equal("", Line(window, "SaveScope").Text);
+        window.Close();
+    }
+
+    /// <summary>Save is a filled box when there is something to save, beside OTD's filled box: the same height, on the
+    /// same line, with icons of one size.</summary>
+    [AvaloniaFact]
+    public void SaveAndRevert_MatchTheOtdButton()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
+        var otd = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OtdButton");
+
+        Assert.Equal(2, buttons.Length);
+        Assert.All(buttons, b => Assert.Equal(Box(otd), Box(b)));
+        window.Close();
+
+        (double Top, double Height, Size Icon) Box(Button b) => (b.TranslatePoint(default, window)!.Value.Y, b.Bounds.Height,
+            b.GetVisualDescendants().OfType<PathIcon>().Single().Bounds.Size);
+    }
+
+    [AvaloniaFact]
+    public void OnAPageWithNothingToSave_TheActionsGiveWayToALineThatSaysSo()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, holdsSettings: false);
+
+        Assert.All(buttons, b => Assert.False(b.IsEffectivelyVisible));
+        Assert.Equal("Nothing to save on this page", Line(window, "SaveScope").Text);
+        window.Close();
+    }
+
+    /// <summary>The footer keeps its height from page to page, or the page above it would jump.</summary>
+    [AvaloniaFact]
+    public void TheFooter_IsAsTallWithNothingToSave()
+    {
+        var (window, _, _) = Footer(canEdit: true);
+        var (other, _, _) = Footer(canEdit: true, holdsSettings: false);
+
+        Assert.Equal(Height(window), Height(other));
+        window.Close();
+        other.Close();
+
+        static double Height(Window w) =>
+            w.GetVisualDescendants().OfType<SettingsFooterView>().Single().DesiredSize.Height;
+    }
+
+    /// <summary>Changes made on another page are still unsaved here, so Save comes back, and it is said once.</summary>
+    [AvaloniaFact]
+    public void WithUnsavedChangesFromAnotherPage_TheActionsComeBack()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, holdsSettings: false, unsaved: true, status: "Unsaved changes");
+
+        Assert.All(buttons, b => Assert.True(b.IsEffectivelyVisible));
+        Assert.Equal("Unsaved tablet changes", Line(window, "SaveScope").Text);
+        Assert.False(Line(window, "SaveStatus").IsEffectivelyVisible);
+        window.Close();
+    }
+
     /// <summary>
     /// Unavailable is not the same as paused: a disconnected session still shows what it cannot do.
     /// </summary>
@@ -511,7 +586,7 @@ public class SettingsFooterTests
 
         var state = Named<TextBlock>(view, "DaemonState");
         var saveStatus = Named<TextBlock>(view, "SaveStatus");
-        Assert.Equal("Connected", state.Text);
+        Assert.Equal("CONNECTED", state.Text);
         Assert.True(state.IsEffectivelyVisible);
         Assert.True(state.TranslatePoint(default, view)!.Value.X < saveStatus.TranslatePoint(default, view)!.Value.X,
             "the daemon comes before the settings state");
@@ -521,11 +596,12 @@ public class SettingsFooterTests
         daemon.IsConnected = false;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal("Not connected", state.Text);
+        Assert.Equal("NOT CONNECTED", state.Text);
         window.Close();
     }
 
-    /// <summary>The dot carries the state too: green connected, red not, as Home's card had it.</summary>
+    /// <summary>The dot carries the state too: green connected, red not, as Home's card had it. It shares a box with the
+    /// word, edged in the same color, so that it doesn't read as a mark between "daemon" and the state.</summary>
     [AvaloniaFact]
     public void TheDot_IsGreenConnected_AndRedNot()
     {
@@ -533,12 +609,17 @@ public class SettingsFooterTests
         Color Dot() => BrushColor(Named<Button>(view, "DaemonStatus").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>()
             .Single(e => e.IsEffectivelyVisible).Fill);
 
+        var pill = Named<Border>(view, "DaemonPill");
+        Assert.Contains(Named<TextBlock>(view, "DaemonState"), pill.GetVisualDescendants());
+        Assert.Single(pill.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>(), e => e.IsEffectivelyVisible);
         Assert.Equal(ResourceColor(view, "SuccessBrush"), Dot());
+        Assert.Equal(Dot(), BrushColor(pill.BorderBrush));
 
         daemon.IsConnected = false;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(ResourceColor(view, "ErrorBrush"), Dot());
+        Assert.Equal(Dot(), BrushColor(pill.BorderBrush));
         window.Close();
     }
 

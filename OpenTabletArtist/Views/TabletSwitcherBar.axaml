@@ -1,27 +1,27 @@
 <UserControl x:Class="OpenTabletArtist.Views.TabletSwitcherBar"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="using:OpenTabletArtist.Controls"
+             xmlns:conv="using:OpenTabletArtist.Converters"
              x:Name="Root">
 
     <!-- The switcher at the right of the top bar (#switcher-right/#580). Detection status reads off the
          per-row link/link-off icon in the dropdown, so the separate chip was removed. The refresh icon that
          sat here went too: the app follows the daemon's settings on its own, and when it cannot it pauses,
          with a Reload on the pause screen. -->
-    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <!-- MinWidth is the floor for the selector AND its dropdown popup (Avalonia floors the popup at
-             the ComboBox width), sized to fit long tablet names without clipping in the list; the popup
-             still auto-grows beyond it for anything longer. -->
-        <ComboBox VerticalAlignment="Center" MinWidth="300" Margin="0,0,4,0"
+    <Panel>
+        <!-- As wide as the name, up to the room there is; a longer name is cut short, and the list that drops down still
+             grows to fit it. -->
+        <ComboBox VerticalAlignment="Center" Theme="{StaticResource CapsComboBox}"
+                  AutomationProperties.Name="Tablet"
                   ItemsSource="{Binding #Root.Tablets}"
                   SelectedItem="{Binding #Root.SelectedTablet, Mode=TwoWay}"
                   ToolTip.Tip="Switch between your connected and remembered tablets">
             <ComboBox.ItemTemplate>
                 <DataTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <DockPanel HorizontalSpacing="7">
                         <!-- Detection icon: link when detected, link-off when not — both neutral (#593);
                              the icon shape, not color, shows state. -->
-                        <Panel Width="15" Height="15" VerticalAlignment="Center">
+                        <Panel DockPanel.Dock="Left" Width="15" Height="15" VerticalAlignment="Center">
                             <PathIcon Data="{StaticResource IconLink}" Width="15" Height="15"
                                       Foreground="{DynamicResource NeutralBrush}"
                                       IsVisible="{Binding IsDetected}" />
@@ -29,10 +29,12 @@
                                       Foreground="{DynamicResource NeutralBrush}"
                                       IsVisible="{Binding !IsDetected}" />
                         </Panel>
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                    </StackPanel>
+                        <TextBlock Text="{Binding Name, Converter={x:Static conv:UpperCaseConverter.Instance}}"
+                                   FontSize="{DynamicResource TypeCornerSize}" LetterSpacing="0.4"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
                 </DataTemplate>
             </ComboBox.ItemTemplate>
         </ComboBox>
-    </StackPanel>
+    </Panel>
 </UserControl>

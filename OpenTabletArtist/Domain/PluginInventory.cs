@@ -4,13 +4,10 @@ using System.Linq;
 
 namespace OpenTabletArtist.Domain;
 
-/// <summary>One installed OTD plugin as shown on the read-only Plugins page.</summary>
-public sealed record PluginInfo(string Name, string Version, bool IsActive)
-{
-    /// <summary>Active = referenced by an enabled output mode or filter in some profile; otherwise
-    /// it's installed/loaded but not in use.</summary>
-    public string Status => IsActive ? "Active" : "Installed";
-}
+/// <summary>One plugin folder found on disk.</summary>
+/// <param name="Description">What its own manifest says it does, or empty.</param>
+/// <param name="Assemblies">The base names of its DLLs, to match against the plugin types the settings use.</param>
+public sealed record PluginInfo(string Name, string Version, string Description, IReadOnlyList<string> Assemblies);
 
 public static class PluginInventory
 {

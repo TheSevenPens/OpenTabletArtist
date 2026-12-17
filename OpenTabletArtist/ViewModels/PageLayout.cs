@@ -15,12 +15,12 @@ public static class PageLayout
 {
     /// <summary>
     /// Pages that scroll themselves, so the shell's own scroll is turned off for them: the tablet page (fixed
-    /// header + per-tab scroll, #507) and the ADVANCED <c>Console</c> tab (fixed toolbar + an internally
+    /// header + per-tab scroll, #507) and the driver page's <c>Console</c> tab (fixed toolbar + an internally
     /// scrolling log list, so it never shows two scrollbars).
     /// </summary>
     public static bool ScrollsItself(object? page) =>
         page is TabletPageViewModel or TabletDetailViewModel
-        || (page is AdvancedViewModel adv && adv.SelectedTab == Domain.AdvancedTab.Console);
+        || (page is DriverPageViewModel driver && driver.SelectedTab == Domain.DriverTab.Console);
 
     /// <summary>Pages that take the space the window leaves for them: Scribble, and every page that scrolls
     /// itself.</summary>

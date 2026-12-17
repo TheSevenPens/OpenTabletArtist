@@ -2,8 +2,8 @@
 
 **Status:** Decided; all five phases implemented. Hardware verification outstanding (section 7).
 **Superseded in part (2026-12-11):** [per-tablet-pen-output.md](per-tablet-pen-output.md) replaces the
-PC-wide method. Both plugins are always installed, each tablet picks its own method on its About tab
-(default Windows Ink), Advanced › Output is read-only status, and VMulti is always recommended. The
+PC-wide method. Both plugins are always installed, each tablet picks its own method on its basics tab
+(default Windows Ink), driver › plugins is read-only status, VMulti is on driver › vmulti, and it is always recommended. The
 preference, `PenOutputChoice`, the picker and the health codes `vmulti.notNeeded`, `tablet.notPenPointer`
 and `tablet.legacyInk` described below no longer exist. The rest (the plugin, the capability probe,
 bundling, the evidence) still holds.

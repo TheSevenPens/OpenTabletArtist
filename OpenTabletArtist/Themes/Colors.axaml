@@ -46,6 +46,14 @@
     <SolidColorBrush x:Key="NeutralBrush" Color="{StaticResource Neutral}" />
     <SolidColorBrush x:Key="TextInverseBrush" Color="{StaticResource TextInverse}" />
 
+    <!-- The health count beside HEALTH: a solid box with white on it, one color for each tier. Darker than the status
+         colors above, which are too light for white text (amber has 2.1:1). White on each of these is at least 4.5:1,
+         and each stands out from the title bar, the pink one included, by at least 3:1. -->
+    <SolidColorBrush x:Key="BadgeInformationBrush" Color="#646A7A" />
+    <SolidColorBrush x:Key="BadgeRecommendationBrush" Color="#2563EB" />
+    <SolidColorBrush x:Key="BadgeMisconfiguredBrush" Color="#C84C00" />
+    <SolidColorBrush x:Key="BadgeBrokenBrush" Color="#C81E1E" />
+
     <!-- Custom-skin background image, layered over the base color at a user-chosen opacity so a less-opaque
          image lets the base color show through. Transparent by default (a no-op for every theme); the
          Custom skin sets it at runtime when an image is chosen. -->

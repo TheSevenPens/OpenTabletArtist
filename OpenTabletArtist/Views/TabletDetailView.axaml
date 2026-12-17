@@ -214,192 +214,56 @@
              code-behind reads the x:Names for live-input, deep-links and the screenshot sweep. Shown
              only when this view is embedded in the TABLET page (!ShowHeader) — the tray dialog uses the
              ComplexHeader above instead. -->
-        <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
-                Margin="0,0,0,14" Padding="0,0,0,7">
-            <!-- Pivots only. The tablet switcher moved to the shell's top bar (#switcher-in-shell):
-                 it selects the app-wide active tablet, so it is chrome rather than page content, and
-                 taking it off this row gives the pivots the full width and the page back a band of
-                 vertical space. -->
+        <Border Grid.Row="1" Classes="tabRow">
+            <!-- Tabs only. The tablet switcher is in the shell's page menu (#switcher-in-shell): it selects the
+                 app-wide active tablet, so it is chrome rather than page content, and the tabs get the full
+                 width. -->
             <WrapPanel Orientation="Horizontal" x:Name="TabRail" VerticalAlignment="Center">
-                <RadioButton Content="about" IsChecked="True" x:Name="AboutTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                <!-- How the pen moves and presses, how that reaches Windows, and what the tablet is (#1127). -->
+                <RadioButton Content="basics" IsChecked="True" x:Name="BasicsTab"
+                             Theme="{StaticResource PivotTab}" />
                 <RadioButton Content="mapping" x:Name="MappingTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding HasAreaMapping}" />
                 <!-- Which stops the display toggle (the hotkey) steps through for this tablet. Gated like
                      MAPPING: the toggle only moves an Absolute-mode mapping. -->
                 <RadioButton Content="display toggle" x:Name="DisplayToggleTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding HasAreaMapping}" />
                 <!-- Calibration was merged into MAPPING (#252) but has since grown its own status card,
                      three density cards and backup/restore — enough to own a pivot. Gated the same as
                      MAPPING so it stays reachable in exactly the cases it used to be. -->
                 <RadioButton Content="calibration" x:Name="CalibrationTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding HasAreaMapping}" />
                 <RadioButton Content="buttons" x:Name="ButtonsTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                             Theme="{StaticResource PivotTab}" />
                 <RadioButton Content="wheels" x:Name="WheelsTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding WheelBindings.HasWheels}" />
                 <!-- #318: Hover-limit feature hidden temporarily while its behavior is validated. The
                      pivot (and its still-present content below) is unreachable while IsVisible=False, and
                      the HoverFilter plugin is neutered so it has no effect. Set IsVisible back to True
                      (and flip HoverFilter.LimiterEnabled) to restore. -->
                 <RadioButton Content="hover" x:Name="HoverTab" IsVisible="False"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                <!-- JSON is a developer-only view, hidden unless enabled on Advanced → Dev. (Filters moved to
-                     the Advanced page, #1049.) -->
+                             Theme="{StaticResource PivotTab}" />
+                <!-- Developer views of this tablet, hidden unless turned on under app, dev. -->
+                <RadioButton Content="filters" x:Name="FiltersTab"
+                             Theme="{StaticResource PivotTab}"
+                             IsVisible="{Binding ShowFiltersTab}" />
+                <RadioButton Content="diagnostics" x:Name="DiagnosticsTab"
+                             Theme="{StaticResource PivotTab}"
+                             IsVisible="{Binding ShowDiagnosticsTab}" />
                 <RadioButton Content="json" x:Name="JsonTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding ShowJsonTab}" />
             </WrapPanel>
         </Border>
 
-        <!-- About tab content: a clean read-out of the tablet's specs, plus a Resources area that will
-             hold documentation / compatible-pen links over time. First tab, shown by default. -->
+        <!-- Basics tab content: the tablet's setup and what it is. First tab, shown by default. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                      IsVisible="{Binding #AboutTab.IsChecked}">
-            <StackPanel>
-                <!-- Two columns (#about-2col): specs (+ the config-override warning) left, resources right. -->
-                <Grid ColumnDefinitions="*,32,*">
-                <!-- LEFT — specifications. -->
-                <StackPanel Grid.Column="0">
-                <ctrl:Section>
-                    <StackPanel>
-                        <TextBlock Text="model" Classes="Display section" Margin="0,0,0,0" />
-                        <!-- Spec rows; each is included by the VM only when the value is known. -->
-                        <ItemsControl ItemsSource="{Binding TabletFacts}" Margin="0,6,0,0"
-                                      IsVisible="{Binding HasTabletFacts}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <!-- Specs only exist while the tablet is detected. -->
-                        <TextBlock Text="Connect this tablet to see its specifications."
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   Margin="0,10,0,0" TextWrapping="Wrap"
-                                   IsVisible="{Binding !HasTabletFacts}" />
-
-                    </StackPanel>
-                </ctrl:Section>
-
-                <!-- ACTIVE AREA — the measurements and the drawing of the same thing, together. Hidden with
-                     the tablet undetected: there is nothing to measure, and "model" above already carries the
-                     "connect this tablet" line. -->
-                <ctrl:Section Margin="0,20,0,0" IsVisible="{Binding HasActiveAreaFacts}">
-                    <StackPanel>
-                        <TextBlock Text="active area" Classes="Display section" Margin="0,0,0,0" />
-                        <ItemsControl ItemsSource="{Binding ActiveAreaFacts}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <!-- To scale. The numbers are in the rows above; what this adds is the SHAPE — how
-                             wide or how square a tablet is reads instantly from a rectangle and not at all
-                             from "224 × 148 mm". Scaled on its longer edge by the VM, so tablets of
-                             different proportions are drawn at comparable weight. Width sits under the
-                             rectangle, height beside it, and the diagonal is labelled on the line it
-                             measures. -->
-                        <Grid ColumnDefinitions="Auto,10,Auto" RowDefinitions="Auto,6,Auto"
-                              HorizontalAlignment="Left" Margin="0,8,0,2"
-                              IsVisible="{Binding HasAboutDiagram}">
-                            <Panel Grid.Row="0" Grid.Column="0"
-                                   Width="{Binding AboutDiagramWidth}" Height="{Binding AboutDiagramHeight}">
-                                <Border Background="{DynamicResource AccentMutedBrush}"
-                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" />
-                                <!-- Dashed so it reads as a measurement over the area rather than an edge of it. -->
-                                <Path Data="{Binding AboutDiagramDiagonal}"
-                                      Stroke="{DynamicResource AccentBrush}" StrokeThickness="1"
-                                      StrokeDashArray="3,3" />
-                                <TextBlock Text="{Binding AboutDiagramDiagonalLabel}" Classes="Detail"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Padding="4,1" Background="{DynamicResource GlassBgBrush}" />
-                            </Panel>
-                            <TextBlock Grid.Row="0" Grid.Column="2" Classes="Detail"
-                                       Text="{Binding AboutDiagramHeightLabel}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="Detail"
-                                       Text="{Binding AboutDiagramWidthLabel}" HorizontalAlignment="Center" />
-                        </Grid>
-                    </StackPanel>
-                </ctrl:Section>
-
-                <!-- #467: mirror the Home "using a custom config" card here, so the use of a config that
-                     overrides OTD's vetted built-in is obvious right where the tablet is inspected. -->
-                <ctrl:Alert Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1.5" Margin="0,12,0,0" IsVisible="{Binding IsConfigOverride}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                        <Border Grid.Column="0" Classes="severityBar neutral" />
-                        <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center">
-                            <TextBlock Text="Using a custom tablet config" Classes="CardTitle" TextWrapping="Wrap" />
-                            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="This tablet is driven by a custom configuration file that replaces OpenTabletDriver's built-in, vetted config of the same name. That's fine if you did it on purpose, but if the pen behaves oddly, removing the override to restore the built-in is worth trying." />
-                        </StackPanel>
-                        <Button Grid.Column="2" Content="Review"
-                                Command="{Binding ReviewConfigCommand}"
-                                Theme="{StaticResource AccentButton}" Padding="12,6"
-                                VerticalAlignment="Center" />
-                    </Grid>
-                </ctrl:Alert>
-
-                </StackPanel>
-
-                <!-- RIGHT — features (capabilities beyond the core dimensions; the split of the old spec
-                     list at the active-area aspect ratio), hidden until the tablet is detected, then its output. -->
-                <StackPanel Grid.Column="2" VerticalAlignment="Top" Spacing="20">
-                <ctrl:Section IsVisible="{Binding HasTabletFeatures}">
-                    <StackPanel>
-                        <TextBlock Text="features" Classes="Display section" Margin="0,0,0,0" />
-                        <ItemsControl ItemsSource="{Binding TabletFeatures}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ctrl:Section>
-
-                <!-- OUTPUT — this tablet's pen-output method (Windows only; docs/design/per-tablet-pen-output.md).
-                     Each tablet picks its own: there is no PC-wide method. Shown connected or not, since the
-                     choice is saved with the tablet's profile. -->
-                <ctrl:Section IsVisible="{Binding CanDisableWindowsInk}">
-                    <StackPanel>
-                        <TextBlock Text="output" Classes="Display section" Margin="0,0,0,0" />
-                        <ComboBox Margin="0,12,0,0" Width="320" HorizontalAlignment="Left"
-                                  ItemsSource="{Binding PenMethodOptions}"
-                                  SelectedItem="{Binding SelectedPenMethod, Mode=TwoWay}"
-                                  PlaceholderText="No pen mode"
-                                  ItemTemplate="{StaticResource ChoiceOptionTemplate}"
-                                  SelectionBoxItemTemplate="{StaticResource ChoiceOptionNameTemplate}" />
-                        <TextBlock Text="{Binding PenMethodNote}" Foreground="{DynamicResource TextMutedBrush}"
-                                   FontStyle="Italic" Margin="0,10,0,0" TextWrapping="Wrap"
-                                   IsVisible="{Binding HasPenMethodNote}" />
-                    </StackPanel>
-                </ctrl:Section>
-                </StackPanel>
-                </Grid>
-            </StackPanel>
+                      IsVisible="{Binding #BasicsTab.IsChecked}">
+            <views:TabletBasicsView />
         </ScrollViewer>
 
         <!-- Display Mapping tab content: pick a display + see the tablet's active area and the live
@@ -460,7 +324,7 @@
                             </Grid>
                             <!-- Full-tablet vs. active-area comparison table (#area-table): a row per metric,
                                  a TABLET column (the whole digitizer) and an ACTIVE AREA column (the effective
-                                 mapped region). Every measurement carries both units, as the About tab's do
+                                 mapped region). Every measurement carries both units, as the basics tab's do
                                  (#mapping-units) — there was a metric/imperial toggle to the right of this
                                  table, and it made the artist set a switch in order to read a number. -->
                             <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
@@ -611,34 +475,21 @@
                      keeps the tab clear of a scroll bar on a 1080p screen. -->
                 <StackPanel Spacing="6">
                     <Grid ColumnDefinitions="*,Auto">
-                        <!-- The shortcut that runs the cycle, assigned here as well as on the Hotkeys page:
-                             both edit the one app-wide shortcut, through the Hotkeys page's own model. It
-                             moves whichever tablet is in use, so it is the same on every tablet's tab. -->
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
-                                    x:Name="DisplayToggleShortcut" DataContext="{Binding DisplayToggle.Hotkeys}"
-                                    IsVisible="{Binding $self.DataContext, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
-                            <TextBlock Classes="SectionLabel" Text="SHORTCUT" VerticalAlignment="Center" />
+                        <!-- The shortcut that runs the cycle, read-only: it is one shortcut for every tablet, so it
+                             is set with the app's other hotkeys and only named here (#1127). -->
+                        <WrapPanel Grid.Column="0" ItemSpacing="10" LineSpacing="2" VerticalAlignment="Center"
+                                   Margin="0,0,16,0"
+                                   IsVisible="{Binding DisplayToggle.Hotkeys, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                             <PathIcon Data="{StaticResource IconKeyboard}" Width="15" Height="15"
-                                      VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}"
-                                      IsVisible="{Binding HasMonitorHotkey}" />
-                            <TextBlock x:Name="DisplayToggleShortcutKeys" Text="{Binding MonitorHotkeyDisplay}"
-                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
-                                       VerticalAlignment="Center" IsVisible="{Binding HasMonitorHotkey}" />
-                            <TextBlock Classes="Detail" Text="{Binding MonitorHotkeyBackText}" VerticalAlignment="Center"
-                                       IsVisible="{Binding HasMonitorHotkey}" />
-                            <TextBlock Text="Not set" FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
-                                       VerticalAlignment="Center" IsVisible="{Binding !HasMonitorHotkey}" />
-                            <!-- A string, not text blocks: the button theme capitalises only a string, and this
-                                 sits beside REMOVE. -->
-                            <Button x:Name="DisplayToggleAssignShortcut" Content="{Binding AssignMonitorHotkeyText}"
-                                    Command="{Binding AssignMonitorHotkeyCommand}"
-                                    Theme="{StaticResource GhostButton}" Padding="12,5"
-                                    ToolTip.Tip="Pick the key combination that moves the tablet to the next stop" />
-                            <Button x:Name="DisplayToggleRemoveShortcut" Content="Remove"
-                                    Command="{Binding ClearMonitorHotkeyCommand}" IsVisible="{Binding HasMonitorHotkey}"
-                                    Theme="{StaticResource GhostButton}" Padding="12,5"
-                                    ToolTip.Tip="Remove the shortcut, for every tablet" />
-                        </StackPanel>
+                                      VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="DisplayToggleShortcut" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       DataContext="{Binding DisplayToggle.Hotkeys}" Text="{Binding MonitorHotkeySentence}" />
+                            <Button x:Name="DisplayToggleHotkeysLink" Theme="{StaticResource LinkButton}"
+                                    VerticalAlignment="Center" Command="{Binding OpenHotkeysCommand}">
+                                <TextBlock Text="Change it in hotkeys" TextDecorations="Underline"
+                                           Foreground="{DynamicResource AccentBrush}" />
+                            </Button>
+                        </WrapPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                     IsVisible="{Binding DisplayToggle.HasStops}">
                             <Button x:Name="DisplayToggleClear" Content="Clear" Command="{Binding DisplayToggle.ClearCommand}"
@@ -953,7 +804,7 @@
             <StackPanel Width="600">
                 <!-- Just the master enable toggle. There is no heading: the tab is already called
                      "buttons" in 40 px an inch above, and "TABLET BUTTONS" only said it again in small
-                     caps — the about tab's headings name SECTIONS within a tab, which this single list
+                     caps — the basics tab's headings name SECTIONS within a tab, which this single list
                      does not have.
 
                      "Clear all" used to sit here too. It wiped every express-key mapping on one click
@@ -1103,7 +954,7 @@
                                             ValueTextOverride="{Binding MaxHoverDistanceText}"
                                             Monospace="True" ValueWidth="40"
                                             ToolTip.Tip="Lower = the cursor stops sooner as you lift the pen. Higher = allow more hover (255 = no limit)." />
-                        <TextBlock Text="Hover distance is 0–255. Not all tablets report it — check the Diagnostics page for your tablet's live hover values to pick a limit."
+                        <TextBlock Text="Hover distance is 0–255. Not all tablets report it — check the diagnostics tab for your tablet's live hover values to pick a limit."
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,0" />
 
@@ -1124,6 +975,25 @@
                     </StackPanel>
                 </ctrl:Section>
             </StackPanel>
+        </ScrollViewer>
+
+        <!-- Filters tab content -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #FiltersTab.IsChecked}">
+            <views:FiltersView />
+        </ScrollViewer>
+
+        <!-- Diagnostics tab content. The stream follows the active tablet, which is always a connected one, so a
+             tablet that isn't connected gets a line instead of another tablet's reports. -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #DiagnosticsTab.IsChecked}">
+            <Panel>
+                <Panel IsVisible="{Binding IsTabletDetected}">
+                    <views:DiagnosticsView DataContext="{Binding Diagnostics}" />
+                </Panel>
+                <TextBlock Text="Connect this tablet to see its reports." Foreground="{DynamicResource TextMutedBrush}"
+                           IsVisible="{Binding !IsTabletDetected}" />
+            </Panel>
         </ScrollViewer>
 
         <!-- JSON tab content -->

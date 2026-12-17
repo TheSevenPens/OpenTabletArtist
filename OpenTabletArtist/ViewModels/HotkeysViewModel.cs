@@ -35,19 +35,21 @@ public partial class HotkeysViewModel : ObservableObject, IDisposable
     partial void OnMonitorHotkeyDisplayChanged(string value)
     {
         OnPropertyChanged(nameof(HasMonitorHotkey));
-        OnPropertyChanged(nameof(AssignMonitorHotkeyText));
-        OnPropertyChanged(nameof(MonitorHotkeyBackText));
+        OnPropertyChanged(nameof(MonitorHotkeySentence));
     }
 
-    /// <summary>The display toggle tab's button for the shortcut: it sets the first one, or changes it.</summary>
-    public string AssignMonitorHotkeyText => HasMonitorHotkey ? "Change…" : "Assign…";
-
-    /// <summary>"Ctrl+Shift+Alt+M goes back.", or empty when the shortcut already holds Shift or is unset:
-    /// the display toggle tab's line beside the shortcut.</summary>
-    public string MonitorHotkeyBackText =>
-        _monitor.GetChord() is { } chord && MonitorCycleHotkeys.BackChord(chord) is { } back
-            ? $"{back.Display} goes back."
-            : "";
+    /// <summary>What the display toggle tab says about the shortcut: what it does, and that it is the same for
+    /// every tablet. It is set here, with the other hotkeys. A shortcut that already holds Shift has no way back.</summary>
+    public string MonitorHotkeySentence
+    {
+        get
+        {
+            if (!HasMonitorHotkey) return "No shortcut is set. One shortcut works for every tablet.";
+            var back = _monitor.GetChord() is { } chord && MonitorCycleHotkeys.BackChord(chord) is { } b
+                ? $", and {b.Display} goes back" : "";
+            return $"{MonitorHotkeyDisplay} moves to the next display{back}. The shortcut is the same for every tablet.";
+        }
+    }
 
     public bool HasSnapshots => Snapshots.Count > 0;
     partial void OnSnapshotsChanged(List<HotkeyRowViewModel> value) => OnPropertyChanged(nameof(HasSnapshots));

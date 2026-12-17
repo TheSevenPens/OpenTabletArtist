@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using OpenTabletArtist.Domain;
@@ -14,8 +15,12 @@ namespace OpenTabletArtist.Services;
 
 internal static class HealthCollectionAdapter
 {
+    /// <summary>What the health check reads, taken from what the app already holds. It opens no connection to the
+    /// daemon: the check runs at least every 30 seconds, and the daemon tells every client about each client that comes
+    /// and goes, including the one that has just gone. Each of those failed and was logged as an error, so a
+    /// connection per check filled the console with errors all night.</summary>
     internal static (HealthSources Sources, HealthPolicy Policy) Capture(IConnectionState connection,
-        IDeviceData device, bool dataLoaded, DiagnosticsConnection diagnostics)
+        IDeviceData device, bool dataLoaded, DriverConflictMonitor conflicts)
     {
         bool connected = connection.IsConnected;
         var profiles = ProfileInspector.Identify(device.Profiles.Select(p =>
@@ -24,22 +29,23 @@ internal static class HealthCollectionAdapter
         var pluginDir = device.PluginDirectory;
         var configDir = device.ConfigurationDirectory;
         var version = connection.DaemonVersion;
-        var live = LiveHealthSource.Create(diagnostics);
+        // The monitor follows the daemon's log as it is written, so there is no need to read all of it again here.
+        var conflict = new ConflictObservation(conflicts.Drivers.Count > 0, conflicts.Drivers.Any(d => d.Blocking));
         IReadOnlyList<DisplayBounds>? displays = null;
         Exception? displayFailure = null;
         try { displays = DisplayEnumerator.Enumerate().Select(d => new DisplayBounds(d.X, d.Y, d.Width, d.Height)).ToArray(); }
         catch (Exception ex) { displayFailure = ex; }
         return (new HealthSources
         {
-            Connect = ct => connected ? live.Connect(ct) : Task.FromResult(false),
+            Connect = _ => Task.FromResult(connected),
             Version = _ => Task.FromResult(version),
             Profiles = _ => dataLoaded || profiles.Count > 0 ? Task.FromResult(profiles)
                 : throw new ProbeUnavailableException("OTA has not loaded daemon data yet."),
             PluginDirectory = _ => Task.FromResult(pluginDir),
             ConfigurationDirectory = _ => Task.FromResult(configDir),
             Displays = _ => displayFailure != null ? throw displayFailure : Task.FromResult(displays!),
-            Conflicts = live.Conflicts,
-            MacOSAccess = live.MacOSAccess,
+            Conflicts = _ => Task.FromResult(conflict),
+            MacOSAccess = MacOSAccess,
             // The same cached reading the app's actions use (PenOutputMethod), so a fix and the check agree.
             PenPointerCapability = _ => PenOutputMethod.Capability is { } c ? Task.FromResult(c)
                 : throw new ProbeUnavailableException("Couldn't check whether this PC supports Windows Pen Pointer."),
@@ -52,6 +58,16 @@ internal static class HealthCollectionAdapter
             RequiredDynamicsFilter = connection.IsAppOwnedDaemon ? PressureCurveProfile.FilterTypeName : null,
             WinInkOptedOutProfileIds = optedOut,
         });
+    }
+
+    /// <summary>The one question the app can't answer from what it holds. Asked only on macOS, while no tablet is
+    /// detected, so the connection it needs is opened only then.</summary>
+    private static async Task<bool> MacOSAccess(CancellationToken ct)
+    {
+        using var connection = new DiagnosticsConnection();
+        var live = LiveHealthSource.Create(connection);
+        await live.Connect(ct).ConfigureAwait(false);
+        return await live.MacOSAccess(ct).ConfigureAwait(false);
     }
 
     internal static HealthInputs ToInputs(HealthSnapshot s) => new()

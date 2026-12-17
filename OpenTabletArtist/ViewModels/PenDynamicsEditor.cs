@@ -9,8 +9,8 @@ namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
 /// Pen dynamics: the pressure curve (with its softness and deadzone sliders and presets), pressure and position
-/// smoothing, and the live processed-pressure read-out. Shown on the Pen page's pressure pivot (DynamicsView) and,
-/// for position smoothing, on Pen › basics. Pulled out of <see cref="TabletDetailViewModel"/> as its third feature
+/// smoothing, and the live processed-pressure read-out. Shown on the pen page's pressure &amp;
+/// smoothing tab (DynamicsView). Pulled out of <see cref="TabletDetailViewModel"/> as its third feature
 /// editor (#751).
 ///
 /// It owns its state, its 400 ms debounce, its load suppression and the stateful processor behind the live dot.

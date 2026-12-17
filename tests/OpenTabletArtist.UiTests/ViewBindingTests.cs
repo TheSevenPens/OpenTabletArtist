@@ -44,11 +44,8 @@ public class ViewBindingTests
     /// <summary>Each of the editor's tabs, since a tab's content is only realised once selected —
     /// binding errors in an unselected tab would otherwise go unseen.</summary>
     [AvaloniaTheory]
-    [InlineData(TabletDetailTab.PenBehavior)]
+    [InlineData(TabletDetailTab.Basics)]
     [InlineData(TabletDetailTab.DisplayMapping)]
-    [InlineData(TabletDetailTab.PenInputs)]
-    [InlineData(TabletDetailTab.PenDynamics)]
-    [InlineData(TabletDetailTab.PenTilt)]
     public void TabletDetailView_BindsOnEveryTab(TabletDetailTab tab)
     {
         var settings = SettingsWith("Test Tablet");

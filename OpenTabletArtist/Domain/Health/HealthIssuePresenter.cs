@@ -71,7 +71,7 @@ internal static class HealthIssuePresenter
                 "Windows Pen Pointer couldn't start",
                 "Windows didn't create the pen device that Windows Pen Pointer needs, so the pen won't work" +
                 WindowsVersionSuffix(f) + ". This usually means Windows is missing updates. Install all Windows " +
-                "updates and restart, or switch the tablet to Windows Ink on its About tab.",
+                "updates and restart, or switch the tablet to Windows Ink under tablet, basics.",
                 new Remediation("Review", RemediationArea.PenPointer)),
         HealthCheckCodes.WindowsPenPointerUnsupported => new HealthIssue("windows.penPointerUnsupported", Severity(f.Severity),
                 "Windows Pen Pointer isn't available on this PC",
@@ -95,7 +95,7 @@ internal static class HealthIssuePresenter
             "Grant Input Monitoring permission to allow OpenTabletDriver to connect to your tablet",
             new Remediation("Open Settings", RemediationArea.InputMonitoring)),
         // The tablet's method is its own (docs/design/per-tablet-pen-output.md): Fix restores the pen settings
-        // on the default method, Windows Ink; Review opens About › output, where the method is chosen.
+        // on the default method, Windows Ink; Review opens tablet › basics, where the method is chosen.
         HealthCheckCodes.TabletNoPenMode => new HealthIssue($"tablet.noPenMode:{f.TabletName}", Severity(f.Severity),
                     $"{f.TabletName}: no pen mode",
                     "This tablet isn't on Windows Ink or Windows Pen Pointer, so pressure and tilt won't work.",
@@ -216,9 +216,9 @@ internal static class HealthIssuePresenter
     {
         var links = new List<HealthLink>();
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletWinInkOff))
-            links.Add(new HealthLink("Pen mode is off", "Pen › basics", RemediationArea.TabletPenBehavior, tablet));
+            links.Add(new HealthLink("Pen mode is off", "Tablet › basics", RemediationArea.TabletPenBehavior, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPenTipDisabled))
-            links.Add(new HealthLink("Pen tip is disabled", "Pen › basics", RemediationArea.TabletPenInputs, tablet));
+            links.Add(new HealthLink("Pen tip is disabled", "Pen › tip & eraser", RemediationArea.TabletPenInputs, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPressureDisabled))
             links.Add(new HealthLink("Pressure sensitivity is off", "Pen › pressure", RemediationArea.TabletPenPressure, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletTiltDisabled))

@@ -353,7 +353,7 @@ public class HealthEvaluatorTests
         var issue = Assert.Single(HealthEvaluator.Evaluate(input));
         Assert.Equal("tablet.noPenMode:Wacom PTH-660", issue.Id);
         Assert.Equal(HealthSeverity.Misconfigured, issue.Severity);
-        // Primary "Fix" puts the tablet on Windows Ink in place; "Review" opens About › output.
+        // Primary "Fix" puts the tablet on Windows Ink in place; "Review" opens tablet › basics.
         Assert.Equal("Fix", issue.Remediation!.ActionLabel);
         Assert.Equal(RemediationArea.RestorePenBehavior, issue.Remediation.Area);
         Assert.Equal("Wacom PTH-660", issue.Remediation.TabletName);
@@ -437,19 +437,19 @@ public class HealthEvaluatorTests
         };
         var links = Assert.Single(HealthEvaluator.Evaluate(input)).Links!;
 
-        Assert.Equal("Pen › basics", links.Single(l => l.Area == RemediationArea.TabletPenInputs).Destination);        // the tip
+        Assert.Equal("Pen › tip & eraser", links.Single(l => l.Area == RemediationArea.TabletPenInputs).Destination);        // the tip
         Assert.Equal("Pen › pressure", links.Single(l => l.Area == RemediationArea.TabletPenPressure).Destination);    // pressure
         Assert.Equal("Pen › orientation", links.Single(l => l.Area == RemediationArea.TabletPenTilt).Destination);     // tilt
     }
 
     [Theory]
-    [InlineData(RemediationArea.TabletPenInputs, TabletDetailTab.PenInputs)]        // basics
+    [InlineData(RemediationArea.TabletPenInputs, TabletDetailTab.PenEnds)]          // tip & eraser
     [InlineData(RemediationArea.TabletPenTilt, TabletDetailTab.PenTilt)]            // tilt
-    [InlineData(RemediationArea.TabletPenPressure, TabletDetailTab.PenDynamics)]    // pressure
-    [InlineData(RemediationArea.TabletPenBehavior, TabletDetailTab.PenBehavior)]
-    public void AHealthLink_OpensThePenTabThatHoldsItsSwitch(RemediationArea area, TabletDetailTab tab)
+    [InlineData(RemediationArea.TabletPenPressure, TabletDetailTab.PenPressure)]    // pressure
+    [InlineData(RemediationArea.TabletPenBehavior, TabletDetailTab.Basics)]         // on the tablet page
+    public void AHealthLink_OpensTheTabThatHoldsItsSwitch(RemediationArea area, TabletDetailTab tab)
     {
-        Assert.Equal(tab, HealthPageViewModel.PenTabFor(area));
+        Assert.Equal(tab, HealthPageViewModel.TabFor(area));
     }
 
     [Fact]

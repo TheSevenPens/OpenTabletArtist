@@ -190,12 +190,14 @@ public class DisplayToggleTabTests
     {
         DisplayToggleSettings.Reset(Tablet);
         var (window, view, _) = Show();
-        Assert.False(view.FindControl<StackPanel>("DisplayToggleShortcut")!.IsEffectivelyVisible);
+        Assert.False(view.FindControl<TextBlock>("DisplayToggleShortcut")!.IsEffectivelyVisible);
         window.Close();
     }
 
+    /// <summary>The shortcut belongs to the app, not to this tablet, so the tab only says what it is and links to where
+    /// it is set.</summary>
     [AvaloniaFact]
-    public async Task TheShortcut_ShowsTheHotkeysPagesChord_AndAssignsAndRemovesIt()
+    public async Task TheShortcut_IsSaidHere_AndSetOnTheHotkeysTab()
     {
         DisplayToggleSettings.Reset(Tablet);
         var monitor = new FakeMonitorHotkey();
@@ -204,35 +206,21 @@ public class DisplayToggleTabTests
         await hotkeys.LoadAsync();
         var (window, view, vm) = Show();
         vm.DisplayToggle.Hotkeys = hotkeys;
+        int opened = 0;
+        vm.Links = new TabletPageLinks(OpenHotkeys: () => opened++);
         Dispatcher.UIThread.RunJobs();
-
-        var row = view.FindControl<StackPanel>("DisplayToggleShortcut")!;
-        var keys = view.FindControl<TextBlock>("DisplayToggleShortcutKeys")!;
-        var remove = view.FindControl<Button>("DisplayToggleRemoveShortcut")!;
-        Assert.True(row.IsEffectivelyVisible);
-        Assert.False(keys.IsEffectivelyVisible);   // "Not set" instead
-        Assert.False(remove.IsEffectivelyVisible); // nothing to remove
-        // What the button draws, after its theme: capitals, as on Remove beside it.
-        string Drawn(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible).Text!;
-        Assert.Equal("ASSIGN…", Drawn(view.FindControl<Button>("DisplayToggleAssignShortcut")!));
+        var line = view.FindControl<TextBlock>("DisplayToggleShortcut")!;
+        Assert.True(line.IsEffectivelyVisible);
+        Assert.Equal("No shortcut is set. One shortcut works for every tablet.", line.Text);
 
         dialogs.HotkeyResult = new HotkeyChord(KeyModifiers.Control | KeyModifiers.Alt, Key.M);
-        view.FindControl<Button>("DisplayToggleAssignShortcut")!.Command!.Execute(null);
+        await hotkeys.AssignMonitorHotkeyCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(dialogs.HotkeyResult, monitor.Chord);
-        Assert.True(keys.IsEffectivelyVisible);
-        Assert.Equal(dialogs.HotkeyResult.Display, keys.Text);
-        Assert.Equal("CHANGE…", Drawn(view.FindControl<Button>("DisplayToggleAssignShortcut")!));
-        Assert.Equal("REMOVE", Drawn(remove));
-        // The Hotkeys page draws the same object, so it shows the new chord too.
-        Assert.Equal(dialogs.HotkeyResult.Display, hotkeys.Actions.Single().ChordDisplay);
-        Assert.EndsWith("goes back.", hotkeys.MonitorHotkeyBackText);
+        Assert.StartsWith($"{dialogs.HotkeyResult.Display} moves to the next display, and ", line.Text);
+        Assert.Contains(" goes back. The shortcut is the same for every tablet.", line.Text);
 
-        remove.Command!.Execute(null);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Null(monitor.Chord);
-        Assert.False(keys.IsEffectivelyVisible);
-        Assert.Equal("", hotkeys.MonitorHotkeyBackText);
+        view.FindControl<Button>("DisplayToggleHotkeysLink")!.Command!.Execute(null);
+        Assert.Equal(1, opened);
         window.Close();
     }
 
@@ -257,7 +245,7 @@ public class DisplayToggleTabTests
         Assert.Same(editor.PlaceStopCommand, tray.PlaceCommand);
         Assert.Same(editor.ClearCommand, view.FindControl<Button>("DisplayToggleClear")!.Command);
         Assert.Same(editor.ResetCommand, view.FindControl<Button>("DisplayToggleReset")!.Command);
-        Assert.Same(hotkeys, view.FindControl<StackPanel>("DisplayToggleShortcut")!.DataContext);
+        Assert.Equal(hotkeys.MonitorHotkeySentence, view.FindControl<TextBlock>("DisplayToggleShortcut")!.Text);
         Assert.Equal(new[] { 1, 2 }, strip.StopNumbers);
         Assert.Equal(new[] { 1, 2 }, tray.StopNumbers);
         Assert.Same(vm.Mapping.Displays, strip.Displays);

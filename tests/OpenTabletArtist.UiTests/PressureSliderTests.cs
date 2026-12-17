@@ -58,7 +58,7 @@ public class PressureSliderTests
         var window = HarnessTests.Show(host);
         Dispatcher.UIThread.RunJobs();
         var view = host.GetVisualDescendants().OfType<PenDetailView>().Single();
-        view.FindControl<RadioButton>("DynamicsTab")!.IsChecked = true;
+        view.FindControl<RadioButton>("PressureTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(softness, vm.Dynamics.Softness, 5);                       // the slider loaded it as it was (stored as a float)
 
@@ -73,7 +73,7 @@ public class PressureSliderTests
     {
         var view = new PenDetailView { DataContext = vm };
         var window = HarnessTests.Show(view);
-        view.FindControl<RadioButton>("DynamicsTab")!.IsChecked = true;
+        view.FindControl<RadioButton>("PressureTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         var slider = view.GetVisualDescendants().OfType<LabeledSlider>().Single(l => l.Label == "Deadzone" && l.IsEffectivelyVisible);
         return (window, view, slider);
@@ -147,7 +147,7 @@ public class PressureSliderTests
         };
         var window = HarnessTests.Show(host);
         Dispatcher.UIThread.RunJobs();
-        host.GetVisualDescendants().OfType<PenDetailView>().Single().FindControl<RadioButton>("DynamicsTab")!.IsChecked = true;
+        host.GetVisualDescendants().OfType<PenDetailView>().Single().FindControl<RadioButton>("PressureTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
 
         host.Content = new TextBlock { Text = "another page" };
@@ -177,7 +177,7 @@ public class PressureSliderTests
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.Dynamics.Softness)) seen.Add(vm.Dynamics.Softness); };
         var view = new PenDetailView { DataContext = vm };
         var window = HarnessTests.Show(view);
-        view.FindControl<RadioButton>("DynamicsTab")!.IsChecked = true;
+        view.FindControl<RadioButton>("PressureTab")!.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         var chart = view.GetVisualDescendants().OfType<PressureCurveChart>().Single(c => c.IsEffectivelyVisible);
 

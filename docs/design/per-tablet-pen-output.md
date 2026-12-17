@@ -98,7 +98,8 @@ its own method.
 
 - VMulti card: drop "Not needed on this PC". It reads the same on every PC.
 - Drivers and plugin cards: their cross-links stay ("Pairs with the Windows Ink plugin, on Advanced → Plugins"). The read-only status later
-  moved from its own Output tab into the right column of Advanced → Plugins.
+  moved from its own Output tab into the right column of Advanced → Plugins. It is now on each plugin's card under
+  Driver → plugins, with the VMulti driver on a tab of its own, Driver → vmulti.
 
 ### What existing users see
 

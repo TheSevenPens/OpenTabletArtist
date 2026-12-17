@@ -1,7 +1,8 @@
 <UserControl x:Class="OpenTabletArtist.Views.SettingsFooterView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="using:OpenTabletArtist.Controls">
+             xmlns:c="using:OpenTabletArtist.Controls"
+             xmlns:conv="using:OpenTabletArtist.Converters">
 
     <UserControl.Styles>
         <!-- Save says so when there is something to save: it fills with the accent and its icon turns white,
@@ -12,15 +13,39 @@
              button, because a value set directly on the button would beat these style setters. -->
         <Style Selector="c|IconButton.save">
             <Setter Property="ToolTip.Tip"
-                    Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S)." />
+                    Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save" />
         </Style>
         <Style Selector="c|IconButton.save.unsaved">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
             <Setter Property="ToolTip.Tip"
-                    Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S)." />
+                    Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
+        </Style>
+
+        <!-- The daemon's state: a box around the dot and the word, so the two read as one status and the dot doesn't
+             look like a mark between two words. The state's color in the edge and a pale tint. -->
+        <Style Selector="TextBlock.caps">
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCornerSize}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="0.4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.state">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NeutralBrush}" />
+            <Setter Property="Background" Value="{DynamicResource GlassBgBrush}" />
+        </Style>
+        <Style Selector="Border.state.ok">
+            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SuccessMutedBrush}" />
+        </Style>
+        <Style Selector="Border.state.bad">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ErrorMutedBrush}" />
         </Style>
 
         <!-- OTD opens another app's window, so it doesn't look like the settings buttons beside it: words on
@@ -29,7 +54,14 @@
             <Setter Property="Background" Value="#C026D3" />
             <Setter Property="BorderBrush" Value="#C026D3" />
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Height" Value="26" />
+        </Style>
+        <!-- As tall as OTD, with an icon the size of its icon: Save is filled when there is something to save, and
+             two filled boxes side by side have to match. -->
+        <Style Selector="c|IconButton">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="IconSize" Value="15" />
         </Style>
         <Style Selector="Button.otd:pointerover">
             <Setter Property="Background" Value="#A21CAF" />
@@ -47,9 +79,10 @@
          across the bottom of every page, so its height comes off the page above it on every screen, and
          it holds one line of text next to two buttons. The buttons keep their generous *horizontal*
          padding — it is the vertical that was buying nothing. -->
-    <Border Padding="24,6" Background="{DynamicResource GlassBgBrush}"
+    <!-- The same height on every page: one with nothing to save has no tall buttons to set it. -->
+    <Border MinHeight="43" Padding="24,6" Background="{DynamicResource GlassBgBrush}"
             BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="*,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                 <!-- First the daemon, always: a dot and the state in a word, the same as Home's daemon card
                      used to show. The card is gone, so this is where the connection is seen from any page,
@@ -68,20 +101,24 @@
                                 <TextBlock Text="Click to open the Daemon page." TextWrapping="Wrap" />
                             </StackPanel>
                         </ToolTip.Tip>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="daemon" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <Panel Width="8" Height="8" VerticalAlignment="Center">
-                                <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding DaemonStatus.SummaryIsOk}" />
-                                <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBad}" />
-                                <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBusy}" />
-                            </Panel>
-                            <TextBlock x:Name="DaemonState" Text="{Binding DaemonStatus.SummaryHeadline}"
-                                       VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="caps" Text="DAEMON" Foreground="{DynamicResource TextMutedBrush}" />
+                            <Border x:Name="DaemonPill" Classes="state" Classes.ok="{Binding DaemonStatus.SummaryIsOk}"
+                                    Classes.bad="{Binding DaemonStatus.SummaryIsBad}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Panel Width="8" Height="8" VerticalAlignment="Center">
+                                        <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding DaemonStatus.SummaryIsOk}" />
+                                        <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBad}" />
+                                        <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBusy}" />
+                                    </Panel>
+                                    <TextBlock x:Name="DaemonState" Classes="caps"
+                                               Text="{Binding DaemonStatus.SummaryHeadline, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Button>
                     <TextBlock x:Name="SaveStatus" Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap"
-                               VerticalAlignment="Center" />
+                               VerticalAlignment="Center" IsVisible="{Binding Footer.ShowSaveStatus}" />
                 </StackPanel>
                 <!-- The two notices describe something that already happened and ask for nothing, which
                      is the opposite of what text beside Save usually means. They leave when the artist
@@ -104,6 +141,12 @@
                 </Grid>
             </StackPanel>
 
+            <!-- That this page has nothing to save, or that another page left something unsaved (#1127). Empty where
+                 Save belongs to the page: it said "all tablets" there, which read as a stray label. That Save
+                 writes every tablet's settings is in its tooltip. -->
+            <TextBlock Grid.Column="1" x:Name="SaveScope" Text="{Binding Footer.Note}" VerticalAlignment="Center"
+                       Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+
             <!-- Two icon buttons, so they sit quietly at the edge of every page rather than as words
                  competing for attention; each says what it does in its tooltip and accessible name. Save
                  reads first (affirmative first/left, #502) and is the only one that ever asks to be
@@ -121,20 +164,21 @@
 
                  Both go away entirely while paused: Save is refused by the coordinator and Revert needs an
                  editable session, so leaving them greyed would be dead controls competing with the one
-                 live one above.
+                 live one above. They also go on a page with nothing to save, unless there are unsaved changes
+                 from another page (FooterActions).
 
                  A SplitButton was tried and withdrawn. Binding a SplitButton's IsEnabled takes the
                  chevron with it, and so does letting its command report it cannot execute; disabling
                  only the primary template part leaves the keyboard and automation paths still firing
                  Save, which Codex reproduced and I confirmed. Independent buttons have none of that. -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
-                        IsVisible="{Binding !SettingsSession.SettingsPaused}"
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                        IsVisible="{Binding Footer.ShowSaveAndRevert}"
                         IsEnabled="{Binding !SettingsSession.SettingsBusy}">
-                <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}" IconSize="18"
+                <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}"
                               Command="{Binding SaveSettingsCommand}"
                               Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}" />
-                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}" IconSize="18"
+                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}"
                               Command="{Binding RevertSettingsCommand}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}"
                               ToolTip.Tip="Revert to saved: put the OTD daemon back to the settings in its settings file, undoing every change since you last saved."
@@ -144,7 +188,7 @@
             <!-- OpenTabletDriver's own window, from any page. It was on the Daemon page, but it isn't the daemon,
                  and it is useful anywhere. Outside the panel above, so it stays while settings are paused or
                  busy: it doesn't touch them. -->
-            <Button Grid.Column="2" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
+            <Button Grid.Column="3" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
                     c:ButtonIcon.Data="{StaticResource IconOpenInNew}"
                     Theme="{StaticResource AccentButton}" VerticalAlignment="Center"
                     Command="{Binding Daemon.OpenOtdUxCommand}"

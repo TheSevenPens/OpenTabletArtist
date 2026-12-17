@@ -4,8 +4,7 @@ namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
 /// A tabbed-page pivot whose content is several existing subpage view models stacked vertically (Zune
-/// Phase 2 merges): e.g. the SETTINGS <b>System</b> pivot = Startup + Shortcut + Driver Cleanup, or the
-/// ADVANCED <b>Daemon</b> pivot = Daemon + Console. Each section resolves to its normal view via the typed
+/// Phase 2 merges): the app page's startup tab on Windows is Startup + Shortcut. Each section resolves to its normal view via the typed
 /// DataTemplates; <c>CompositeSectionView</c> renders them in order with spacing. Purely a container — it
 /// holds no state of its own, just references to the shared sub-VMs, so the merge changes nothing about
 /// how those pages work.

@@ -5,7 +5,7 @@ namespace OpenTabletArtist.Views;
 
 /// <summary>
 /// A view whose content divides again into a rail of RadioButtons — the tablet and pen pages' tab menus,
-/// and the Theme and Dev subtab rails. Implemented so the screenshot sweep
+/// and the Theme and Dev subtabs. Implemented so the screenshot sweep
 /// (<c>MainWindow.CaptureAllPagesAsync</c>) can visit each one without knowing the concrete view types.
 /// <para>
 /// It used to know them: the sweep tested <c>CurrentPage is TabletPageViewModel</c> and then looked for a

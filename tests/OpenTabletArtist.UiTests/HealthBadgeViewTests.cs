@@ -78,11 +78,12 @@ public class HealthBadgeViewTests
         window.Close();
     }
 
-    /// <summary>The tiers are told apart by tint as well as shape.</summary>
+    /// <summary>The tiers are told apart by color as well as shape, and the white icon and number can be read on every
+    /// one of them.</summary>
     [AvaloniaFact]
-    public void EachTier_HasItsOwnBorder()
+    public void EachTier_IsASolidBoxOfItsOwn_WithWhiteOnIt()
     {
-        var borders = new[]
+        var boxes = new[]
         {
             HealthBadgeTier.Information, HealthBadgeTier.Recommendation,
             HealthBadgeTier.Misconfigured, HealthBadgeTier.Broken,
@@ -91,12 +92,20 @@ public class HealthBadgeViewTests
             var tab = Tab(tier, 1);
             var window = HarnessTests.Show(tab);
             var badge = tab.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_Badge");
-            var color = ((Avalonia.Media.ISolidColorBrush)badge.BorderBrush!).Color;
+            var color = Solid(badge.Background);
+            Assert.Equal(255, color.A);
+            Assert.True(1.05 / (Luminance(color) + 0.05) >= 4.5, $"{tier}: white can't be read on {color}");
+            Assert.Equal(Avalonia.Media.Colors.White, Solid(badge.GetVisualDescendants().OfType<TextBlock>().Single().Foreground));
+            Assert.Equal(Avalonia.Media.Colors.White, Solid(badge.GetVisualDescendants().OfType<PathIcon>().Single(i => i.IsVisible).Foreground));
             window.Close();
             return color;
         }).ToList();
 
-        Assert.Equal(borders.Count, borders.Distinct().Count());
+        Assert.Equal(boxes.Count, boxes.Distinct().Count());
+
+        static Avalonia.Media.Color Solid(Avalonia.Media.IBrush? brush) => ((Avalonia.Media.ISolidColorBrush)brush!).Color;
+        static double Luminance(Avalonia.Media.Color c) => 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
+        static double Linear(byte v) => v <= 10 ? v / 255.0 / 12.92 : Math.Pow((v / 255.0 + 0.055) / 1.055, 2.4);
     }
 
     /// <summary>The badge is part of the tab: pressing it is pressing the tab, so one click goes where the
@@ -255,66 +264,6 @@ public class HealthBadgeViewTests
         Assert.Contains("Connecting to daemon...", texts);
         window.Close();
     }
-
-    // --- Home's presets ---------------------------------------------------------------------------------
-
-    /// <summary>One button per preset, the last-loaded one marked, and pressing a button loads that preset
-    /// through the same call the Presets page makes. The button is clicked, not the command called, because
-    /// the binding between them is what could be broken.</summary>
-    [AvaloniaFact]
-    public async Task HomeListsThePresets_MarksTheLastLoaded_AndLoadsOnAClick()
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"otahomepresets_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var store = new PresetStore(NullOtdLog.Instance);
-            store.Save(new Settings(), Path.Combine(dir, "Inking.json"));
-            store.Save(new Settings(), Path.Combine(dir, "Sketching.json"));
-            var coordinator = new FakeSettingsCoordinator { CurrentSettings = new Settings() };
-            var presets = new PresetsViewModel(store, coordinator, new FakeDeviceData(), new FakeDialogService(),
-                new NoHotkeys(), new ProfileSwitchService(coordinator, store, () => dir))
-            { PresetDirectory = dir };
-            await presets.LoadAsync();
-            var connection = new FakeConnectionState { IsConnected = true };
-            var health = new HealthService(connection, new FakeDeviceData(), new DriverConflictMonitor(),
-                _ => new TaskCompletionSource<OtdHealth.Collector.HealthAnalysisReport>().Task);
-            var home = new DashboardViewModel(new FakeDialogService(), new TabletsOverviewViewModel(), presets,
-                () => { });
-            var view = new DashboardView { DataContext = home };
-            var window = HarnessTests.Show(view);
-
-            Assert.Equal(["Inking", "Sketching"], VisiblePresetButtons(view, home).Select(Name).OrderBy(n => n).ToArray());
-            Assert.Empty(MarkedButtons(view, home));
-
-            PenButtonCardTests.Click(window, VisiblePresetButtons(view, home).Single(b => Name(b) == "Sketching"));
-            await Task.Delay(50);
-            Dispatcher.UIThread.RunJobs();
-
-            var marked = Assert.Single(MarkedButtons(view, home));
-            Assert.Equal("Sketching", Name(marked));
-            Assert.Equal(2, VisiblePresetButtons(view, home).Count());
-
-            // What a screen reader says. A button whose content is a TextBlock is otherwise announced by the
-            // type name ("Avalonia.Controls.TextBlock"), which is what the first live run showed.
-            Assert.Equal("Sketching, loaded last", AutomationProperties.GetName(marked));
-            Assert.Equal("Inking", AutomationProperties.GetName(VisiblePresetButtons(view, home).Single(b => Name(b) == "Inking")));
-            window.Close();
-        }
-        finally { Directory.Delete(dir, true); }
-    }
-
-    /// <summary>The preset buttons: the ones wired to Home's load command. (The About links below them are
-    /// buttons with a string parameter too.)</summary>
-    private static System.Collections.Generic.IEnumerable<Button> VisiblePresetButtons(DashboardView view, DashboardViewModel home) =>
-        view.GetVisualDescendants().OfType<Button>()
-            .Where(b => b.IsEffectivelyVisible && ReferenceEquals(b.Command, home.LoadPresetCommand));
-
-    /// <summary>A preset button that carries the tick: the last-loaded one.</summary>
-    private static System.Collections.Generic.IEnumerable<Button> MarkedButtons(DashboardView view, DashboardViewModel home) =>
-        VisiblePresetButtons(view, home).Where(b => b.GetVisualDescendants().OfType<PathIcon>().Any(i => i.IsEffectivelyVisible));
-
-    private static string Name(Button b) => (string)b.CommandParameter!;
 
     /// <summary>Adds a finding the way the service does: the list and the flag that says it has any.</summary>
     private static void Add(HealthService health, HealthIssue issue)

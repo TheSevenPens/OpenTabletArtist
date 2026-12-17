@@ -43,12 +43,12 @@ public class PenButtonRowsIntegrationTests
 
         var vm = Open(settings);
 
-        Assert.True(vm.PenButton1Row!.IsOther);
-        Assert.True(vm.PenButton1Row.HasWarning);
-        Assert.True(vm.PenButton1Row.CanSwitchToBarrel);
-        Assert.True(vm.PenButton2Row!.IsDefaultAction);
-        Assert.True(vm.PenButton3Row!.IsDisabled);
-        Assert.True(vm.HasPenButtons);
+        Assert.True(vm.PenButtonRows[0].IsOther);
+        Assert.True(vm.PenButtonRows[0].HasWarning);
+        Assert.True(vm.PenButtonRows[0].CanSwitchToBarrel);
+        Assert.True(vm.PenButtonRows[1].IsDefaultAction);
+        Assert.True(vm.PenButtonRows[2].IsDisabled);
+        Assert.Equal(3, vm.PenButtonRows.Count);
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public class PenButtonRowsIntegrationTests
 
         var vm = Open(settings);
 
-        Assert.False(vm.PenButton1Row!.HasWarning);
-        Assert.True(vm.PenButton1Row.IsShortcut);   // the "shortcut or mouse click" choice
+        Assert.False(vm.PenButtonRows[0].HasWarning);
+        Assert.True(vm.PenButtonRows[0].IsShortcut);   // the "shortcut or mouse click" choice
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class PenButtonRowsIntegrationTests
         var submitted = new List<Settings>();
         var vm = Open(settings, apply: s => { submitted.Add(s); return Task.FromResult(SettingsApplyOutcome.Live); });
 
-        await vm.PenButton1Row!.SwitchToBarrelCommand.ExecuteAsync(null);
+        await vm.PenButtonRows[0].SwitchToBarrelCommand.ExecuteAsync(null);
 
         var saved = settings.Profiles.First().BindingSettings.PenButtons;
         Assert.Equal(PenButtonAction.Default, PenButtonBinding.Classify(saved[0], 1, true));
@@ -102,7 +102,7 @@ public class PenButtonRowsIntegrationTests
         var settings = SettingsFor(WinInkAbsolute, keep, PenButtonBinding.MakeDefault(2));
         var vm = Open(settings);
 
-        await vm.PenButton2Row!.DisableCommand.ExecuteAsync(null);
+        await vm.PenButtonRows[1].DisableCommand.ExecuteAsync(null);
 
         var saved = settings.Profiles.First().BindingSettings.PenButtons;
         Assert.Equal(2, saved.Count);           // the slot is still there, so button 3's index does not shift
@@ -118,10 +118,10 @@ public class PenButtonRowsIntegrationTests
             new AuxBinding(AuxKind.Keyboard, new AuxCombo(false, false, true, AuxKeyBinding.None),
                 AuxKeyBinding.None, AuxKeyBinding.None)));
 
-        await vm.PenButton2Row!.UseShortcutCommand.ExecuteAsync(null);
+        await vm.PenButtonRows[1].UseShortcutCommand.ExecuteAsync(null);
 
-        Assert.True(vm.PenButton1Row!.IsDefaultAction);
-        Assert.True(vm.PenButton2Row!.IsShortcut);
+        Assert.True(vm.PenButtonRows[0].IsDefaultAction);
+        Assert.True(vm.PenButtonRows[1].IsShortcut);
     }
 
     [Fact]
@@ -130,9 +130,9 @@ public class PenButtonRowsIntegrationTests
         var settings = SettingsFor(WinInkAbsolute, AuxKeyBinding.MakeMouseBinding("Right"));
         var vm = new TabletDetailViewModel(settings.Profiles.First(), settings); // no apply action
 
-        Assert.True(vm.PenButton1Row!.HasWarning);
-        Assert.False(vm.PenButton1Row.SwitchToBarrelCommand.CanExecute(null));
-        Assert.False(vm.PenButton1Row.DisableCommand.CanExecute(null));
+        Assert.True(vm.PenButtonRows[0].HasWarning);
+        Assert.False(vm.PenButtonRows[0].SwitchToBarrelCommand.CanExecute(null));
+        Assert.False(vm.PenButtonRows[0].DisableCommand.CanExecute(null));
     }
 
     // ── ExpressKeys and wheel ──────────────────────────────────────
