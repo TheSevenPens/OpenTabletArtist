@@ -2,7 +2,7 @@
 
 The documentation has two audiences. **User documentation** — what OTA is, how to install
 and use it, and troubleshooting — is at **[docs.sevenpens.com/opentabletartist](https://docs.sevenpens.com/opentabletartist)**,
-edited in GitBook and synced with [OpenTabletArtistDocs](https://github.com/TheSevenPens/OpenTabletArtistDocs).
+edited in GitBook and synced with [DrawingTabletDocs](https://github.com/TheSevenPens/DrawingTabletDocs/tree/main/opentabletartist).
 Developer guides, design notes, and release-note source files stay in this repository.
 
 New to OTA? Follow the **[install guide](https://docs.sevenpens.com/opentabletartist/get-started/install)**. For a problem

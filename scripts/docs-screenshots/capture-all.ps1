@@ -13,7 +13,7 @@
   Where the PNGs go, one per page, named by slug (home, pen-pressure, settings-presets, ...).
 
 .PARAMETER DocsRepo
-  Optional. Path to the OpenTabletArtistDocs checkout. Each capture is also copied over the asset it
+  Optional. Path to the opentabletartist folder of a DrawingTabletDocs checkout. Each capture is also copied over the asset it
   replaces there, per docs-image-map.json.
 
 .PARAMETER Only
@@ -24,7 +24,7 @@
   otherwise `python`.
 
 .EXAMPLE
-  .\capture-all.ps1 -OutDir $env:TEMP\ota-shots -DocsRepo C:\Users\me\Documents\GitHub\OpenTabletArtistDocs
+  .\capture-all.ps1 -OutDir $env:TEMP\ota-shots -DocsRepo C:\Users\me\Documents\GitHub\DrawingTabletDocs\opentabletartist
 #>
 [CmdletBinding()]
 param(

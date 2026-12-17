@@ -2,7 +2,7 @@
 
 The [user documentation](https://docs.sevenpens.com/opentabletartist) is a GitBook
 site, like the [OpenTabletDriver docs](https://docs.sevenpens.com/opentabletdriver).
-Its pages live in the [OpenTabletArtistDocs](https://github.com/TheSevenPens/OpenTabletArtistDocs)
+Its pages live in the `opentabletartist` folder of the [DrawingTabletDocs](https://github.com/TheSevenPens/DrawingTabletDocs/tree/main/opentabletartist)
 repository, which GitBook Git Sync keeps in step with the GitBook space in both
 directions. Edit pages in the GitBook editor, or edit the Markdown in that repository;
 either way the other side follows. Documentation is revised and published
@@ -12,7 +12,7 @@ independently of an application release.
 
 | Location | Audience | Published? |
 | --- | --- | --- |
-| OpenTabletArtistDocs repo / GitBook | People installing, using, or troubleshooting OTA | Yes, on GitBook |
+| DrawingTabletDocs repo, `opentabletartist/` / GitBook | People installing, using, or troubleshooting OTA | Yes, on GitBook |
 | `docs/dev/` | Contributors building, testing, or maintaining OTA | No |
 | `docs/design/` | Contributors investigating and designing changes | No |
 | `docs/release-notes/` | Release-note sources and release preparation | No |
