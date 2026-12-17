@@ -46,7 +46,7 @@ public sealed record PageScope(ScopeKind Kind)
 
 /// <summary>
 /// What the footer offers on the page on screen. Save and Revert act on every tablet's settings, so they show on the
-/// pages that change those settings, with the words "all tablets" beside them. On a page that has nothing to save
+/// pages that change those settings. On a page that has nothing to save
 /// they give way to a line that says so, unless there are unsaved changes from another page.
 /// </summary>
 public sealed record FooterActions(bool ShowSaveAndRevert, string Note, bool ShowSaveStatus)
@@ -62,7 +62,7 @@ public sealed record FooterActions(bool ShowSaveAndRevert, string Note, bool Sho
     /// <param name="onlyUnsaved">The save line would say nothing more than that there are unsaved changes.</param>
     public static FooterActions For(bool holdsSettings, bool hasUnsaved, bool paused, bool onlyUnsaved) =>
         paused ? new(false, "", true)
-        : holdsSettings ? new(true, "all tablets", true)
+        : holdsSettings ? new(true, "", true)
         // The note says it, naming what is unsaved, so the save line doesn't say it a second time.
         : hasUnsaved ? new(true, "Unsaved tablet changes", !onlyUnsaved)
         : new(false, "Nothing to save on this page", true);

@@ -350,16 +350,34 @@ public class SettingsFooterTests
     private static TextBlock Line(Window window, string name) =>
         window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name);
 
-    /// <summary>Save writes every tablet's settings, not only the one in the switcher, so the words are beside it.</summary>
-    [AvaloniaFact]
-    public void SaveSaysItIsForAllTablets()
+    /// <summary>Save writes every tablet's settings, not only the one in the switcher. Its tooltip says so; a label
+    /// beside it read as a stray word.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SavesTooltip_SaysItIsForAllTablets(bool unsaved)
     {
-        var (window, _, buttons) = Footer(canEdit: true);
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: unsaved);
 
-        Assert.Equal("all tablets", Line(window, "SaveScope").Text);
-        Assert.All(buttons, b => Assert.True(
-            Line(window, "SaveScope").TranslatePoint(default, window)!.Value.X < b.TranslatePoint(default, window)!.Value.X));
+        Assert.Contains("all your tablets", ToolTip.GetTip(buttons.Single(b => b.Name == "SaveButton")) as string);
+        Assert.Equal("", Line(window, "SaveScope").Text);
         window.Close();
+    }
+
+    /// <summary>Save is a filled box when there is something to save, beside OTD's filled box: the same height, on the
+    /// same line, with icons of one size.</summary>
+    [AvaloniaFact]
+    public void SaveAndRevert_MatchTheOtdButton()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
+        var otd = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OtdButton");
+
+        Assert.Equal(2, buttons.Length);
+        Assert.All(buttons, b => Assert.Equal(Box(otd), Box(b)));
+        window.Close();
+
+        (double Top, double Height, Size Icon) Box(Button b) => (b.TranslatePoint(default, window)!.Value.Y, b.Bounds.Height,
+            b.GetVisualDescendants().OfType<PathIcon>().Single().Bounds.Size);
     }
 
     [AvaloniaFact]

@@ -26,8 +26,8 @@ public class PageScopeTests
     }
 
     [Theory]
-    [InlineData(true, false, false, false, true, "all tablets", true)]               // a page with tablet settings
-    [InlineData(true, true, false, true, true, "all tablets", true)]
+    [InlineData(true, false, false, false, true, "", true)]               // a page with tablet settings
+    [InlineData(true, true, false, true, true, "", true)]
     [InlineData(false, false, false, false, false, "Nothing to save on this page", true)]
     [InlineData(false, true, false, true, true, "Unsaved tablet changes", false)]    // said once, not twice
     [InlineData(false, true, false, false, true, "Unsaved tablet changes", true)]    // the save line says something else

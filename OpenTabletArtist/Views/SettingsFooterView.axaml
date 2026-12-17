@@ -12,14 +12,14 @@
              button, because a value set directly on the button would beat these style setters. -->
         <Style Selector="c|IconButton.save">
             <Setter Property="ToolTip.Tip"
-                    Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S)." />
+                    Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save" />
         </Style>
         <Style Selector="c|IconButton.save.unsaved">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
             <Setter Property="ToolTip.Tip"
-                    Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S)." />
+                    Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
         </Style>
 
@@ -29,7 +29,14 @@
             <Setter Property="Background" Value="#C026D3" />
             <Setter Property="BorderBrush" Value="#C026D3" />
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Height" Value="26" />
+        </Style>
+        <!-- As tall as OTD, with an icon the size of its icon: Save is filled when there is something to save, and
+             two filled boxes side by side have to match. -->
+        <Style Selector="c|IconButton">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="IconSize" Value="15" />
         </Style>
         <Style Selector="Button.otd:pointerover">
             <Setter Property="Background" Value="#A21CAF" />
@@ -105,8 +112,9 @@
                 </Grid>
             </StackPanel>
 
-            <!-- What Save and Revert act on, or that this page has nothing for them (#1127). Save writes every
-                 tablet's settings, not only the one in the switcher, so it says so. -->
+            <!-- That this page has nothing to save, or that another page left something unsaved (#1127). Empty where
+                 Save belongs to the page: it said "all tablets" there, which read as a stray label. That Save
+                 writes every tablet's settings is in its tooltip. -->
             <TextBlock Grid.Column="1" x:Name="SaveScope" Text="{Binding Footer.Note}" VerticalAlignment="Center"
                        Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}" />
 
@@ -137,11 +145,11 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
                         IsVisible="{Binding Footer.ShowSaveAndRevert}"
                         IsEnabled="{Binding !SettingsSession.SettingsBusy}">
-                <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}" IconSize="18"
+                <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}"
                               Command="{Binding SaveSettingsCommand}"
                               Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}" />
-                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}" IconSize="18"
+                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}"
                               Command="{Binding RevertSettingsCommand}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}"
                               ToolTip.Tip="Revert to saved: put the OTD daemon back to the settings in its settings file, undoing every change since you last saved."
