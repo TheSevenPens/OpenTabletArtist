@@ -1,83 +1,83 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using OpenTabletArtist.Domain;
 
 namespace OpenTabletArtist.Services;
 
 /// <summary>
-/// The first time OpenTabletArtist sees a given tablet, auto-maps it to the primary display
-/// (aspect-locked) when it's otherwise unmapped on a multi-monitor setup — so a freshly-connected
-/// tablet doesn't span every monitor out of the box (#362). A persisted "seen" set means it only ever
-/// acts once per tablet: a tablet the user later configures (or intentionally leaves spanning all
-/// monitors) is never re-mapped. Only touches a connected, app-owned daemon.
+/// Maps a new tablet to the primary display, aspect-locked (#362). OpenTabletDriver spreads it over every display and
+/// the gaps between them, which OTA has no way to ask for, Health reports as a fault, and which stretches strokes.
 /// </summary>
-public sealed class TabletAutoMapper : IDisposable
+/// <remarks>
+/// <para>Only OTD's own untouched default is replaced, and only once per tablet: an area someone chose, in OTA or in
+/// OTD's window, stays as it is. The tablets already dealt with are remembered. One whose profile is gone, forgotten
+/// here or reset in OTD, is new again when it comes back.</para>
+/// <para><see cref="AppSession.SetUpNewTablets"/> runs this before it shows anyone the new tablet, so no page or health
+/// check sees the default. Only on a connected daemon this app owns: an unidentifiable one is not ours to rewrite
+/// either (#742).</para>
+/// </remarks>
+public sealed class TabletAutoMapper
 {
     private const string SeenKey = "SeenTablets";
-    private static readonly char[] Separator = { '\n' };
 
-    private readonly AppSession _session;
-    private readonly SetupActions _setup;
+    private readonly ISettingsCoordinator _settings;
+    private readonly IDeviceData _device;
+    private readonly IConnectionState _connection;
+    private readonly Action<string> _store;
     private readonly HashSet<string> _seen;
 
-    public TabletAutoMapper(AppSession session)
+    public TabletAutoMapper(ISettingsCoordinator settings, IDeviceData device, IConnectionState connection,
+        Func<string?>? load = null, Action<string>? store = null)
     {
-        _session = session;
-        _setup = new SetupActions(session, session);
-        _seen = LoadSeen();
-        _session.DataLoaded += OnDataLoaded;
+        _settings = settings;
+        _device = device;
+        _connection = connection;
+        _store = store ?? (v => AppSettings.Set(SeenKey, v));
+        var raw = load != null ? load() : AppSettings.Get(SeenKey);
+        _seen = new HashSet<string>((raw ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries),
+            StringComparer.OrdinalIgnoreCase);
     }
 
-    private async void OnDataLoaded()
+    /// <summary>The tablet is being forgotten, so it is new when it comes back. Said outright, because the profile of a
+    /// connected one is replaced at once and is never seen to be gone.</summary>
+    public void Forget(string tablet)
     {
-        // Don't rewrite a daemon this app didn't start — its settings/profiles may not match ours.
-        // Requires positive ownership: an unidentifiable daemon is not ours to rewrite either (#742).
-        if (!_session.IsConnected || !_session.IsAppOwnedDaemon) return;
+        if (_seen.Remove(tablet)) Store();
+    }
 
-        var firstTime = _session.Profiles
-            .Where(p => p.IsDetected && !_seen.Contains(p.Tablet))
-            .Select(p => p.Tablet)
-            .ToList();
-        if (firstTime.Count == 0) return;
+    public async Task MapNewTabletsAsync()
+    {
+        if (!_connection.IsConnected || !_connection.IsAppOwnedDaemon) return;
+        if (_settings.CurrentSettings is not { Profiles.Count: > 0 } settings) return;
 
-        // Record (and persist) as seen BEFORE mapping, so the reload that mapping triggers re-enters
-        // here with nothing left to do instead of mapping again.
-        foreach (var t in firstTime) _seen.Add(t);
-        SaveSeen();
-
-        var unmapped = new HashSet<string>(_setup.DetectedUnmappedTablets(), StringComparer.OrdinalIgnoreCase);
-        foreach (var t in firstTime)
+        bool pruned = _seen.RemoveWhere(name => settings.Profiles.All(p => !Same(p.Tablet, name))) > 0;
+        var fresh = settings.Profiles
+            .Where(p => !_seen.Contains(p.Tablet) && _device.DetectedTablets.Any(d => Same(d.Name, p.Tablet))).ToList();
+        if (fresh.Count > 0 && DisplayEnumerator.Enumerate() is { Count: > 0 } displays)
         {
-            if (!unmapped.Contains(t)) continue;
-            try
+            var primary = displays.FirstOrDefault(d => d.IsPrimary) ?? displays[0];
+            bool changed = false;
+            // With one display the default is that display already.
+            if (displays.Count > 1)
+                foreach (var profile in fresh)
+                {
+                    var digitizer = _device.GetTabletDigitizer(profile.Tablet);
+                    if (DisplayMappingApplier.IsDriverDefault(profile, digitizer, displays))
+                        changed |= DisplayMappingApplier.ApplyToProfile(profile, digitizer, primary, displays);
+                }
+            // Remembered only once it is live: a refused apply is tried again on the next load.
+            if (!changed || (await _settings.ApplySettingsAsync(settings)).IsLive)
             {
-                if (!await _setup.MapTabletToPrimaryAsync(t))
-                    RollbackSeen(t);
-            }
-            catch
-            {
-                RollbackSeen(t); // mapping failed — allow retry on a later session (#404)
+                _seen.UnionWith(fresh.Select(p => p.Tablet));
+                pruned = true;
             }
         }
+        if (pruned) Store();
     }
 
-    private void RollbackSeen(string tablet)
-    {
-        if (!_seen.Remove(tablet)) return;
-        SaveSeen();
-    }
+    private void Store() => _store(string.Join('\n', _seen));
 
-    private static HashSet<string> LoadSeen()
-    {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var raw = AppSettings.Get(SeenKey);
-        if (!string.IsNullOrEmpty(raw))
-            foreach (var name in raw.Split(Separator, StringSplitOptions.RemoveEmptyEntries))
-                set.Add(name);
-        return set;
-    }
-
-    private void SaveSeen() => AppSettings.Set(SeenKey, string.Join('\n', _seen));
-
-    public void Dispose() => _session.DataLoaded -= OnDataLoaded;
+    private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

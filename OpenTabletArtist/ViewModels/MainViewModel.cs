@@ -219,9 +219,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _penPointerFailures = new PenPointerFailureMonitor(_session.Daemon, _session);
         _health = new HealthService(_session, _session, _conflicts, _penPointerFailures);
 
-        // First-detection auto-mapping (#362): map a brand-new tablet to the primary display so it
-        // doesn't span every monitor out of the box. Only ever acts once per tablet (persisted).
-        _autoMapper = new TabletAutoMapper(_session);
+        // A new tablet is mapped to the primary display, not spread over all of them (#362).
+        _autoMapper = new TabletAutoMapper(_session, _session, _session);
+        _session.SetUpNewTablets = _autoMapper.MapNewTabletsAsync;
 
         // Pen-output auto-setup: install both pen-output plugins if missing, and put tablets with no pen mode
         // on the default method, Windows Ink, so the user never has to configure pressure and tilt themselves.
@@ -490,7 +490,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             settings.Profiles.Remove(profile);
             // Reload rebuilds the list + prunes the VM; the TABLET page reselects a survivor (or shows the
             // no-tablet placeholder) in RebuildTablets.
+            _autoMapper.Forget(name);
             await _session.ApplySettingsAsync(settings);
+            // A connected tablet has a new profile by now. Load it, so that it is set up as a new one is.
+            if (connected) await _session.ReloadAsync();
         }
     }
 
@@ -530,8 +533,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         TabletPage.SetTablets(choices);
         PenPage.SetTablets(choices);
         // Both switchers now reflect the shared active tablet (e.g. after the daemon auto-selected one) —
-        // but only where they have nothing valid selected. This runs on every ~15s poll, so it must fill
-        // gaps, not overrule the user (#tablet-selection-sticks).
+        // but not where the user picked another. This runs on every ~15s poll, so it must not overrule them
+        // (#tablet-selection-sticks).
         SyncPagesToActiveTablet(force: false);
     }
 
@@ -541,8 +544,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     ///
     /// <para><paramref name="force"/> distinguishes the two callers. When the active tablet genuinely
     /// CHANGED (the tray, another switcher, auto-select on connect) the pages must follow, so it forces.
-    /// The periodic rebuild passes false: there it is only filling in a selection that is missing or
-    /// stale, and must not overwrite one the user made. Forcing there was the bug behind "selecting a
+    /// The periodic rebuild passes false: there it only replaces a selection that is missing, stale or a
+    /// fallback, and must not overwrite one the user made. Forcing there was the bug behind "selecting a
     /// remembered tablet doesn't stick" — ActiveTabletName only ever names a CONNECTED tablet
     /// (SetActiveTablet ignores anything else, deliberately, so single-target flows can't point at a
     /// disconnected one), so re-asserting it every ~15s poll dragged the switcher off any tablet that
@@ -734,7 +737,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _session.DataLoaded -= RebuildTablets;
         _session.DataLoaded -= ReconcileOpenTabletDetails;
         _session.SettingsReplaced -= ResetEditorInput;
-        _autoMapper.Dispose();    // unsubscribes DataLoaded (first-detection auto-mapping)
         _penOutputAutoSetup.Dispose(); // unsubscribes DataLoaded (pen-output auto-setup)
         Daemon.Dispose();         // stops the connection card's uptime timer + unsubscribes
         _daemonStatus.Dispose();  // unsubscribes from session PropertyChanged

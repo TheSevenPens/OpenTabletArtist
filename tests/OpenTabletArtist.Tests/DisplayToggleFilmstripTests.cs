@@ -42,7 +42,7 @@ public class DisplayToggleFilmstripTests
         // Filled: the space left over at the right is no more than the room the loop needs.
         Assert.True(width - g.Frames[^1].Right <= DisplayToggleFilmstrip.BaseSide * g.Scale + 0.5,
             $"the row ends at {g.Frames[^1].Right:0} of {width}");
-        Assert.True(g.Height > g.LoopY, "the loop and its label are inside the control");
+        Assert.True(g.Height > g.LoopY, "the loop is inside the control");
     }
 
     [Fact]

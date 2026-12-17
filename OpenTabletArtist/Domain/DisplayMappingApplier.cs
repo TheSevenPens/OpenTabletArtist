@@ -158,6 +158,23 @@ public static class DisplayMappingApplier
         return null;
     }
 
+    /// <summary>Whether the mapping is the one OTD gives a tablet it has no settings for: the whole tablet onto the box
+    /// round every display, gaps included. With one display that is also the mapping to it.</summary>
+    public static bool IsDriverDefault(Profile profile, (float Width, float Height)? digitizer,
+        IReadOnlyList<DisplayInfo> displays)
+    {
+        if (profile.AbsoluteModeSettings is not { Display: { } disp, Tablet: { } tablet } || displays.Count == 0) return false;
+        float width = displays.Max(d => d.X + d.Width) - displays.Min(d => d.X);
+        float height = displays.Max(d => d.Y + d.Height) - displays.Min(d => d.Y);
+        if (!Approx(disp.Width, width) || !Approx(disp.Height, height)
+            || !Approx(disp.X, width / 2f) || !Approx(disp.Y, height / 2f)) return false;
+        // Millimetres, so a far smaller tolerance than for pixels.
+        static bool Near(float a, float b) => System.Math.Abs(a - b) <= 0.05f;
+        return tablet.Rotation == 0 && (digitizer is not { } full
+            || (Near(tablet.Width, full.Width) && Near(tablet.Height, full.Height)
+                && Near(tablet.X, full.Width / 2f) && Near(tablet.Y, full.Height / 2f)));
+    }
+
     private static bool Approx(float a, float b) => System.Math.Abs(a - b) <= MatchTolerance;
 
     /// <summary>

@@ -95,7 +95,7 @@ public sealed class DisplayToggleFilmstrip : Control
     internal const double BaseSide = 20;           // either side of the strip: room for the loop line
     private const double BaseTop = 16;             // above the frames: room for the "now" tag
     private const double BaseFramePad = 6;         // inside a frame, round the miniature desktop
-    private const double CaptionGap = 6, CaptionHeight = 16, LoopBelowCaption = 8, LabelHeight = 16;
+    private const double CaptionGap = 6, CaptionHeight = 16, LoopBelowCaption = 8;
 
     /// <summary>Where everything goes for <paramref name="stopCount"/> frames in a strip <paramref name="width"/>
     /// wide. Frames share one size; its height follows the desktop's shape. <see cref="Scale"/> sizes the
@@ -142,7 +142,7 @@ public sealed class DisplayToggleFilmstrip : Control
 
         double captionY = top + fh + CaptionGap * t;
         double loopY = captionY + (CaptionHeight + LoopBelowCaption) * t;
-        double height = hasLoop ? loopY + (4 + LabelHeight) * t : captionY + CaptionHeight * t;
+        double height = hasLoop ? loopY + 4 * t : captionY + CaptionHeight * t;
         return new Geometry(frames, captionY, loopY, height, u, t);
     }
 
@@ -405,7 +405,7 @@ public sealed class DisplayToggleFilmstrip : Control
         double radius = 8 * t;
 
         // The loop first, so the frames sit on top of where it meets them.
-        if (stops.Count >= 2 || Editing) DrawLoop(ctx, g, accent, ink, LoopLabel(stops));
+        if (stops.Count >= 2 || Editing) DrawLoop(ctx, g, accent);
 
         if (stops.Count == 0)
         {
@@ -456,20 +456,13 @@ public sealed class DisplayToggleFilmstrip : Control
             DrawGhost(ctx, displays, dragged, g, accent, ink, frameFill);
     }
 
-    private string LoopLabel(IReadOnlyList<DisplayInfo> stops) => stops.Count switch
-    {
-        0 => "the shortcut has nowhere to go yet",
-        1 => "then back to the same stop",
-        _ => "then back to the start",
-    };
-
     /// <summary>The dashed frame that stands for an empty cycle, lit up while something is dragged over it.</summary>
     private void DrawEmptyFrame(DrawingContext ctx, Rect frame, Geometry g, Color accent, Color ink, IBrush fill)
     {
         double t = g.TextScale;
         bool hot = _dropIndex != null && _dragStop != null;
         var pen = new Pen(hot ? new SolidColorBrush(accent) : DiagramDrawing.Neutral(ink, 0x55), 1.5)
-            { DashStyle = new DashStyle([4, 3], 0) };
+        { DashStyle = new DashStyle([4, 3], 0) };
         var back = hot ? new SolidColorBrush(accent, 0.10) : fill;
         ctx.DrawRectangle(back, pen, new RoundedRect(frame, 8 * t));
         var title = DiagramDrawing.Text("nothing here yet", 12 * t, DiagramDrawing.Neutral(ink, 0xD0));
@@ -478,9 +471,6 @@ public sealed class DisplayToggleFilmstrip : Control
         double y = frame.Center.Y - (title.Height + hint.Height) / 2;
         ctx.DrawText(title, new Point(frame.Center.X - title.Width / 2, y));
         ctx.DrawText(hint, new Point(frame.Center.X - hint.Width / 2, y + title.Height));
-        var caption = DiagramDrawing.Text("empty", 11.5 * t, DiagramDrawing.Neutral(ink, 0xA6));
-        caption.SetFontStyle(FontStyle.Italic);
-        ctx.DrawText(caption, new Point(frame.Center.X - caption.Width / 2, g.CaptionY));
     }
 
     /// <summary>An upright accent bar in the gap where a dragged stop would land.</summary>
@@ -563,7 +553,7 @@ public sealed class DisplayToggleFilmstrip : Control
 
     /// <summary>Out of the last frame's right side, down under the captions, back along under the strip and up
     /// into the first frame's left side — "and then round again". With one frame it is the same frame.</summary>
-    private static void DrawLoop(DrawingContext ctx, Geometry g, Color accent, Color ink, string text)
+    private static void DrawLoop(DrawingContext ctx, Geometry g, Color accent)
     {
         double u = g.Scale, t = g.TextScale;
         var first = g.Frames[0];
@@ -591,10 +581,6 @@ public sealed class DisplayToggleFilmstrip : Control
         }
         ctx.DrawGeometry(null, pen, geo);
         Arrowhead(ctx, new Point(first.Left - 2, ym), new Vector(1, 0), head, new SolidColorBrush(color));
-
-        var label = DiagramDrawing.Text(text, 10.5 * t, DiagramDrawing.Neutral(ink, 0xA6));
-        double cx = (first.Left + last.Right) / 2;
-        ctx.DrawText(label, new Point(Math.Max(0, cx - label.Width / 2), yl + 4 * t));
     }
 
     private static void Arrowhead(DrawingContext ctx, Point tip, Vector dir, double size, IBrush brush)

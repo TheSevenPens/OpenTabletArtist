@@ -122,6 +122,67 @@ public class DisplayToggleTabTests
         window.Close();
     }
 
+    /// <summary>A display in the cycle has no card in the tray: drawn in both places, it made the page hard to take in.
+    /// The tray keeps its height, so nothing moves under the pointer. ShowUsed brings the dimmed cards back.</summary>
+    [AvaloniaFact]
+    public void TheTray_HoldsOnlyWhatIsNotInTheCycle()
+    {
+        DisplayToggleSettings.SetStopOrder(Tablet, [2]);
+        var (window, view, _) = Show();
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        var tray = view.FindControl<DisplayToggleTray>("DisplayToggleTray")!;
+        int[] Cards() => tray.Cards.Select(c => c.Number).ToArray();
+        double height = tray.Bounds.Height;
+        Assert.Equal([1], Cards());
+
+        // Display 1's card is the first in the tray, so that is where a press lands.
+        var at = tray.TranslatePoint(DisplayToggleTray.CardRects(TwoDisplays, tray.Bounds.Width)[0].Center, window)!.Value;
+        void Press()
+        {
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Press();
+        Assert.Equal(new[] { 2, 1 }, strip.StopNumbers);
+        Assert.Empty(Cards());
+        Assert.Equal(height, tray.Bounds.Height);
+
+        Press();    // nothing is there now
+        Assert.Equal(new[] { 2, 1 }, strip.StopNumbers);
+
+        tray.ShowUsed = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal([1, 2], Cards());
+        Press();    // and a dimmed card comes out when pressed
+        Assert.Equal(new[] { 2 }, strip.StopNumbers);
+        DisplayToggleSettings.Reset(Tablet);
+        window.Close();
+    }
+
+    /// <summary>The tray's first card isn't the first display once that one is in the cycle: a drag has to carry the card
+    /// that was pressed, not the display with its number in the row.</summary>
+    [AvaloniaFact]
+    public void DraggingACardUp_AddsThatDisplay()
+    {
+        DisplayToggleSettings.SetStopOrder(Tablet, [1]);
+        var (window, view, _) = Show();
+        var strip = view.FindControl<DisplayToggleFilmstrip>("DisplayToggleCycle")!;
+        var tray = view.FindControl<DisplayToggleTray>("DisplayToggleTray")!;
+        var from = tray.TranslatePoint(DisplayToggleTray.CardRects(TwoDisplays, tray.Bounds.Width)[0].Center, window)!.Value;
+        var to = strip.TranslatePoint(new Point(2, strip.Bounds.Height / 2), window)!.Value;
+
+        window.MouseDown(from, MouseButton.Left);
+        window.MouseMove(new Point(from.X, from.Y - 20));
+        window.MouseMove(to);
+        Assert.Equal(2, strip.DraggingStop);
+        window.MouseUp(to, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new[] { 2, 1 }, strip.StopNumbers);
+        DisplayToggleSettings.Reset(Tablet);
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void TheKeyboard_MovesAStop_AndTakesItOut()
     {
@@ -211,13 +272,13 @@ public class DisplayToggleTabTests
         Dispatcher.UIThread.RunJobs();
         var line = view.FindControl<TextBlock>("DisplayToggleShortcut")!;
         Assert.True(line.IsEffectivelyVisible);
-        Assert.Equal("No shortcut is set. One shortcut works for every tablet.", line.Text);
+        Assert.Equal("No shortcut is set.", line.Text);
 
         dialogs.HotkeyResult = new HotkeyChord(KeyModifiers.Control | KeyModifiers.Alt, Key.M);
         await hotkeys.AssignMonitorHotkeyCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
         Assert.StartsWith($"{dialogs.HotkeyResult.Display} moves to the next display, and ", line.Text);
-        Assert.Contains(" goes back. The shortcut is the same for every tablet.", line.Text);
+        Assert.EndsWith(" goes back.", line.Text);
 
         view.FindControl<Button>("DisplayToggleHotkeysLink")!.Command!.Execute(null);
         Assert.Equal(1, opened);

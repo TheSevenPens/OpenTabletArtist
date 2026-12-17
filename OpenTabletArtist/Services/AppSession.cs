@@ -367,32 +367,32 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         // print. Save and Revert hide then too, so the footer is empty until the reload.
         : SettingsPaused ? ""
         : SaveState switch
-    {
-        SettingsSaveState.Applying => "Applying…",
-        SettingsSaveState.Unsaved => "Unsaved changes",
-        SettingsSaveState.Saving => "Saving…",
-        // Saved says nothing, because there is nothing to say: every edit is already live on the driver,
-        // and the only question this line answers is whether anything would be lost by a restart. An
-        // artist who has just pressed Save watches "Saving…" turn into silence, which is the answer.
-        // "Applied — not saved" tried to explain the whole model in four words and mostly raised the
-        // question of what "applied" meant; "Unsaved changes" names the one thing at stake.
-        SettingsSaveState.Saved => "",
-        SettingsSaveState.Failed => "Save failed",
-        SettingsSaveState.ApplyFailed => "Change not applied",
-        // Nothing: the daemon's own place at the start of the status bar already says "Not connected".
-        SettingsSaveState.Disconnected => "",
-        // The two below are for when one of these states outlives its pause; while paused the line is
-        // silent (above). Short lines, because this one shares a row with the other save states.
-        //
-        // Not "somebody else edited them": the driver does this to itself. Attaching a tablet it has not
-        // seen before makes it generate a profile and write its own settings back (DetectTablets then
-        // SetSettings, and ProfileCollection.GetProfile adds the missing one), which the next observation
-        // reads as a difference like any other. Naming an editor would be wrong most of the time and
-        // would send the artist looking for an application that is not running (#919).
-        SettingsSaveState.ChangedElsewhere => "Reload settings to continue",
-        SettingsSaveState.CouldNotCheck => "Reload settings",
-        _ => "",
-    };
+        {
+            SettingsSaveState.Applying => "Applying…",
+            SettingsSaveState.Unsaved => "Unsaved changes",
+            SettingsSaveState.Saving => "Saving…",
+            // Saved says nothing, because there is nothing to say: every edit is already live on the driver,
+            // and the only question this line answers is whether anything would be lost by a restart. An
+            // artist who has just pressed Save watches "Saving…" turn into silence, which is the answer.
+            // "Applied — not saved" tried to explain the whole model in four words and mostly raised the
+            // question of what "applied" meant; "Unsaved changes" names the one thing at stake.
+            SettingsSaveState.Saved => "",
+            SettingsSaveState.Failed => "Save failed",
+            SettingsSaveState.ApplyFailed => "Change not applied",
+            // Nothing: the daemon's own place at the start of the status bar already says "Not connected".
+            SettingsSaveState.Disconnected => "",
+            // The two below are for when one of these states outlives its pause; while paused the line is
+            // silent (above). Short lines, because this one shares a row with the other save states.
+            //
+            // Not "somebody else edited them": the driver does this to itself. Attaching a tablet it has not
+            // seen before makes it generate a profile and write its own settings back (DetectTablets then
+            // SetSettings, and ProfileCollection.GetProfile adds the missing one), which the next observation
+            // reads as a difference like any other. Naming an editor would be wrong most of the time and
+            // would send the artist looking for an application that is not running (#919).
+            SettingsSaveState.ChangedElsewhere => "Reload settings to continue",
+            SettingsSaveState.CouldNotCheck => "Reload settings",
+            _ => "",
+        };
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDiscardedChangeNotice))]
     [NotifyPropertyChangedFor(nameof(HasSettingsNotice))]
@@ -713,6 +713,10 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     public Settings? CurrentSettings => _workspace?.Current;
     public event Action? DataLoaded;
 
+    /// <summary>Gives a tablet that is new its first setup. Awaited during a load, after the driver's settings are read
+    /// and before <see cref="DataLoaded"/>, so nothing is shown the driver's default first.</summary>
+    internal Func<Task>? SetUpNewTablets { get; set; }
+
     /// <param name="session">
     /// The library session: one connection, and the one settings authority over it. Taken rather than
     /// built here so a test can supply one over a daemon that is not there — and taken whole, because
@@ -804,8 +808,24 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         // event fires off the RPC thread); the load gate coalesces a burst of events into one load.
         _session.Capabilities.TabletsChanged += () => Dispatcher.UIThread.InvokeAsync(() =>
         {
+            _unlistedLoads = 0;
             if (IsConnected) _ = LoadDataAsync();
         });
+    }
+
+    /// <summary>How long to leave the driver to give a tablet it has just found its settings.</summary>
+    internal TimeSpan NewTabletDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+    private const int MaxUnlistedLoads = 10;
+    private int _unlistedLoads;
+
+    /// <summary>The driver announces a tablet before it makes settings for it. A load in between finds the tablet
+    /// without them, and the next one was the poll, up to 30 seconds later: until then a new tablet wasn't listed and
+    /// the pen ran over every display. So load again shortly, a limited number of times.</summary>
+    private async Task LoadAgainForNewTabletAsync()
+    {
+        if (++_unlistedLoads > MaxUnlistedLoads) return;
+        await Task.Delay(NewTabletDelay);
+        if (IsConnected) await LoadDataAsync();
     }
 
     /// <summary>Does the daemon's own HID enumeration contain a tablet it has a configuration for?
@@ -1186,6 +1206,16 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
                                 "OTD daemon settings refreshed. It changed them and you had nothing unsaved "
                                 + "in progress, so this page now shows what it holds.";
                         SettingsReplaced?.Invoke();
+                    }
+                    // Before anyone is shown the tablet. Not over input that isn't applied yet, or a pause that waits
+                    // for an answer; the next load tries again.
+                    if (SetUpNewTablets is { } setUp && !workspace.IsPaused && !workspace.HasPendingApply && EditingIsIdle())
+                    {
+                        await setUp();
+                        if (Obsolete() || !ReferenceEquals(workspace, _workspace)) return;
+                    }
+                    if (refreshed.ChangedTheBaseline)
+                    {
                         PublishSettings();
                         SaveState = SettingsSaveState.None;
                     }
@@ -1196,26 +1226,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             var settings = CurrentSettings;
             if (settings != null)
             {
-                Profiles = settings.Profiles
-                    .Select(p =>
-                    {
-                        bool detected = detectedNames.Contains(p.Tablet);
-                        // lastSeen stays null when this tablet has never been observed connected
-                        // while the helper was running — there's no timestamp we could know (#138).
-                        DateTime? lastSeen = null;
-                        // Prefer the normalized key; fall back to the pre-#138 exact-case key so
-                        // history written before the lowercase migration isn't lost (re-detection
-                        // rewrites it under the normalized key). (Cursor nit on #142.)
-                        var stored = string.IsNullOrEmpty(p.Tablet)
-                            ? null
-                            : AppSettings.Get(LastSeenKey(p.Tablet)) ?? AppSettings.Get($"LastSeen:{p.Tablet}");
-                        if (stored != null && DateTime.TryParse(stored, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt))
-                            lastSeen = dt;
-                        if (detected)
-                            lastSeen = DateTime.Now;
-                        return new ProfileItem(p, detected, lastSeen);
-                    })
-                    .ToList();
+                Profiles = ProfileItems(settings);
 
                 if (Profiles.Count > 0)
                 {
@@ -1242,6 +1253,12 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
 
             if (Obsolete()) return;
             DataLoaded?.Invoke();
+
+            if (settings != null && detectedNames.Any(name =>
+                    settings.Profiles.All(p => !string.Equals(p.Tablet, name, StringComparison.OrdinalIgnoreCase))))
+                _ = LoadAgainForNewTabletAsync();
+            else
+                _unlistedLoads = 0;
 
             // Make sure our pressure-curve plugin is installed in the app-owned daemon (once per
             // connection). Fire-and-forget so it can't stall the load.
@@ -1356,12 +1373,25 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         return outcome;
     }
 
+    /// <summary>The tablets as the pages show them. The same after an apply as after a load: an apply used to leave out
+    /// when the others were last seen, and the home list lost their status and its order until the next load.</summary>
+    private List<ProfileItem> ProfileItems(Settings settings) => settings.Profiles.Select(p =>
+    {
+        bool detected = DetectedTablets.Any(t => string.Equals(t.Name, p.Tablet, StringComparison.OrdinalIgnoreCase));
+        if (detected) return new ProfileItem(p, true, DateTime.Now);
+        // Null when this tablet has never been seen connected while the app was running: there's no time we could
+        // know (#138). The exact-case key is the one used before that fix; a detection rewrites it.
+        var stored = string.IsNullOrEmpty(p.Tablet) ? null
+            : AppSettings.Get(LastSeenKey(p.Tablet)) ?? AppSettings.Get($"LastSeen:{p.Tablet}");
+        return new ProfileItem(p, false, DateTime.TryParse(stored, null,
+            System.Globalization.DateTimeStyles.RoundtripKind, out var seen) ? seen : null);
+    }).ToList();
+
     private void PublishSettings()
     {
         if (CurrentSettings is { } settings)
         {
-            Profiles = settings.Profiles.Select(p => new ProfileItem(p,
-                DetectedTablets.Any(t => t.Name == p.Tablet), null)).ToList();
+            Profiles = ProfileItems(settings);
             var modePath = settings.Profiles.FirstOrDefault()?.OutputMode?.Path;
             OutputMode = modePath?.Split('.').LastOrDefault() ?? "Unknown";
             HasWindowsInk = PenOutput.IsWindowsInk(modePath);

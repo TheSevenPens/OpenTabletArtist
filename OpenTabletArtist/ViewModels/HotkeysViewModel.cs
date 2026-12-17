@@ -38,16 +38,15 @@ public partial class HotkeysViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(MonitorHotkeySentence));
     }
 
-    /// <summary>What the display toggle tab says about the shortcut: what it does, and that it is the same for
-    /// every tablet. It is set here, with the other hotkeys. A shortcut that already holds Shift has no way back.</summary>
+    /// <summary>What the display toggle tab says about the shortcut: what it does. It is set here, with the other hotkeys. A shortcut that already holds Shift has no way back.</summary>
     public string MonitorHotkeySentence
     {
         get
         {
-            if (!HasMonitorHotkey) return "No shortcut is set. One shortcut works for every tablet.";
+            if (!HasMonitorHotkey) return "No shortcut is set.";
             var back = _monitor.GetChord() is { } chord && MonitorCycleHotkeys.BackChord(chord) is { } b
                 ? $", and {b.Display} goes back" : "";
-            return $"{MonitorHotkeyDisplay} moves to the next display{back}. The shortcut is the same for every tablet.";
+            return $"{MonitorHotkeyDisplay} moves to the next display{back}.";
         }
     }
 
