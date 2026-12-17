@@ -99,7 +99,7 @@ public class PageMenuTests
 
         Assert.Equal(["DRIVER", "APP", "HEALTH", "home", "tablet", "pen", "scribble", "presets"],
             Words(view).Select(w => Word(w).Text));
-        Assert.All(Words(view), w => Assert.Equal(w.Classes.Contains("page") ? 34 : 12, Word(w).FontSize));
+        Assert.All(Words(view), w => Assert.Equal(w.Classes.Contains("page") ? 34 : 13, Word(w).FontSize));
         // Clear of the window's own four buttons (not drawn headless; measured live at 187), and level with them.
         var corner = In(view.FindControl<ItemsControl>("Corner")!, window);
         Assert.True(corner.Right <= 1100 - 190 && corner.Bottom <= 34, $"{corner}");
@@ -107,8 +107,8 @@ public class PageMenuTests
         window.Close();
     }
 
-    /// <summary>The page on screen is marked wherever its word is: by color in the large words, whose shape must not
-    /// change, and by color and weight in the small ones.</summary>
+    /// <summary>The page on screen is marked by color alone, in the large words and in the small ones: a change of weight
+    /// looks like a change of size.</summary>
     [AvaloniaTheory]
     [InlineData("TABLET", nameof(FontWeight.Light))]
     [InlineData("DRIVER", nameof(FontWeight.Bold))]
@@ -119,7 +119,7 @@ public class PageMenuTests
         var off = Words(view).First(w => w.IsChecked != true && w.Classes.Contains("page") == on.Classes.Contains("page"));
 
         Assert.Equal(page, Word(on).Text, ignoreCase: true);
-        Assert.Equal(weight, Word(on).FontWeight.ToString());
+        Assert.Equal((weight, weight), (Word(on).FontWeight.ToString(), Word(off).FontWeight.ToString()));
         Assert.NotEqual(Word(off).Foreground!.ToString(), Word(on).Foreground!.ToString());
         window.Close();
     }

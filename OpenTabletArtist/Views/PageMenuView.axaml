@@ -25,7 +25,7 @@
                       Margin="0,2,204,0" AutomationProperties.Name="Setup and health">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="14" />
+                    <StackPanel Orientation="Horizontal" Spacing="16" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>

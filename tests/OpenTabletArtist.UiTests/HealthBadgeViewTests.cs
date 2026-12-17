@@ -78,11 +78,12 @@ public class HealthBadgeViewTests
         window.Close();
     }
 
-    /// <summary>The tiers are told apart by tint as well as shape.</summary>
+    /// <summary>The tiers are told apart by color as well as shape, and the white icon and number can be read on every
+    /// one of them.</summary>
     [AvaloniaFact]
-    public void EachTier_HasItsOwnBorder()
+    public void EachTier_IsASolidBoxOfItsOwn_WithWhiteOnIt()
     {
-        var borders = new[]
+        var boxes = new[]
         {
             HealthBadgeTier.Information, HealthBadgeTier.Recommendation,
             HealthBadgeTier.Misconfigured, HealthBadgeTier.Broken,
@@ -91,12 +92,20 @@ public class HealthBadgeViewTests
             var tab = Tab(tier, 1);
             var window = HarnessTests.Show(tab);
             var badge = tab.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_Badge");
-            var color = ((Avalonia.Media.ISolidColorBrush)badge.BorderBrush!).Color;
+            var color = Solid(badge.Background);
+            Assert.Equal(255, color.A);
+            Assert.True(1.05 / (Luminance(color) + 0.05) >= 4.5, $"{tier}: white can't be read on {color}");
+            Assert.Equal(Avalonia.Media.Colors.White, Solid(badge.GetVisualDescendants().OfType<TextBlock>().Single().Foreground));
+            Assert.Equal(Avalonia.Media.Colors.White, Solid(badge.GetVisualDescendants().OfType<PathIcon>().Single(i => i.IsVisible).Foreground));
             window.Close();
             return color;
         }).ToList();
 
-        Assert.Equal(borders.Count, borders.Distinct().Count());
+        Assert.Equal(boxes.Count, boxes.Distinct().Count());
+
+        static Avalonia.Media.Color Solid(Avalonia.Media.IBrush? brush) => ((Avalonia.Media.ISolidColorBrush)brush!).Color;
+        static double Luminance(Avalonia.Media.Color c) => 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
+        static double Linear(byte v) => v <= 10 ? v / 255.0 / 12.92 : Math.Pow((v / 255.0 + 0.055) / 1.055, 2.4);
     }
 
     /// <summary>The badge is part of the tab: pressing it is pressing the tab, so one click goes where the

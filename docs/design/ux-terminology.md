@@ -72,9 +72,8 @@ Hold these when adding or renaming UI:
    `TypePivotSize` (small capitals). The page menu is the largest type on screen. Section headings inside a tab are
    at `TypeSectionSize`, in lower case like the page menu, so they read as titles and not as more tabs.
 4. **Selection is never an underline.** The large words take the accent color alone, because a heavier weight
-   visibly changes their shape. Tabs and subtabs are all bold, and the selected one differs in color only:
-   with the others at a normal weight the row looked like two sizes of type. The corner pages are normal, and the
-   selected one bold.
+   visibly changes their shape. Corner pages, tabs and subtabs are all bold, and the selected one differs in
+   color only: with the others at a normal weight the row looked like two sizes of type.
 5. **A page earns a tab menu by having something to divide.** Home and Scribble have none, and that is
    the normal case for a page with one job — not an omission to fix.
 6. **One scope per page** (#1127). A setting goes on the page whose scope it has, not beside the feature
