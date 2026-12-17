@@ -354,7 +354,10 @@ public sealed class AppTray : IDisposable
             warn: message => Trace.TraceWarning(message));
 
         Dispose();
-        _desktop.Shutdown(); // closes the window (→ MainViewModel.Dispose) and exits the app
+        // Closed here rather than left to Shutdown, which only closes windows that have been opened: after a
+        // background start nothing may have opened this one, and MainViewModel.Dispose runs when it closes.
+        _window.Close();
+        _desktop.Shutdown();
     }
 
     public void Dispose()
