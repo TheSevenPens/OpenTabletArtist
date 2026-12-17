@@ -93,7 +93,9 @@ public static class DisplayMappingApplier
     /// <summary>Set the active-area <paramref name="rotationDeg"/> (0/90/180/270) and re-fit the tablet
     /// area so it still fills the currently-mapped display without distortion — for 90/270 the area
     /// shrinks to the largest that fits the tablet once rotated (#199). Returns true if a rotation was
-    /// written (the area is only re-fitted when the profile maps cleanly to a single monitor).</summary>
+    /// written (the area is only re-fitted when the profile maps cleanly to a single monitor).
+    /// The angle goes to the relative (Mouse-like) settings too: OTD keeps a separate rotation there, and the
+    /// Mapping tab has one control for both (#1117).</summary>
     public static bool ApplyRotation(Profile profile, (float Width, float Height)? digitizer,
         int rotationDeg, IReadOnlyList<DisplayInfo> displays)
     {
@@ -101,6 +103,7 @@ public static class DisplayMappingApplier
         if (abs?.Tablet == null) return false;
 
         abs.Tablet.Rotation = rotationDeg;
+        (profile.RelativeModeSettings ??= RelativeModeSettings.GetDefaults()).RelativeRotation = rotationDeg;
 
         float fullWidth = digitizer?.Width ?? abs.Tablet.Width;
         float fullHeight = digitizer?.Height ?? abs.Tablet.Height;
@@ -115,6 +118,18 @@ public static class DisplayMappingApplier
         abs.Tablet.Y = area.Y;
         abs.LockAspectRatio = true;
         return true;
+    }
+
+    /// <summary>Gives a relative (Mouse-like) profile the tablet's rotation when it has none of its own: one turned
+    /// in an absolute mode and then switched, or turned before OTA wrote both (#1117). A relative rotation that is
+    /// already set is kept, because OTD's own UI can set it separately, and absolute profiles are left alone.</summary>
+    public static void FillRelativeRotation(Profile profile)
+    {
+        if (!OtdHealth.PenOutput.IsRelativeMode(profile.OutputMode?.Path)) return;
+        if (profile.AbsoluteModeSettings?.Tablet is not { } tablet) return;
+        float rotation = (tablet.Rotation % 360f + 360f) % 360f;
+        if (rotation == 0f || profile.RelativeModeSettings is { RelativeRotation: not 0f }) return;
+        (profile.RelativeModeSettings ??= RelativeModeSettings.GetDefaults()).RelativeRotation = rotation;
     }
 
     /// <summary>The display this profile is currently mapped to (a full-monitor match against the

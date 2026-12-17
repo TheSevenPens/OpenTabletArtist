@@ -8,6 +8,8 @@ public static class OtaSettingsPolicy
     public static void Prepare(Settings workingCopy, bool ownedDaemon)
     {
         ProfileFilterMaintenance.CleanLegacyFilters(workingCopy);
+        foreach (var profile in workingCopy.Profiles ?? [])
+            if (profile != null) Domain.DisplayMappingApplier.FillRelativeRotation(profile);
         if (ownedDaemon) ProfileFilterMaintenance.DisableUnapprovedFilters(workingCopy);
     }
 }
