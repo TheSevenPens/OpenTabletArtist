@@ -517,24 +517,20 @@
             <Style Selector="^:checked /template/ TextBlock#Word"><Setter Property="FontWeight" Value="Bold" /></Style>
         </ControlTheme>
 
-        <!-- PivotTab: a tab under the page menu, or a subtab at the right of the page, in small capitals. The selected
-             one takes the accent color and a bold weight: at this size color alone is too quiet. Unlike the page
-             menu's large words (#nav-weight), the bold form is barely a different shape here, and Reserve holds its
-             width so nothing beside it moves. -->
+        <!-- PivotTab: a tab under the page menu, or a subtab at the right of the page, in small capitals. All of
+             them are bold and only the selected one takes the accent color: with the others at a normal weight, the
+             row looked like two sizes of lettering. -->
         <ControlTheme x:Key="PivotTab" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
             <Setter Property="FontSize" Value="{DynamicResource TypePivotSize}" />
-            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Margin" Value="0,0,16,0" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <Panel Background="{TemplateBinding Background}">
-                        <TextBlock x:Name="Reserve" Opacity="0" VerticalAlignment="Center" FontWeight="Bold"
-                                   FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
-                                   Text="{TemplateBinding Content, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
                         <TextBlock x:Name="Word" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"
                                    FontWeight="{TemplateBinding FontWeight}"
                                    FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
@@ -543,8 +539,6 @@
                 </ControlTemplate>
             </Setter>
             <Style Selector="^ /template/ TextBlock#Word"><Setter Property="LetterSpacing" Value="0.4" /></Style>
-            <Style Selector="^ /template/ TextBlock#Reserve"><Setter Property="LetterSpacing" Value="0.4" /></Style>
-            <Style Selector="^:checked /template/ TextBlock#Word"><Setter Property="FontWeight" Value="Bold" /></Style>
             <Style Selector="^:pointerover /template/ TextBlock#Word">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             </Style>

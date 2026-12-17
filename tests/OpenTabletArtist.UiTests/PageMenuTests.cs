@@ -227,10 +227,10 @@ public class PageMenuTests
         window.Close();
     }
 
-    /// <summary>Tabs are small capitals on one line even when a tablet shows every one of them, and the bold of the
-    /// selected tab doesn't move the others.</summary>
+    /// <summary>Tabs are small capitals on one line even when a tablet shows every one of them. They are lettered
+    /// alike, so the row doesn't look like two sizes of type, and color alone marks the selected one.</summary>
     [AvaloniaFact]
-    public void Tabs_FitOneLineInTheSmallestWindow_AndStayPut()
+    public void Tabs_FitOneLineInTheSmallestWindow_AndDifferOnlyInColor()
     {
         var row = new WrapPanel();
         foreach (var t in new[] { "basics", "mapping", "display toggle", "calibration", "buttons", "wheels", "filters", "json" })
@@ -245,8 +245,10 @@ public class PageMenuTests
         tab.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("DISPLAY TOGGLE", Word(tab).Text);
-        Assert.Equal(13, Word(tab).FontSize);
-        Assert.Equal(FontWeight.Bold, Word(tab).FontWeight);
+        Assert.All(row.Children, c => Assert.Equal((13d, FontWeight.Bold), (Word(c).FontSize, Word(c).FontWeight)));
+        var colors = row.Children.Select(c => Word(c).Foreground!.ToString()).ToArray();
+        Assert.Single(colors, c => c == colors[2]);
+        Assert.Equal(2, colors.Distinct().Count());
         Assert.Equal(before, row.Children.Select(c => c.Bounds));
         window.Close();
     }
