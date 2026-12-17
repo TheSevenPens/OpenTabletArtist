@@ -462,7 +462,7 @@ public sealed class DisplayToggleFilmstrip : Control
         double t = g.TextScale;
         bool hot = _dropIndex != null && _dragStop != null;
         var pen = new Pen(hot ? new SolidColorBrush(accent) : DiagramDrawing.Neutral(ink, 0x55), 1.5)
-            { DashStyle = new DashStyle([4, 3], 0) };
+        { DashStyle = new DashStyle([4, 3], 0) };
         var back = hot ? new SolidColorBrush(accent, 0.10) : fill;
         ctx.DrawRectangle(back, pen, new RoundedRect(frame, 8 * t));
         var title = DiagramDrawing.Text("nothing here yet", 12 * t, DiagramDrawing.Neutral(ink, 0xD0));

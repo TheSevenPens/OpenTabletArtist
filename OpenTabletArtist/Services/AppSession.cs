@@ -367,32 +367,32 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         // print. Save and Revert hide then too, so the footer is empty until the reload.
         : SettingsPaused ? ""
         : SaveState switch
-    {
-        SettingsSaveState.Applying => "Applying…",
-        SettingsSaveState.Unsaved => "Unsaved changes",
-        SettingsSaveState.Saving => "Saving…",
-        // Saved says nothing, because there is nothing to say: every edit is already live on the driver,
-        // and the only question this line answers is whether anything would be lost by a restart. An
-        // artist who has just pressed Save watches "Saving…" turn into silence, which is the answer.
-        // "Applied — not saved" tried to explain the whole model in four words and mostly raised the
-        // question of what "applied" meant; "Unsaved changes" names the one thing at stake.
-        SettingsSaveState.Saved => "",
-        SettingsSaveState.Failed => "Save failed",
-        SettingsSaveState.ApplyFailed => "Change not applied",
-        // Nothing: the daemon's own place at the start of the status bar already says "Not connected".
-        SettingsSaveState.Disconnected => "",
-        // The two below are for when one of these states outlives its pause; while paused the line is
-        // silent (above). Short lines, because this one shares a row with the other save states.
-        //
-        // Not "somebody else edited them": the driver does this to itself. Attaching a tablet it has not
-        // seen before makes it generate a profile and write its own settings back (DetectTablets then
-        // SetSettings, and ProfileCollection.GetProfile adds the missing one), which the next observation
-        // reads as a difference like any other. Naming an editor would be wrong most of the time and
-        // would send the artist looking for an application that is not running (#919).
-        SettingsSaveState.ChangedElsewhere => "Reload settings to continue",
-        SettingsSaveState.CouldNotCheck => "Reload settings",
-        _ => "",
-    };
+        {
+            SettingsSaveState.Applying => "Applying…",
+            SettingsSaveState.Unsaved => "Unsaved changes",
+            SettingsSaveState.Saving => "Saving…",
+            // Saved says nothing, because there is nothing to say: every edit is already live on the driver,
+            // and the only question this line answers is whether anything would be lost by a restart. An
+            // artist who has just pressed Save watches "Saving…" turn into silence, which is the answer.
+            // "Applied — not saved" tried to explain the whole model in four words and mostly raised the
+            // question of what "applied" meant; "Unsaved changes" names the one thing at stake.
+            SettingsSaveState.Saved => "",
+            SettingsSaveState.Failed => "Save failed",
+            SettingsSaveState.ApplyFailed => "Change not applied",
+            // Nothing: the daemon's own place at the start of the status bar already says "Not connected".
+            SettingsSaveState.Disconnected => "",
+            // The two below are for when one of these states outlives its pause; while paused the line is
+            // silent (above). Short lines, because this one shares a row with the other save states.
+            //
+            // Not "somebody else edited them": the driver does this to itself. Attaching a tablet it has not
+            // seen before makes it generate a profile and write its own settings back (DetectTablets then
+            // SetSettings, and ProfileCollection.GetProfile adds the missing one), which the next observation
+            // reads as a difference like any other. Naming an editor would be wrong most of the time and
+            // would send the artist looking for an application that is not running (#919).
+            SettingsSaveState.ChangedElsewhere => "Reload settings to continue",
+            SettingsSaveState.CouldNotCheck => "Reload settings",
+            _ => "",
+        };
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDiscardedChangeNotice))]
     [NotifyPropertyChangedFor(nameof(HasSettingsNotice))]

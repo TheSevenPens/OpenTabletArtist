@@ -71,7 +71,8 @@ public class NewTabletTests
         var daemon = new FakeDaemonTransport { Settings = With("Old") };
         daemon.GetSettingsHandler = async () => { await Task.Yield(); return daemon.Settings; };
         var app = new AppSession(FakeSession.Over(daemon, new MemorySettingsFileStore { Saved = With("Old") }),
-            new FakeLifecycle()) { HasPendingEditorInput = typing };
+            new FakeLifecycle())
+        { HasPendingEditorInput = typing };
         app.SetUpNewTablets = new TabletAutoMapper(app, app, app, () => "", _ => { }).MapNewTabletsAsync;
         daemon.Reconnect();
         await PumpUntil(() => app.Profiles.Count == 1);
