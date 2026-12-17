@@ -30,9 +30,7 @@ public partial class App : Application
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
 
             var window = new MainWindow();
-            desktop.MainWindow = window;
-            if (!Program.LaunchInBackground)
-                window.Show();
+            AttachMainWindow(desktop, window, Program.LaunchInBackground);
 
             if (window.DataContext is ViewModels.MainViewModel vm)
                 _tray = new AppTray(desktop, window, vm.Connection, vm.DeviceData, vm.SettingsCoordinator,
@@ -50,5 +48,24 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Make <paramref name="window"/> the app's main window, showing it unless this is a background
+    /// (sign-in) launch, which starts in the tray (#381).</summary>
+    /// <remarks>
+    /// Not calling <c>Show</c> is not enough to keep it hidden: the desktop lifetime shows whatever
+    /// <c>MainWindow</c> holds as it starts, so a background launch opened the window anyway (#1013). It is
+    /// therefore assigned only once the lifetime is running. It does still have to be assigned, because
+    /// dialogs take their owner from it, including the unsaved-settings question the tray's Quit asks.
+    /// </remarks>
+    internal static void AttachMainWindow(IClassicDesktopStyleApplicationLifetime desktop, Avalonia.Controls.Window window, bool background)
+    {
+        if (background)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.MainWindow = window);
+            return;
+        }
+        desktop.MainWindow = window;
+        window.Show();
     }
 }
