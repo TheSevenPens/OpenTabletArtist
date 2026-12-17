@@ -100,9 +100,9 @@ public class PageMenuTests
         Assert.Equal(["DRIVER", "APP", "HEALTH", "home", "tablet", "pen", "scribble", "presets"],
             Words(view).Select(w => Word(w).Text));
         Assert.All(Words(view), w => Assert.Equal(w.Classes.Contains("page") ? 34 : 12, Word(w).FontSize));
-        // Clear of the window's own buttons, and level with them.
+        // Clear of the window's own four buttons (not drawn headless; measured live at 187), and level with them.
         var corner = In(view.FindControl<ItemsControl>("Corner")!, window);
-        Assert.True(corner.Right <= 1100 - 150 && corner.Bottom <= 34, $"{corner}");
+        Assert.True(corner.Right <= 1100 - 190 && corner.Bottom <= 34, $"{corner}");
         Assert.DoesNotContain(errors.Messages, m => !m.Contains("Badge"));
         window.Close();
     }

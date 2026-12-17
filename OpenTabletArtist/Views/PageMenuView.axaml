@@ -19,9 +19,10 @@
 
          No background: the empty parts must let a press through to the strip below that drags the window. -->
     <Panel>
-        <!-- The corner. Right margin: the window's minimize, maximize and close buttons. -->
+        <!-- The corner. Right margin: the window's own buttons, which Avalonia draws over the page. There are four
+             (full screen, minimize, maximize, close), about 190 wide together, and they are not in headless renders. -->
         <ItemsControl x:Name="Corner" ItemsSource="{Binding CornerPages}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="0,2,152,0" AutomationProperties.Name="Setup and health">
+                      Margin="0,2,204,0" AutomationProperties.Name="Setup and health">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Orientation="Horizontal" Spacing="14" />
