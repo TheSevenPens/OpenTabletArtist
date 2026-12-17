@@ -25,7 +25,7 @@ public class AppSessionLifecycleTests
         public bool HasBundledDaemon() => false;
         public string? FindExe() => "fake-daemon.exe";
         public bool IsRunning() => false;
-        public string? Launch(string? executablePath = null) { LaunchCount++; return null; }                 // no real process — never connects
+        public Task<string?> LaunchAsync(string? executablePath = null) { LaunchCount++; return Task.FromResult<string?>(null); }                 // no real process — never connects
         public int StopPidCount { get; private set; }
         public bool Stop(int processId) { StopPidCount++; return true; }
         public void StopAll() => StopAllCount++;
@@ -44,7 +44,7 @@ public class AppSessionLifecycleTests
         public bool HasBundledDaemon() => false;
         public string? FindExe() => null;
         public bool IsRunning() => false;
-        public string? Launch(string? executablePath = null) { LaunchCount++; return null; }
+        public Task<string?> LaunchAsync(string? executablePath = null) { LaunchCount++; return Task.FromResult<string?>(null); }
         public int StopPidCount { get; private set; }
         public bool Stop(int processId) { StopPidCount++; return true; }
         public void StopAll() => StopAllCount++;
@@ -62,7 +62,7 @@ public class AppSessionLifecycleTests
         public bool HasBundledDaemon() => false;
         public string? FindExe() => "fake-daemon.exe";
         public bool IsRunning() => false;
-        public string? Launch(string? executablePath = null) => Problem;
+        public Task<string?> LaunchAsync(string? executablePath = null) => Task.FromResult<string?>(Problem);
         public bool Stop(int processId) => true;
         public void StopAll() { }
         public string? PathOf(int processId) => null;
