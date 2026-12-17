@@ -151,7 +151,6 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
             PluginVersionMismatch = false;
             PluginUpdateAvailable = false;
             PluginUpdateCheckStatus = "";
-            _health.Refresh(); // reflect an uninstall immediately, not on the next background poll (#317)
             return;
         }
 
@@ -162,7 +161,15 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         PluginVersionMismatch = !PenOutputPluginService.IsCompatible(installed);
 
         RecomputeUpdate();
-        _health.Refresh(); // reflect an install/update immediately, not on the next background poll (#317)
+    }
+
+    /// <summary>Read the installed plugin and have health look again, so an install or removal shows at once and not
+    /// on the next background poll (#317). Not for a data load: health runs on that by itself, and doing it here as
+    /// well ran the whole check three times over.</summary>
+    private void RefreshInstalledStatusAndHealth()
+    {
+        RefreshInstalledStatus();
+        _health.Refresh();
     }
 
     private async Task FetchLatestAsync()
@@ -221,7 +228,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         PluginUpdateCheckStatus = "";
         try
         {
-            RefreshInstalledStatus();
+            RefreshInstalledStatusAndHealth();
             await FetchLatestAsync();
         }
         finally
@@ -284,7 +291,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
                 bundleIncompatible = outcome == PluginInstallOutcome.Incompatible;
             }
 
-            RefreshInstalledStatus();
+            RefreshInstalledStatusAndHealth();
             await FetchLatestAsync();
 
             if (!ok)
@@ -369,7 +376,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
             }
 
             await _session.Daemon.LoadPluginsAsync();
-            RefreshInstalledStatus();
+            RefreshInstalledStatusAndHealth();
 
             await _dialogs.ShowMessageAsync(DialogTitle,
                 ok && !PluginInstalled

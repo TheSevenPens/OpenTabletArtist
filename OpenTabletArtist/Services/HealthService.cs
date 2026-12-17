@@ -254,7 +254,6 @@ public sealed partial class HealthService : ObservableObject, IDisposable
     private async Task CollectAsync(CancellationTokenSource cancellation)
     {
         using (cancellation)
-        using (var diagnostics = new DiagnosticsConnection())
         {
             try
             {
@@ -262,7 +261,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
                 if (_collectForTest != null) report = await _collectForTest(cancellation.Token);
                 else
                 {
-                    var (sources, policy) = HealthCollectionAdapter.Capture(_connection, _device, _dataLoaded, diagnostics);
+                    var (sources, policy) = HealthCollectionAdapter.Capture(_connection, _device, _dataLoaded, _conflicts);
                     report = await HealthCollector.CollectAsync(sources, policy, cancellationToken: cancellation.Token);
                 }
                 if (_disposed || cancellation.IsCancellationRequested) return;

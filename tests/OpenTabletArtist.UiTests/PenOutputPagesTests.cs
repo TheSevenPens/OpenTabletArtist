@@ -39,6 +39,34 @@ public class PenOutputPagesTests
         Tablets = [new("Huion HS611", true, false, OutputModeIsPenPointer: true)],
     };
 
+    /// <summary>Health looks again by itself when data loads. The plugins' own refresh asking for it too ran the whole
+    /// check three times every 30 seconds.</summary>
+    [AvaloniaFact]
+    public async Task ADataLoad_RunsTheHealthCheckOnce()
+    {
+        var daemon = new FakeDaemonTransport();
+        var session = new AppSession(FakeSession.Over(daemon, new MemorySettingsFileStore()), new FakeLifecycle());
+        int checks = 0;
+        using var health = new HealthService(session, session, new DriverConflictMonitor(), _ =>
+        {
+            checks++;
+            return new TaskCompletionSource<OtdHealth.Collector.HealthAnalysisReport>().Task;
+        });
+        using var ink = new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.VMultiWindowsInk);
+        using var pointer = new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.PenPointer);
+        daemon.Reconnect();
+        for (int i = 0; i < 100 && !session.IsConnected; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); await Task.Delay(10); }
+        await session.RefreshAsync();
+
+        int loads = 0;
+        session.DataLoaded += () => loads++;
+        checks = 0;
+        await session.RefreshAsync();
+
+        Assert.True(loads > 0, "the scenario must load data");
+        Assert.Equal(loads, checks);
+    }
+
     [AvaloniaFact]
     public void ThePenOutputColumn_HasOneSectionPerMethod_WithItsStatusAndPluginActions_AndNoPicker()
     {
