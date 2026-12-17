@@ -523,7 +523,7 @@ public class PenTabsTests
         var (window, view) = Page(Vm(NativeAbsolute));
 
         var bar = PressureSegments(view)["Enabled"];
-        var reason = Visible<TextBlock>(view).Single(t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, output.");
+        var reason = Visible<TextBlock>(view).Single(t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, basics.");
 
         Assert.All(PressureSegments(view).Values, r => Assert.False(r.IsEffectivelyEnabled));
         Assert.True(Top(view, bar) < Top(view, reason));
@@ -671,7 +671,7 @@ public class PenTabsTests
         Select(view, "DynamicsTab");
 
         Assert.Contains(Visible<TextBlock>(view),
-            t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, output.");
+            t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, basics.");
         window.Close();
     }
 
@@ -682,7 +682,7 @@ public class PenTabsTests
         Select(view, "DynamicsTab");
 
         Assert.DoesNotContain(Visible<TextBlock>(view),
-            t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, output.");
+            t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, basics.");
         window.Close();
     }
 

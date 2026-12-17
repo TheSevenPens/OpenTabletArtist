@@ -7,14 +7,14 @@ namespace OpenTabletArtist.ViewModels;
 // are top-level types that never touched the editor's fields, so the move is mechanical and
 // the editor is that much smaller to read.
 //
-// The ABOUT tab's spec rows, and the three pure functions that build them from a
+// The basics tab's spec rows, and the three pure functions that build them from a
 
 // TabletAboutInfo. Static and side-effect free, which is why they could move without ceremony.
 
-/// <summary>One label/value row in the tablet ABOUT tab's spec list.</summary>
+/// <summary>One label/value row in the tablet basics tab's spec list.</summary>
 public sealed record TabletFact(string Label, string Value);
 
-/// <summary>Builds the ABOUT tab's rows. Pure: every input arrives as a parameter.</summary>
+/// <summary>Builds the basics tab's rows. Pure: every input arrives as a parameter.</summary>
 public static class TabletAboutFacts
 {
     // Core dimensions — the SPECIFICATIONS card (up to and including the active-area aspect ratio).

@@ -16,7 +16,7 @@ public sealed record PenMethodSection(PenOutputStatus Status, object Plugin, obj
 /// <summary>
 /// The pen-output column of driver › plugins (Windows only): one section per pen-output method, with whether
 /// it is ready, the facts behind that, its plugin's version and actions, and the connected tablets on it. Each tablet picks its own method
-/// on its output tab; nothing here changes a tablet (docs/design/per-tablet-pen-output.md, decision 3).
+/// on its basics tab; nothing here changes a tablet (docs/design/per-tablet-pen-output.md, decision 3).
 /// </summary>
 public sealed partial class PenOutputStatusViewModel : ObservableObject, IDisposable
 {

@@ -79,6 +79,6 @@ own entry, a target in `capture-all.ps1`, and an image reference in the page. Se
 only a screenshot and a caption, so a retake alone brings them up to date; the prose pages
 (`home.md`, `settings/presets-tab.md`, ...) need reading against the new shots.
 
-After the page reorganization (#1127) two captures, `tablet-output` and `app-units`, have no page in the docs
-repo yet, so a run with `-DocsRepo` stops at them until they do. The guide's filters page and its pen basics page
-have no capture any more: filters is a developer view, and basics is split between `tablet-output` and `pen-parts`.
+After the page reorganization (#1127) the capture `app-units` has no page in the docs repo yet, so a run with
+`-DocsRepo` stops at it until it does. The guide's filters page and its pen basics page have no capture any more:
+filters is a developer view, and the pen's basics are split between `tablet-basics` and `pen-parts`.

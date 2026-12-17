@@ -400,13 +400,13 @@ public partial class MappingEditor : ObservableObject, IDisposable
     /// Three decimals, because two cannot tell you what this table exists to tell you. The comparison
     /// people make here is between the two columns, and at two decimals a 16:10 tablet and a 1.602 active
     /// area both read "1.60" — so a real mismatch, which is the thing worth noticing, looks like a match.
-    /// The About tab's ratio already uses three for the same reason.
+    /// The basics tab's ratio already uses three for the same reason.
     /// </remarks>
     public string FullAspectText => TabletArea is { FullHeight: > 0 } a ? (a.FullWidth / a.FullHeight).ToString("0.000") : "—";
     public string UsedAspectText => TabletArea is { EffHeight: > 0 } a ? (a.EffWidth / a.EffHeight).ToString("0.000") : "—";
 
     // In the unit chosen on Settings → Theme → Units. The format lives on TabletAboutInfo so this tab
-    // and the About tab cannot drift apart.
+    // and the basics tab cannot drift apart.
     private static string FormatLength(double mm) => TabletAboutInfo.FormatLength(mm, UnitsSettings.Current);
     private static string FormatSize(double wMm, double hMm) =>
         TabletAboutInfo.FormatSize(wMm, hMm, UnitsSettings.Current);

@@ -8,7 +8,7 @@
          The installed-plugin list on the left; on Windows, the pen-output status on the right: whether each
          pen method is ready, and its plugin's card. That section had its own OUTPUT tab for a while, but it is
          read-only and is about these same plugins, so it sits beside them. -->
-    <!-- Neither MaxWidth nor HorizontalAlignment, matching the tablet About tab and the Developer panes.
+    <!-- Neither MaxWidth nor HorizontalAlignment, matching the tablet basics tab and the Developer panes.
          Both attributes worked against even columns here:
            - "Left" sizes a Grid to its CONTENT, so the star columns divided only what the content needed.
              The plugin list is narrow, so the left column shrank to it and the halves came out lopsided.

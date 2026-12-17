@@ -137,7 +137,7 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                     _ = _session.SwitchTabletToPenOutputAsync(r.TabletName, OtdHealth.PenOutputBackend.VMultiWindowsInk);
                 break;
             case RemediationArea.TabletOutput:
-                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Output);
+                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Basics);
                 break;
             case RemediationArea.DriverCleanup:
                 _openDriverCleanup?.Invoke();
@@ -155,8 +155,8 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                 Daemon.OpenDaemonPageCommand.Execute(null);
                 break;
             case RemediationArea.TabletPenBehavior:
-                // The output mode is on the tablet page's output tab (#1127).
-                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Output);
+                // The output mode is on the tablet page's basics tab (#1127).
+                if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Basics);
                 break;
             case RemediationArea.TabletDisplayMapping:
                 // Deep-link to the tablet's page, on the Display Mapping tab that carries the fix.
@@ -219,7 +219,7 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
 
         var tab = TabFor(link.Area);
         // The output mode is on the tablet page; the pen's own switches are on the pen page.
-        var navigate = tab == TabletDetailTab.Output ? _navigateToTablet : _navigateToPen ?? _navigateToTablet;
+        var navigate = tab == TabletDetailTab.Basics ? _navigateToTablet : _navigateToPen ?? _navigateToTablet;
         navigate(link.TabletName, tab);
     }
 
@@ -229,7 +229,7 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
         RemediationArea.TabletPenInputs => TabletDetailTab.PenInputs,      // pen › tip & buttons
         RemediationArea.TabletPenTilt => TabletDetailTab.PenTilt,          // pen › orientation
         RemediationArea.TabletPenPressure => TabletDetailTab.PenDynamics,  // pen › pressure & smoothing
-        _ => TabletDetailTab.Output,                                       // tablet › output
+        _ => TabletDetailTab.Basics,                                       // tablet › basics
     };
 
     /// <summary>Hidden developer affordance: right-clicking a synthetic ("developer-induced") card clears

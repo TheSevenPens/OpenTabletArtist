@@ -39,7 +39,7 @@ public enum RemediationArea
     VMulti,
     /// <summary>The Driver cleanup page (remove a conflicting manufacturer driver). (#317)</summary>
     DriverCleanup,
-    /// <summary>A specific tablet's output tab (its output mode).</summary>
+    /// <summary>A specific tablet's basics tab (its output mode).</summary>
     TabletPenBehavior,
     /// <summary>A specific tablet's Display Mapping tab (the mapped area isn't a clean single display).</summary>
     TabletDisplayMapping,
@@ -78,7 +78,7 @@ public enum RemediationArea
     /// <summary>One-click fix: move a tablet on Windows Pen Pointer, which this Windows can't run, to Windows
     /// Ink. Changes the output mode only; pressure, tilt and the pen tip are left as they are.</summary>
     SwitchTabletToWindowsInk,
-    /// <summary>Deep-link to a tablet's output tab, which holds its pen-output method.</summary>
+    /// <summary>Deep-link to a tablet's basics tab, which holds its pen-output method.</summary>
     TabletOutput,
 }
 
@@ -92,7 +92,7 @@ public sealed record Remediation(string ActionLabel, RemediationArea Area, strin
 /// (e.g. "Pen › orientation"), and <see cref="Area"/>/<see cref="TabletName"/> drive the navigation.</summary>
 public sealed record HealthLink(string Setting, string Destination, RemediationArea Area, string TabletName = "")
 {
-    /// <summary>Display text: location first, then the setting — e.g. "Tablet › output › Windows Ink is off".
+    /// <summary>Display text: location first, then the setting — e.g. "Tablet › basics › Windows Ink is off".
     /// A row with no destination is just the setting: when every row of a card leads to the same page,
     /// repeating that page's name down the list is noise, not orientation.</summary>
     public string Label => string.IsNullOrEmpty(Destination) ? Setting : $"{Destination} › {Setting}";

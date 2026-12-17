@@ -5,7 +5,7 @@ using OpenTabletArtist.Services;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// The APP page's UNITS tab: which unit lengths are printed in on the tablet's about and mapping tabs. Two bools,
+/// The APP page's UNITS tab: which unit lengths are printed in on the tablet's basics and mapping tabs. Two bools,
 /// one for each radio button, over the one saved value.
 /// </summary>
 public sealed class UnitsViewModel : ObservableObject

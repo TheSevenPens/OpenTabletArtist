@@ -461,7 +461,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
 
     /// <summary>Why the canvas is off, in the words the UI itself uses. Three causes, and the note names the
     /// one that is true: a tablet that is not connected (nothing to map), a movement choice of Mouse-like
-    /// (tablet › output), or neither, where the mapping could not be built for some other reason.
+    /// (tablet › basics), or neither, where the mapping could not be built for some other reason.
     /// Saying "change the movement" to someone whose tablet is already on Normal would send them to fix a
     /// setting that is fine.</summary>
     public string DriverDisabledNote
@@ -478,7 +478,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
     public const string NoTabletNote = "Connect your tablet to draw here.";
 
     public const string MouseLikeNote =
-        "You've chosen Mouse-like (Relative) movement. Under tablet, output, change movement to " +
+        "You've chosen Mouse-like (Relative) movement. Under tablet, basics, change movement to " +
         "Normal (Absolute) to draw here.";
 
     public const string CannotMapNote = "Can't draw here yet. Try unplugging and reconnecting the tablet.";

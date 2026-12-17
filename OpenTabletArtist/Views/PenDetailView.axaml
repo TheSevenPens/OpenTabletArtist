@@ -23,7 +23,7 @@
                        tip & buttons          what each part of the pen does: the tip, the barrel buttons, the eraser
                        pressure & smoothing   the pressure switch and curve, and both kinds of smoothing
                        orientation            whether apps receive the pen's tilt and barrel rotation, with a live picture
-                     How the pen moves and presses is on the tablet page's output tab (#1127): it is a property of the
+                     How the pen moves and presses is on the tablet page's basics tab (#1127): it is a property of the
                      tablet, and it decides which of these apply. -->
                 <WrapPanel Orientation="Horizontal" x:Name="TabRail" VerticalAlignment="Center">
                     <RadioButton Content="tip &amp; buttons" IsChecked="True" x:Name="PartsTab"

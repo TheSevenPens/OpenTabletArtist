@@ -14,13 +14,13 @@ namespace OpenTabletArtist.Services;
 /// <list type="bullet">
 /// <item>The mode switch waits for VMulti to be functional, because Windows Ink without its virtual device
 /// stops the pointer.</item>
-/// <item>The method is per tablet and the user's to change (About › Output): auto-setup never moves a
+/// <item>The method is per tablet and the user's to change (tablet › basics): auto-setup never moves a
 /// tablet from one method to the other.</item>
 /// </list>
 ///
 /// Respects per-tablet opt-outs when the user deliberately chose another output mode (#380). Runs only on a
 /// connected, app-owned daemon; everything is best-effort so a failure just leaves the manual controls
-/// (driver › plugins, the tablet's output tab) in play.
+/// (driver › plugins, the tablet's basics tab) in play.
 /// </summary>
 public sealed class PenOutputAutoSetup : IDisposable
 {

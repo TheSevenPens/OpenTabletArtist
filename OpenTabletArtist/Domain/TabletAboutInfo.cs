@@ -6,7 +6,7 @@ namespace OpenTabletArtist.Domain;
 
 /// <summary>
 /// User-facing tablet facts parsed from the daemon's <c>TabletReference</c> JSON (the same token
-/// <see cref="Services.IDeviceData.Tablets"/> exposes), for the tablet ABOUT tab. Every spec is optional —
+/// <see cref="Services.IDeviceData.Tablets"/> exposes), for the tablet basics tab. Every spec is optional —
 /// a field is null/zero when the config doesn't declare it — so the tab can show only what's known.
 /// Pure and unit-tested; see <see cref="From"/>.
 /// </summary>
@@ -38,7 +38,7 @@ public sealed record TabletAboutInfo
     /// <remarks>
     /// This used to print both units every time, after a metric/imperial toggle on the mapping tab was
     /// removed for making the artist pick a unit in order to read a number. The choice is back as one
-    /// app-wide preference rather than a switch beside each table, so the About and Mapping tabs always
+    /// app-wide preference rather than a switch beside each table, so the Basics and Mapping tabs always
     /// agree, and the shared formatter keeps them from drifting apart.
     /// </remarks>
     public static string FormatLength(double mm, MeasurementUnits units) =>

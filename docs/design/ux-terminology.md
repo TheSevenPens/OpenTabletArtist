@@ -44,7 +44,7 @@ Window
 | Page | Applies to | Tabs | Subtabs |
 |---|---|---|---|
 | **home** | — | — | — |
-| **tablet** | the tablet in the switcher | about · output · mapping · display toggle · calibration · buttons · wheels *(+ filters · diagnostics · json when enabled)* | — |
+| **tablet** | the tablet in the switcher | basics · mapping · display toggle · calibration · buttons · wheels *(+ filters · diagnostics · json when enabled)* | — |
 | **pen** | the tablet in the switcher | tip & buttons · pressure & smoothing · orientation | — |
 | **scribble** | the tablet in the switcher | — | — |
 | **presets** | all tablets | — | — |
@@ -104,7 +104,7 @@ design notes use those names:
 | advanced → drivers | driver → conflicts; VMulti is in driver → plugins |
 | advanced → diagnostics, filters | tablet, same tabs |
 | advanced → dev | app → dev |
-| pen → basics: movement, pressing | tablet → output |
+| pen → basics: movement, pressing | tablet → basics |
 | pen → basics: tip, eraser; pen → buttons | pen → tip & buttons |
 | pen → basics: position smoothing; pen → pressure | pen → pressure & smoothing |
-| tablet → about: pen output | tablet → output |
+| tablet → about, with its pen output | tablet → basics |

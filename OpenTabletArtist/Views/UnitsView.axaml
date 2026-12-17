@@ -20,7 +20,7 @@
                         <TextBlock Classes="Detail" Text="Inches, e.g. 8.8 × 5.8 in" />
                     </StackPanel>
                 </RadioButton>
-                <TextBlock Text="Used for the lengths on the tablet’s about and mapping tabs."
+                <TextBlock Text="Used for the lengths on the tablet’s basics and mapping tabs."
                            Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </c:Section>

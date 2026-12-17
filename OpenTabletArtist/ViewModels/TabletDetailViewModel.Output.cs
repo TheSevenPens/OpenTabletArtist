@@ -13,7 +13,7 @@ namespace OpenTabletArtist.ViewModels;
 /// <summary>Where the tablet page's links lead: pages the shell owns.</summary>
 public sealed record TabletPageLinks(Action OpenHotkeys, Action OpenPlugins);
 
-// The tablet page's output tab (#1127): how the pen moves, how it presses, and which method carries it to Windows.
+// The tablet page's basics tab (#1127): how the pen moves, how it presses, and which method carries it to Windows.
 // The three are one decision (they are all one output mode in OTD, and each limits the others), so they are side by
 // side with every choice in view. They used to be dropdowns on two different pages.
 public partial class TabletDetailViewModel
@@ -64,27 +64,6 @@ public partial class TabletDetailViewModel
 
     [RelayCommand] private void OpenHotkeys() => Links?.OpenHotkeys();
     [RelayCommand] private void OpenPlugins() => Links?.OpenPlugins();
-    [RelayCommand] private void OpenOutputTab() => RequestTab(TabletDetailTab.Output);
-
-    /// <summary>The about tab's "set up as" rows: what the output tab is set to, read-only there.</summary>
-    public IReadOnlyList<TabletFact> SetUpAsFacts =>
-        SetUpAs(IsAbsoluteMode, DisableWindowsInk, PenMethod, CanDisableWindowsInk);
-
-    internal static IReadOnlyList<TabletFact> SetUpAs(bool absolute, bool likeMouse, PenOutputBackend? method, bool onWindows)
-    {
-        var rows = new List<TabletFact> { new("Movement", absolute ? "Normal (Absolute)" : "Mouse-like (Relative)") };
-        if (onWindows)
-        {
-            rows.Add(new("Pressing", likeMouse ? "Presses like a mouse" : "Presses normally"));
-            rows.Add(new("Pen output", method switch
-            {
-                PenOutputBackend.VMultiWindowsInk => PenOutputStatus.WindowsInkName,
-                PenOutputBackend.PenPointer => PenOutputStatus.PenPointerName,
-                _ => "Off",
-            }));
-        }
-        return rows;
-    }
 
     /// <summary>The "what your apps get" rows: pressure, tilt and rotation, and what stands in the way of each.</summary>
     public IReadOnlyList<TabletFact> AppsGetFacts => AppsGet(PenMethod, DisablePressure, DisableTilt, DisableRotation, PenMethodReady);
@@ -144,7 +123,7 @@ public partial class TabletDetailViewModel
     }
 
     /// <summary>Show the saved output mode on the cards and in the lines under them.</summary>
-    private void RefreshOutputTab()
+    private void RefreshOutputChoices()
     {
         bool penOutput = PenMethod != null;
         NormalMovementCard.Show(IsAbsoluteMode);
@@ -154,7 +133,6 @@ public partial class TabletDetailViewModel
         WindowsInkCard.Show(PenMethod == PenOutputBackend.VMultiWindowsInk, penOutput);
         PenPointerCard.Show(PenMethod == PenOutputBackend.PenPointer, penOutput
             && CanSwitchPenMethod(PenOutputBackend.PenPointer, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported));
-        OnPropertyChanged(nameof(SetUpAsFacts));
         NotifyOutputStatus();
     }
 

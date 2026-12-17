@@ -11,10 +11,10 @@ using Xunit;
 
 namespace OpenTabletArtist.Tests;
 
-/// <summary>The tablet page's output tab (#1127): which of its six choices are lit and can be picked, what it says
+/// <summary>The tablet page's basics tab (#1127): which of its six choices are lit and can be picked, what it says
 /// apps receive, and the one sentence under them.</summary>
 [Collection(DisplayEnumeratorCollection.Name)]
-public class OutputTabTests
+public class OutputChoicesTests
 {
     private const string NativeAbsolute = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
     private const PenOutputBackend Ink = PenOutputBackend.VMultiWindowsInk, Pointer = PenOutputBackend.PenPointer;
@@ -130,16 +130,4 @@ public class OutputTabTests
     public void TheStatus_SaysWhatIsBroken_ThenWhatIsDimmed_ThenThatItIsReady(
         PenOutputBackend? method, bool relative, bool? supported, bool? ready, string expected) =>
         Assert.Equal(expected, TabletDetailViewModel.OutputStatusFor(method, relative, supported, ready));
-
-    // ── About › set up as ──────────────────────────────────────────
-
-    [Fact]
-    public void SetUpAs_NamesTheThreeChoices_AndOnlyMovementOffWindows()
-    {
-        Assert.Equal(["Normal (Absolute)", "Presses normally", "Windows Ink (VMulti)"],
-            TabletDetailViewModel.SetUpAs(true, false, Ink, onWindows: true).Select(r => r.Value));
-        Assert.Equal(["Mouse-like (Relative)", "Presses like a mouse", "Off"],
-            TabletDetailViewModel.SetUpAs(false, true, null, onWindows: true).Select(r => r.Value));
-        Assert.Equal(["Movement"], TabletDetailViewModel.SetUpAs(true, false, null, onWindows: false).Select(r => r.Label));
-    }
 }

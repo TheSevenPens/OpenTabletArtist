@@ -21,11 +21,11 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>A tablet-page tab that a health-issue "Fix" can deep-link to (so the fix opens on the tab
-/// that carries it, not the default About tab). See <see cref="TabletDetailViewModel.RequestTab"/>.</summary>
+/// that carries it, not the default basics tab). See <see cref="TabletDetailViewModel.RequestTab"/>.</summary>
 public enum TabletDetailTab
 {
-    /// <summary>tablet › output: movement, pressing and the pen-output method.</summary>
-    Output,
+    /// <summary>tablet › basics: movement, pressing, the pen-output method, and what the tablet is.</summary>
+    Basics,
     DisplayMapping,
     // The pen page's tabs, targeted by the artist-pen-behavior health links (#artist-pen-health).
     /// <summary>pen › tip &amp; buttons.</summary>
@@ -34,7 +34,6 @@ public enum TabletDetailTab
     PenDynamics,
     /// <summary>pen › orientation.</summary>
     PenTilt,
-    About,
 }
 
 /// <summary>One row of the Calibration tab's positional report (#460): the target it was captured for
@@ -156,7 +155,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // Opens the calibration overlay for the chosen options; the host supplies the owner window.
     // Null when calibration isn't available (the focused Pen Dynamics dialog hides Screen Mapping).
     private readonly Func<CalibrationOptions, Task>? _onCalibrate;
-    // Navigates to the CONFIGS page — the config-override card's Review button on the ABOUT tab (#467).
+    // Navigates to the CONFIGS page — the config-override card's Review button on the basics tab (#467).
     private readonly Action? _openConfigsPage;
     // Returns the freshly-reloaded settings together with this tablet's profile from within them, so
     // the VM can keep _settings and _profile coherent (the profile is a reference inside the settings).
@@ -890,14 +889,14 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         RefreshAbout(); // the ABOUT facts come from the same specs, so recover them on reconnect too
     }
 
-    /// <summary>Rebuild the ABOUT tab's fact lists from the tablet's live specs (empty when not detected).</summary>
+    /// <summary>Rebuild the basics tab's fact lists from the tablet's live specs (empty when not detected).</summary>
     private void RefreshAbout()
     {
         var info = _deviceData != null ? TabletAboutInfo.From(_deviceData.Tablets, TabletName) : null;
         TabletFacts = info != null ? TabletAboutFacts.BuildFacts(info) : System.Array.Empty<TabletFact>();
         ActiveAreaFacts = info != null ? TabletAboutFacts.BuildActiveAreaFacts(info, UnitsSettings.Current) : System.Array.Empty<TabletFact>();
         TabletFeatures = info != null ? TabletAboutFacts.BuildFeatures(info) : System.Array.Empty<TabletFact>();
-        SetAboutDiagram(info);
+        ShowActiveArea(info, UnitsSettings.Current);
     }
 
     // ── ABOUT tab's active-area diagram ─────────────────────────────────────────────────────────────
@@ -907,7 +906,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>Longest edge of the drawing, in DIPs. The rectangle is scaled to fit this box on its longer
     /// side, so a wide tablet and a squarer one are drawn at comparable visual weight.</summary>
-    private const double AboutDiagramMax = 232;
+    private const double AboutDiagramMax = 140;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAboutDiagram))]
@@ -932,7 +931,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Only drawn when the tablet is detected and reports a sane active area.</summary>
     public bool HasAboutDiagram => AboutDiagramWidth > 0;
 
-    private void SetAboutDiagram(TabletAboutInfo? a)
+    internal void ShowActiveArea(TabletAboutInfo? a, MeasurementUnits units)
     {
         if (a is null || a.WidthMm <= 0 || a.HeightMm <= 0)
         {
@@ -947,13 +946,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         AboutDiagramHeight = System.Math.Round(a.HeightMm * scale);
 
         double diag = System.Math.Sqrt(a.WidthMm * a.WidthMm + a.HeightMm * a.HeightMm);
-        var units = UnitsSettings.Current;
         AboutDiagramWidthLabel = TabletAboutInfo.FormatLength(a.WidthMm, units);
         AboutDiagramHeightLabel = TabletAboutInfo.FormatLength(a.HeightMm, units);
         AboutDiagramDiagonalLabel = TabletAboutInfo.FormatLength(diag, units);
     }
 
-    /// <summary>The tablet's core spec read-out for the ABOUT tab's SPECIFICATIONS card (identity + active
+    /// <summary>The tablet's core spec read-out for the basics tab's SPECIFICATIONS card (identity + active
     /// area size / diagonal / aspect ratio). Each row is included only when known.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTabletFacts))]
@@ -969,7 +967,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     public bool HasActiveAreaFacts => ActiveAreaFacts.Count > 0;
 
-    /// <summary>The tablet's capability read-out for the ABOUT tab's FEATURES card — everything after the
+    /// <summary>The tablet's capability read-out for the basics tab's FEATURES card — everything after the
     /// active-area aspect ratio (resolution, pressure, buttons, wheels/strips, touch, USB id).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTabletFeatures))]
@@ -978,11 +976,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     public bool HasTabletFeatures => TabletFeatures.Count > 0;
 
 
-    // --- Config-override notice (#467): mirror the Home "Needs attention" card on the ABOUT tab, so the
+    // --- Config-override notice (#467): mirror the Home "Needs attention" card on the basics tab, so the
     // use of a custom config that shadows OTD's built-in is visible right where the tablet is inspected. ---
 
     /// <summary>This tablet is driven by a user config file that overrides OTD's vetted built-in of the
-    /// same name — shows an attention card on the ABOUT tab (#467).</summary>
+    /// same name — shows an attention card on the basics tab (#467).</summary>
     [ObservableProperty] private bool _isConfigOverride;
 
     private void RefreshConfigOverride()
@@ -1204,7 +1202,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         DragBindingsEnabled = bindings.EnableDragBindings;
         _skipPenInputPersist = false;
         OnPropertyChanged(nameof(PressureDisabledNote));
-        RefreshOutputTab(); // after the pen input toggles, which decide part of what apps get
+        RefreshOutputChoices(); // after the pen input toggles, which decide part of what apps get
 
         // ExpressKeys — editable single-key bindings. While mapping is suspended we show the stashed
         // bindings (greyed) so the user still sees what will come back.

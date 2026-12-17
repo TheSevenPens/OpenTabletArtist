@@ -473,7 +473,7 @@ public class TabletDetailViewModelTests
         Assert.Equal(1, applies);                          // still just the one
     }
 
-    // The output tab's movement cards show the profile's mode; picking the one already lit changes nothing.
+    // The basics tab's movement cards show the profile's mode; picking the one already lit changes nothing.
     [Fact]
     public void TheMovementCards_ReflectTheMode_AndOnlyApplyOnARealPick()
     {
@@ -582,7 +582,7 @@ public class TabletDetailViewModelTests
         Assert.Equal(OtdHealth.PenOutput.WinInkAbsoluteModePath, settings.Profiles.First().OutputMode!.Path);
     }
 
-    // Tablet › output: each tablet picks its own method, and the pick keeps the movement direction.
+    // Tablet › basics: each tablet picks its own method, and the pick keeps the movement direction.
     [Fact]
     public async Task PickingPenPointer_MovesAnAbsoluteWindowsInkTablet()
     {

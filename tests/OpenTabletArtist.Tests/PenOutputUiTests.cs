@@ -37,7 +37,7 @@ public class PenOutputUiTests
         Assert.Equal("OpenTabletDriver.Desktop.Output.RelativeMode", TabletDetailViewModel.ModePath(false, false, backend, false));
     }
 
-    // ── Tablet › output: the tablet's own method (docs/design/per-tablet-pen-output.md) ──
+    // ── Tablet › basics: the tablet's own method (docs/design/per-tablet-pen-output.md) ──
 
     [Fact]
     public void ATabletWithNoMethod_GetsWindowsInk() =>

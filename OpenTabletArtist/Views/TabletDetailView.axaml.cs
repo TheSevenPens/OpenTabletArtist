@@ -40,7 +40,7 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         base.OnAttachedToVisualTree(e);
 
         // Health-issue "Fix" deep-link: open on the tab that carries the fix (e.g. Display Mapping for an
-        // off-screen mapping) instead of the default About tab. Also handle a request that arrives while
+        // off-screen mapping) instead of the default basics tab. Also handle a request that arrives while
         // the page is already shown (re-navigation wouldn't re-attach the view).
         if (Vm != null) Vm.TabRequested += OnTabRequested;
         if (Vm?.ConsumePendingTab() is { } pending) SelectTab(pending);
@@ -179,8 +179,7 @@ public partial class TabletDetailView : UserControl, ITabbedContent
         switch (tab)
         {
             case TabletDetailTab.DisplayMapping: MappingTab.IsChecked = true; break;
-            case TabletDetailTab.About: AboutTab.IsChecked = true; break;
-            case TabletDetailTab.Output: OutputTab.IsChecked = true; break;
+            case TabletDetailTab.Basics: BasicsTab.IsChecked = true; break;
             // The other tabs are the pen page's, and handled there.
         }
     }
@@ -190,7 +189,7 @@ public partial class TabletDetailView : UserControl, ITabbedContent
     private void OnTabPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == IsVisibleProperty && sender is RadioButton { IsVisible: false, IsChecked: true })
-            AboutTab.IsChecked = true;
+            BasicsTab.IsChecked = true;
     }
 
     // The diagnostics stream is started by hand on its tab, and must not go on once the tab is left: the driver

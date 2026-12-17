@@ -8,7 +8,7 @@
              xmlns:conv="using:OpenTabletArtist.Converters">
 
     <!-- The right column of the driver page, plugins (Windows only). DataContext is the PenOutputStatusViewModel,
-         supplied by the typed-nav DataTemplate. Each tablet picks its method on its own output tab
+         supplied by the typed-nav DataTemplate. Each tablet picks its method on its own basics tab
          (docs/design/per-tablet-pen-output.md, decision 3), so nothing here moves a tablet.
 
          One section per pen-output method. Each used to be two: a status block (ready or not, the facts, the
@@ -119,7 +119,7 @@
     <StackPanel>
         <TextBlock Margin="0,0,0,12" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextMutedBrush}"
-                   Text="How pressure and tilt reach Windows. Each tablet picks its method under tablet, output." />
+                   Text="How pressure and tilt reach Windows. Each tablet picks its method under tablet, basics." />
         <ContentControl Content="{Binding WindowsInkSection}" ContentTemplate="{StaticResource MethodSection}" />
         <ContentControl x:Name="VMultiDriver" Content="{Binding VMultiDriver}" Margin="0,12,0,8"
                         IsVisible="{Binding VMultiDriver, Converter={x:Static bconv:ObjectConverters.IsNotNull}}" />

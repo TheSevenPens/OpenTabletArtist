@@ -65,7 +65,7 @@ public class FiltersTabViewTests
 
     /// <summary>Turning the switch off while its tab is open must not leave the page on a tab that is gone.</summary>
     [AvaloniaFact]
-    public void TheFiltersTab_FollowsItsSwitch_AndClosingItFallsBackToAbout()
+    public void TheFiltersTab_FollowsItsSwitch_AndClosingItFallsBackToBasics()
     {
         var was = DeveloperSettings.Instance.ShowFiltersTab;
         try
@@ -84,7 +84,7 @@ public class FiltersTabViewTests
             DeveloperSettings.Instance.ShowFiltersTab = false;
             Dispatcher.UIThread.RunJobs();
             Assert.False(tab.IsVisible);
-            Assert.True(view.FindControl<RadioButton>("AboutTab")!.IsChecked);
+            Assert.True(view.FindControl<RadioButton>("BasicsTab")!.IsChecked);
             window.Close();
         }
         finally { DeveloperSettings.Instance.ShowFiltersTab = was; }

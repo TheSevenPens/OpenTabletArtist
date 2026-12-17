@@ -177,7 +177,7 @@ which supersedes the PC-wide method in `docs/design/windows-pen-pointer.md`):
 | **Windows Pen Pointer** | Windows that exports `CreateSyntheticPointerDevice2` (recent Windows 11) | The Windows Pen Pointer plugin only. No driver, no admin, no reboot. | Absolute only |
 
 - **The method is per tablet.** It is read from the tablet's output mode; there is no stored setting. The
-  tablet page's About tab has an output section to pick it. A tablet with no pen mode yet gets Windows Ink
+  tablet page's basics tab picks it. A tablet with no pen mode yet gets Windows Ink
   (`PenOutput.DefaultBackend`), the proven method.
 - **Detecting support:**
   - `WindowsPointerCapabilityProbe` checks whether user32 exports the function. That is a feature test:

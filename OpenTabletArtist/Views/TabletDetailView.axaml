@@ -221,10 +221,8 @@
                  taking it off this row gives the pivots the full width and the page back a band of
                  vertical space. -->
             <WrapPanel Orientation="Horizontal" x:Name="TabRail" VerticalAlignment="Center">
-                <RadioButton Content="about" IsChecked="True" x:Name="AboutTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
-                <!-- How the pen moves and presses, and how that reaches Windows (#1127). -->
-                <RadioButton Content="output" x:Name="OutputTab"
+                <!-- How the pen moves and presses, how that reaches Windows, and what the tablet is (#1127). -->
+                <RadioButton Content="basics" IsChecked="True" x:Name="BasicsTab"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
                 <RadioButton Content="mapping" x:Name="MappingTab"
                              Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
@@ -264,163 +262,10 @@
             </WrapPanel>
         </Border>
 
-        <!-- About tab content: a clean read-out of the tablet's specs, plus a Resources area that will
-             hold documentation / compatible-pen links over time. First tab, shown by default. -->
+        <!-- Basics tab content: the tablet's setup and what it is. First tab, shown by default. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                      IsVisible="{Binding #AboutTab.IsChecked}">
-            <StackPanel>
-                <!-- Two columns (#about-2col): specs (+ the config-override warning) left, resources right. -->
-                <Grid ColumnDefinitions="*,32,*">
-                <!-- LEFT — specifications. -->
-                <StackPanel Grid.Column="0">
-                <ctrl:Section>
-                    <StackPanel>
-                        <TextBlock Text="model" Classes="Display section" Margin="0,0,0,0" />
-                        <!-- Spec rows; each is included by the VM only when the value is known. -->
-                        <ItemsControl ItemsSource="{Binding TabletFacts}" Margin="0,6,0,0"
-                                      IsVisible="{Binding HasTabletFacts}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <!-- Specs only exist while the tablet is detected. -->
-                        <TextBlock Text="Connect this tablet to see its specifications."
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   Margin="0,10,0,0" TextWrapping="Wrap"
-                                   IsVisible="{Binding !HasTabletFacts}" />
-
-                    </StackPanel>
-                </ctrl:Section>
-
-                <!-- ACTIVE AREA — the measurements and the drawing of the same thing, together. Hidden with
-                     the tablet undetected: there is nothing to measure, and "model" above already carries the
-                     "connect this tablet" line. -->
-                <ctrl:Section Margin="0,20,0,0" IsVisible="{Binding HasActiveAreaFacts}">
-                    <StackPanel>
-                        <TextBlock Text="active area" Classes="Display section" Margin="0,0,0,0" />
-                        <ItemsControl ItemsSource="{Binding ActiveAreaFacts}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <!-- To scale. The numbers are in the rows above; what this adds is the SHAPE — how
-                             wide or how square a tablet is reads instantly from a rectangle and not at all
-                             from "224 × 148 mm". Scaled on its longer edge by the VM, so tablets of
-                             different proportions are drawn at comparable weight. Width sits under the
-                             rectangle, height beside it, and the diagonal is labelled on the line it
-                             measures. -->
-                        <Grid ColumnDefinitions="Auto,10,Auto" RowDefinitions="Auto,6,Auto"
-                              HorizontalAlignment="Left" Margin="0,8,0,2"
-                              IsVisible="{Binding HasAboutDiagram}">
-                            <Panel Grid.Row="0" Grid.Column="0"
-                                   Width="{Binding AboutDiagramWidth}" Height="{Binding AboutDiagramHeight}">
-                                <Border Background="{DynamicResource AccentMutedBrush}"
-                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" />
-                                <!-- Dashed so it reads as a measurement over the area rather than an edge of it. -->
-                                <Path Data="{Binding AboutDiagramDiagonal}"
-                                      Stroke="{DynamicResource AccentBrush}" StrokeThickness="1"
-                                      StrokeDashArray="3,3" />
-                                <TextBlock Text="{Binding AboutDiagramDiagonalLabel}" Classes="Detail"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Padding="4,1" Background="{DynamicResource GlassBgBrush}" />
-                            </Panel>
-                            <TextBlock Grid.Row="0" Grid.Column="2" Classes="Detail"
-                                       Text="{Binding AboutDiagramHeightLabel}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="Detail"
-                                       Text="{Binding AboutDiagramWidthLabel}" HorizontalAlignment="Center" />
-                        </Grid>
-                    </StackPanel>
-                </ctrl:Section>
-
-                <!-- #467: mirror the Home "using a custom config" card here, so the use of a config that
-                     overrides OTD's vetted built-in is obvious right where the tablet is inspected. -->
-                <ctrl:Alert Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1.5" Margin="0,12,0,0" IsVisible="{Binding IsConfigOverride}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                        <Border Grid.Column="0" Classes="severityBar neutral" />
-                        <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center">
-                            <TextBlock Text="Using a custom tablet config" Classes="CardTitle" TextWrapping="Wrap" />
-                            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Text="This tablet is driven by a custom configuration file that replaces OpenTabletDriver's built-in, vetted config of the same name. That's fine if you did it on purpose, but if the pen behaves oddly, removing the override to restore the built-in is worth trying." />
-                        </StackPanel>
-                        <Button Grid.Column="2" Content="Review"
-                                Command="{Binding ReviewConfigCommand}"
-                                Theme="{StaticResource AccentButton}" Padding="12,6"
-                                VerticalAlignment="Center" />
-                    </Grid>
-                </ctrl:Alert>
-
-                </StackPanel>
-
-                <!-- RIGHT — features (capabilities beyond the core dimensions; the split of the old spec
-                     list at the active-area aspect ratio), hidden until the tablet is detected, then how it is set up. -->
-                <StackPanel Grid.Column="2" VerticalAlignment="Top" Spacing="20">
-                <ctrl:Section IsVisible="{Binding HasTabletFeatures}">
-                    <StackPanel>
-                        <TextBlock Text="features" Classes="Display section" Margin="0,0,0,0" />
-                        <ItemsControl ItemsSource="{Binding TabletFeatures}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ctrl:Section>
-
-                <!-- What the output tab is set to. Facts here; the choices are on that tab (#1127). Shown connected or
-                     not, since they are saved with the tablet's profile. -->
-                <ctrl:Section x:Name="SetUpAs">
-                    <StackPanel>
-                        <TextBlock Text="set up as" Classes="Display section" />
-                        <ItemsControl ItemsSource="{Binding SetUpAsFacts}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid ColumnDefinitions="150,*" Margin="0,0,0,9">
-                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button x:Name="ChangeOnOutput" Theme="{StaticResource LinkButton}" HorizontalAlignment="Left"
-                                Command="{Binding OpenOutputTabCommand}">
-                            <TextBlock Text="Change on output" TextDecorations="Underline"
-                                       Foreground="{DynamicResource AccentBrush}" />
-                        </Button>
-                    </StackPanel>
-                </ctrl:Section>
-                </StackPanel>
-                </Grid>
-            </StackPanel>
-        </ScrollViewer>
-
-        <!-- Output tab content. -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                      IsVisible="{Binding #OutputTab.IsChecked}">
-            <views:OutputView />
+                      IsVisible="{Binding #BasicsTab.IsChecked}">
+            <views:TabletBasicsView />
         </ScrollViewer>
 
         <!-- Display Mapping tab content: pick a display + see the tablet's active area and the live
@@ -481,7 +326,7 @@
                             </Grid>
                             <!-- Full-tablet vs. active-area comparison table (#area-table): a row per metric,
                                  a TABLET column (the whole digitizer) and an ACTIVE AREA column (the effective
-                                 mapped region). Every measurement carries both units, as the About tab's do
+                                 mapped region). Every measurement carries both units, as the basics tab's do
                                  (#mapping-units) — there was a metric/imperial toggle to the right of this
                                  table, and it made the artist set a switch in order to read a number. -->
                             <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
@@ -961,7 +806,7 @@
             <StackPanel Width="600">
                 <!-- Just the master enable toggle. There is no heading: the tab is already called
                      "buttons" in 40 px an inch above, and "TABLET BUTTONS" only said it again in small
-                     caps — the about tab's headings name SECTIONS within a tab, which this single list
+                     caps — the basics tab's headings name SECTIONS within a tab, which this single list
                      does not have.
 
                      "Clear all" used to sit here too. It wiped every express-key mapping on one click

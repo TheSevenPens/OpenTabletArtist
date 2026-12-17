@@ -44,8 +44,7 @@ public class ViewBindingTests
     /// <summary>Each of the editor's tabs, since a tab's content is only realised once selected —
     /// binding errors in an unselected tab would otherwise go unseen.</summary>
     [AvaloniaTheory]
-    [InlineData(TabletDetailTab.About)]
-    [InlineData(TabletDetailTab.Output)]
+    [InlineData(TabletDetailTab.Basics)]
     [InlineData(TabletDetailTab.DisplayMapping)]
     public void TabletDetailView_BindsOnEveryTab(TabletDetailTab tab)
     {

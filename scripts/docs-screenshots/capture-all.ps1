@@ -85,8 +85,7 @@ function Click-Radio([string]$name) {
 $targets = @(
     @('home',               'home',     $null),
     @('health',             'Health*',  $null),
-    @('tablet-about',       'tablet',   'about'),
-    @('tablet-output',         'tablet',   'output'),
+    @('tablet-basics',         'tablet',   'basics'),
     @('tablet-mapping',        'tablet',   'mapping'),
     @('tablet-display-toggle', 'tablet',   'display toggle'),
     @('tablet-calibration',    'tablet',   'calibration'),

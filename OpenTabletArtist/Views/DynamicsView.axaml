@@ -44,11 +44,11 @@
                                Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                 </Border>
                 <!-- The same for a pen that presses like a mouse: that output takes no pressure at all, so the
-                     curve has nothing to act on. The pressing choice is on the tablet page's output tab. -->
+                     curve has nothing to act on. The pressing choice is on the tablet page's basics tab. -->
                 <Border Background="{DynamicResource WarningMutedBrush}" BorderBrush="{DynamicResource WarningBrush}"
                         BorderThickness="1" CornerRadius="0" Padding="10,7" Margin="0,0,0,8"
                         IsVisible="{Binding PressesLikeMouse}">
-                    <TextBlock Text="The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, output."
+                    <TextBlock Text="The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, basics."
                                Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                 </Border>
 

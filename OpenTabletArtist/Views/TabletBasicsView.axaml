@@ -1,0 +1,180 @@
+<UserControl x:Class="OpenTabletArtist.Views.TabletBasicsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:OpenTabletArtist.Controls">
+
+    <UserControl.Styles>
+        <!-- A radio button drawn as a card: the choice's name and the line that explains it, both always in view.
+             DataContext is a ChoiceCardViewModel. One-way: the saved setting decides which is lit, and a click is
+             only a command. The two cards of a column share a parent, so they group on their own. -->
+        <Style Selector="RadioButton.choice">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+            <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+            <Setter Property="Command" Value="{Binding Command}" />
+            <Setter Property="CommandParameter" Value="{Binding Key}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding Description}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="Bd" Padding="16,13,14,14" BorderThickness="1"
+                            BorderBrush="{DynamicResource GlassBorderBrush}" Background="{DynamicResource BgSurfaceBrush}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Panel Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,0,0">
+                                <Ellipse x:Name="Ring" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1" />
+                                <Ellipse x:Name="Dot" IsVisible="False" Width="8" Height="8"
+                                         Fill="{DynamicResource TextInverseBrush}" />
+                            </Panel>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.choice:pointerover /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:focus-visible /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked /template/ Ellipse#Ring">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked /template/ Ellipse#Dot">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="RadioButton.choice:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- One fact: label, then value, the labels of a list sharing one width. -->
+        <DataTemplate x:Key="FactRow">
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="FactLabel" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding Value}" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- The tablet's setup above, what it is below, on one page (#1127).
+
+         The setup is three parts of one decision, side by side: each limits the others, so all the choices stay in view.
+         Off Windows only movement applies: the driver's own output is the only one there. -->
+    <StackPanel Margin="0,6,0,0">
+        <!-- #467: mirror the Home "using a custom config" card here, so the use of a config that
+             overrides OTD's vetted built-in is obvious right where the tablet is set up. First,
+             because the page fills the window and at its foot the notice was out of sight. -->
+        <ctrl:Alert x:Name="ConfigNotice" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1.5" Margin="0,0,0,16" IsVisible="{Binding IsConfigOverride}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="severityBar neutral" />
+                <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center">
+                    <TextBlock Text="Using a custom tablet config" Classes="CardTitle" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="This tablet is driven by a custom configuration file that replaces OpenTabletDriver's built-in, vetted config of the same name. That's fine if you did it on purpose, but if the pen behaves oddly, removing the override to restore the built-in is worth trying." />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Review"
+                        Command="{Binding ReviewConfigCommand}"
+                        Theme="{StaticResource AccentButton}" Padding="12,6"
+                        VerticalAlignment="Center" />
+            </Grid>
+        </ctrl:Alert>
+
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
+            <StackPanel Grid.Column="0" x:Name="Movement">
+                <TextBlock Text="movement" Classes="Display section" Margin="0,0,0,12" />
+                <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
+                <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" x:Name="Pressing" IsVisible="{Binding CanDisableWindowsInk}">
+                <TextBlock Text="pressing" Classes="Display section" Margin="0,0,0,12" />
+                <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
+                <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" x:Name="PenOutput" IsVisible="{Binding CanDisableWindowsInk}">
+                <TextBlock Text="pen output" Classes="Display section" Margin="0,0,0,12" />
+                <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
+                <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
+            </StackPanel>
+        </Grid>
+
+        <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,8,0,14" />
+
+        <!-- What the tablet is, and what its apps get. The result is last so that it sits under "pen output", the choice
+             it rests on; off Windows, where it doesn't apply, nothing is left out of the middle. -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
+            <StackPanel Grid.Column="0" x:Name="AboutTablet" Grid.IsSharedSizeScope="True">
+                <TextBlock Text="about this tablet" Classes="Display section" Margin="0,0,0,8" />
+                <!-- Each row is included only when the value is known, and all of them only while the tablet is detected. -->
+                <ItemsControl ItemsSource="{Binding TabletFacts}" ItemTemplate="{StaticResource FactRow}" />
+                <ItemsControl ItemsSource="{Binding TabletFeatures}" ItemTemplate="{StaticResource FactRow}" />
+                <TextBlock x:Name="ConnectHint" Text="Connect this tablet to see its specifications."
+                           Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding !HasTabletFacts}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" x:Name="ActiveArea" Grid.IsSharedSizeScope="True"
+                        IsVisible="{Binding HasActiveAreaFacts}">
+                <TextBlock Text="active area" Classes="Display section" Margin="0,0,0,8" />
+                <ItemsControl ItemsSource="{Binding ActiveAreaFacts}" ItemTemplate="{StaticResource FactRow}" />
+                <!-- To scale: the numbers are above, and what this adds is the shape. Scaled on its longer edge by the VM,
+                     so tablets of different proportions are drawn at comparable weight. Width sits under the rectangle,
+                     height beside it, and the diagonal is labelled on the line it measures. -->
+                <Grid ColumnDefinitions="Auto,10,Auto" RowDefinitions="Auto,6,Auto"
+                      HorizontalAlignment="Left" Margin="0,8,0,2" IsVisible="{Binding HasAboutDiagram}">
+                    <Panel Grid.Row="0" Grid.Column="0"
+                           Width="{Binding AboutDiagramWidth}" Height="{Binding AboutDiagramHeight}">
+                        <Border Background="{DynamicResource AccentMutedBrush}"
+                                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" />
+                        <!-- Dashed so it reads as a measurement over the area rather than an edge of it. -->
+                        <Path Data="{Binding AboutDiagramDiagonal}"
+                              Stroke="{DynamicResource AccentBrush}" StrokeThickness="1" StrokeDashArray="3,3" />
+                        <TextBlock Text="{Binding AboutDiagramDiagonalLabel}" Classes="Detail"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Padding="4,1" Background="{DynamicResource GlassBgBrush}" />
+                    </Panel>
+                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="Detail"
+                               Text="{Binding AboutDiagramHeightLabel}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="Detail"
+                               Text="{Binding AboutDiagramWidthLabel}" HorizontalAlignment="Center" />
+                </Grid>
+            </StackPanel>
+
+            <!-- The result of the three choices, and what it rests on. -->
+            <StackPanel Grid.Column="2" x:Name="AppsGet" Grid.IsSharedSizeScope="True"
+                        IsVisible="{Binding CanDisableWindowsInk}">
+                <TextBlock Text="what your apps get" Classes="Display section" Margin="0,0,0,8" />
+                <ItemsControl x:Name="AppsGetRows" ItemsSource="{Binding AppsGetFacts}" ItemTemplate="{StaticResource FactRow}" />
+                <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
+                <TextBlock Text="Plugins and VMulti are set up once for this PC." TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Button x:Name="PluginsLink" Theme="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                        Command="{Binding OpenPluginsCommand}">
+                    <TextBlock Text="See them under driver" TextDecorations="Underline"
+                               Foreground="{DynamicResource AccentBrush}" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

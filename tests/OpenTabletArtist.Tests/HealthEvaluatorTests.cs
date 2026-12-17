@@ -353,7 +353,7 @@ public class HealthEvaluatorTests
         var issue = Assert.Single(HealthEvaluator.Evaluate(input));
         Assert.Equal("tablet.noPenMode:Wacom PTH-660", issue.Id);
         Assert.Equal(HealthSeverity.Misconfigured, issue.Severity);
-        // Primary "Fix" puts the tablet on Windows Ink in place; "Review" opens About › output.
+        // Primary "Fix" puts the tablet on Windows Ink in place; "Review" opens tablet › basics.
         Assert.Equal("Fix", issue.Remediation!.ActionLabel);
         Assert.Equal(RemediationArea.RestorePenBehavior, issue.Remediation.Area);
         Assert.Equal("Wacom PTH-660", issue.Remediation.TabletName);
@@ -446,7 +446,7 @@ public class HealthEvaluatorTests
     [InlineData(RemediationArea.TabletPenInputs, TabletDetailTab.PenInputs)]        // tip & buttons
     [InlineData(RemediationArea.TabletPenTilt, TabletDetailTab.PenTilt)]            // tilt
     [InlineData(RemediationArea.TabletPenPressure, TabletDetailTab.PenDynamics)]    // pressure
-    [InlineData(RemediationArea.TabletPenBehavior, TabletDetailTab.Output)]         // on the tablet page
+    [InlineData(RemediationArea.TabletPenBehavior, TabletDetailTab.Basics)]         // on the tablet page
     public void AHealthLink_OpensTheTabThatHoldsItsSwitch(RemediationArea area, TabletDetailTab tab)
     {
         Assert.Equal(tab, HealthPageViewModel.TabFor(area));

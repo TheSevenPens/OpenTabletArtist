@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using OpenTabletArtist.Domain;
 using OpenTabletArtist.ViewModels;
 using OpenTabletArtist.Views;
 using OpenTabletDriver.Desktop;
@@ -17,9 +18,9 @@ using Xunit;
 
 namespace OpenTabletArtist.UiTests;
 
-/// <summary>The tablet page's output tab (#1127) as drawn: three columns of two cards, every choice in view, one lit in
-/// each, and what apps receive as a result under them.</summary>
-public class OutputViewTests
+/// <summary>The tablet page's basics tab (#1127) as drawn: three columns of two cards, every choice in view, one lit in
+/// each, and under them what the tablet is and what apps receive as a result.</summary>
+public class TabletBasicsViewTests
 {
     private const string NativeAbsolute = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
     private static readonly string[] Cards =
@@ -32,18 +33,34 @@ public class OutputViewTests
         return new TabletDetailViewModel(profile, settings, applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
     }
 
-    private static (Window Window, OutputView View) Show(TabletDetailViewModel vm, double width = 1232)
+    /// <summary>A connected tablet with the longest facts there are, and a square area, the tallest the drawing gets.</summary>
+    private static TabletDetailViewModel Connected(string mode, float height = 311.5f)
     {
-        var view = new OutputView { DataContext = vm };
+        var vm = Vm(mode);
+        var info = new TabletAboutInfo
+        {
+            Name = "Wacom PTH-860", WidthMm = 311.5f, HeightMm = height, LpMm = 200, Lpi = 5080, MaxPressure = 8191,
+            PenButtons = 2, ExpressKeys = 8, MouseButtons = 5, WheelCount = 1, StripCount = 2, HasTouch = true,
+        };
+        vm.TabletFacts = TabletAboutFacts.BuildFacts(info);
+        vm.TabletFeatures = TabletAboutFacts.BuildFeatures(info);
+        vm.ActiveAreaFacts = TabletAboutFacts.BuildActiveAreaFacts(info, MeasurementUnits.Metric);
+        vm.ShowActiveArea(info, MeasurementUnits.Metric);
+        return vm;
+    }
+
+    private static (Window Window, TabletBasicsView View) Show(TabletDetailViewModel vm, double width = 1232)
+    {
+        var view = new TabletBasicsView { DataContext = vm };
         var window = new Window { Content = view, Width = width, Height = 700 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (window, view);
     }
 
-    private static RadioButton Card(OutputView view, string name) => view.FindControl<RadioButton>(name)!;
+    private static RadioButton Card(TabletBasicsView view, string name) => view.FindControl<RadioButton>(name)!;
 
-    private static string[] Lit(OutputView view) => Cards.Where(c => Card(view, c).IsChecked == true).ToArray();
+    private static string[] Lit(TabletBasicsView view) => Cards.Where(c => Card(view, c).IsChecked == true).ToArray();
 
     [AvaloniaTheory]
     [InlineData(1232)]
@@ -52,13 +69,69 @@ public class OutputViewTests
     {
         if (!OperatingSystem.IsWindows()) return;       // elsewhere only movement applies
         using var errors = BindingErrors.Capture();
-        var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath), width);
-        errors.AssertNone(nameof(OutputView));
+        var vm = Connected(PenOutput.WinInkAbsoluteModePath);
+        vm.IsConfigOverride = true;     // the notice too
+        var (window, view) = Show(vm, width);
+        errors.AssertNone(nameof(TabletBasicsView));
 
         Assert.All(Cards, c => Assert.True(Card(view, c).IsEffectivelyVisible));
         Assert.Equal(3, Cards.Select(c => Card(view, c).TranslatePoint(default, view)!.Value.X).Distinct().Count());
         foreach (var text in view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
             Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
+        // Bounds say nothing about a neighbour drawn over it, so each lower column must end inside its third.
+        foreach (var name in new[] { "AboutTablet", "ActiveArea", "AppsGet" })
+        {
+            var column = view.FindControl<StackPanel>(name)!;
+            foreach (var part in column.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible))
+                Assert.True(part.TranslatePoint(new Point(part.Bounds.Width, 0), column)!.Value.X <= column.Bounds.Width + 1,
+                    $"{name} runs over: {part} {(part as TextBlock)?.Text}");
+        }
+        window.Close();
+    }
+
+    /// <summary>The page fills the default window, so a notice under the facts would be out of sight.</summary>
+    [AvaloniaFact]
+    public void TheCustomConfigNotice_IsAboveTheChoices_AndOnlyThereWhenItApplies()
+    {
+        var vm = Connected(PenOutput.WinInkAbsoluteModePath);
+        var (window, view) = Show(vm);
+        var notice = view.GetVisualDescendants().OfType<Control>().Single(c => c.Name == "ConfigNotice");
+        Assert.False(notice.IsEffectivelyVisible);
+
+        vm.IsConfigOverride = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(notice.IsEffectivelyVisible);
+        Assert.True(notice.TranslatePoint(default, view)!.Value.Y < Card(view, "NormalMovementCard").TranslatePoint(default, view)!.Value.Y);
+        window.Close();
+    }
+
+    /// <summary>The point of one page: in the window the app opens with (1100 × 720), the choices and the facts of an
+    /// ordinary tablet are all in view. The shell leaves this page 1052 × 498 of it.</summary>
+    [AvaloniaFact]
+    public void InTheDefaultWindow_NothingNeedsScrolling()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var vm = Connected(PenOutput.WinInkAbsoluteModePath, height: 205);
+        vm.TabletFeatures = vm.TabletFeatures.Take(5).ToArray();
+        var (window, view) = Show(vm, 1052);
+        double height = ((Control)view.Content!).DesiredSize.Height;
+        Assert.True(height <= 498, $"the page is {height:0} tall");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ATabletThatIsNotConnected_KeepsItsChoices_AndAsksForTheTablet()
+    {
+        var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath));
+        Assert.True(Card(view, "NormalMovementCard").IsEffectivelyVisible);
+        Assert.True(view.FindControl<TextBlock>("ConnectHint")!.IsEffectivelyVisible);
+        Assert.False(view.FindControl<StackPanel>("ActiveArea")!.IsEffectivelyVisible);
+        window.Close();
+
+        (window, view) = Show(Connected(PenOutput.WinInkAbsoluteModePath));
+        Assert.False(view.FindControl<TextBlock>("ConnectHint")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<StackPanel>("ActiveArea")!.IsEffectivelyVisible);
         window.Close();
     }
 
@@ -114,8 +187,8 @@ public class OutputViewTests
     {
         if (!OperatingSystem.IsWindows()) return;
         var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath));
-        string[] Values() => view.FindControl<StackPanel>("AppsGet")!.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => Grid.GetColumn(t) == 1).Select(t => t.Text!).ToArray();
+        string[] Values() => view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => Grid.GetColumn(t) == 2).Select(t => t.Text!).ToArray();
         Assert.Equal("Yes", Values()[0]);
 
         PenButtonCardTests.Click(window, Card(view, "PressLikeMouseCard"));
@@ -126,18 +199,14 @@ public class OutputViewTests
     }
 
     [AvaloniaFact]
-    public void TheLinks_LeadToTheDriversPlugins_AndFromAboutToThisTab()
+    public void BasicsIsTheFirstTab_AndItsLinkLeadsToTheDriversPlugins()
     {
         var vm = Vm(PenOutput.WinInkAbsoluteModePath);
         int plugins = 0;
         vm.Links = new TabletPageLinks(OpenHotkeys: () => { }, OpenPlugins: () => plugins++);
         var page = new TabletDetailView { DataContext = vm };
         var window = HarnessTests.Show(page);
-        Assert.True(page.FindControl<RadioButton>("AboutTab")!.IsChecked);
-
-        page.FindControl<Button>("ChangeOnOutput")!.Command!.Execute(null);
-        Dispatcher.UIThread.RunJobs();
-        Assert.True(page.FindControl<RadioButton>("OutputTab")!.IsChecked);
+        Assert.True(page.FindControl<RadioButton>("BasicsTab")!.IsChecked);
 
         page.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PluginsLink").Command!.Execute(null);
         Assert.Equal(1, plugins);
