@@ -15,7 +15,7 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// One pen-output plugin's card on driver › plugins: install / update / uninstall
+/// What one pen-output plugin's card on driver › plugins can do: install / update / uninstall
 /// Kuuube's "Windows Pen Pointer" or "Windows Ink" plugin and show whether it's installed, compatible with
 /// the running driver, and actually in use by a profile. Moved off the Home page (#317) so Home just flags
 /// the issue and directs here. The Plugins tab shows one card per method (docs/design/windows-pen-pointer.md).
@@ -137,6 +137,9 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
 
     private string? PluginParentDirectory =>
         string.IsNullOrEmpty(_pluginDirectory) ? null : Path.GetDirectoryName(_pluginDirectory);
+
+    /// <summary>Read the installed plugin again, without asking the plugin repository about updates.</summary>
+    public void ReadFromDisk() => RefreshInstalledStatus();
 
     private void RefreshInstalledStatus()
     {

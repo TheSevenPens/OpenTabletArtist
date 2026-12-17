@@ -246,11 +246,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Presets.OpenHotkeysPage = () => OpenAppTab(AppTab.Hotkeys);
         Hotkeys = new HotkeysViewModel(_profileHotkeys, _monitorHotkeys, dialogs, _session);
         Diagnostics = new DiagnosticsViewModel(_session.Daemon, _session, _session);
-        VMulti = new VMultiViewModel(dialogs, _health);
+        VMulti = new VMultiViewModel(dialogs, _health, () => OpenDriverTab(DriverTab.Plugins));
         PenOutput = new PenOutputStatusViewModel(
             new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.PenPointer),
             new PenPluginViewModel(_session, dialogs, _health, PenOutputBackend.VMultiWindowsInk),
-            _health, vmultiDriver: VMulti);
+            _health);
         // Shared daemon status/control surface for the Home problem card + the Daemon tab.
         _daemonStatus = new DaemonStatusViewModel(_session, () => OpenDriverTab(DriverTab.Daemon));
         // The Health page (#1050): the findings that used to fill Home's right-hand column. Its buttons
@@ -258,7 +258,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         HealthPage = new HealthPageViewModel(_session, _daemonStatus, _health, NavigateToTabletByName,
             () => OpenDriverTab(DriverTab.Conflicts),
             () => OpenDriverTab(DriverTab.Plugins),
-            () => OpenDriverTab(DriverTab.Plugins),      // VMulti, with the plugin that needs it
+            () => OpenDriverTab(DriverTab.VMulti),
             () => OpenDriverTab(DriverTab.Configs),
             NavigateToPenByName);                        // pen-behaviour "Fix" → PEN page (#pen-split)
         // The badge on the HEALTH tab: the worst finding's tier and how many there are. The tab is in the top
@@ -271,15 +271,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),
             openPen: (name, tab) => NavigateToPenByName(name, tab));   // the link to the pressure settings (#1044)
         Log = new LogViewModel(_session.Daemon, _session);
-        // The pen-output status (both methods + their plugins) is the right column of PLUGINS, on Windows only:
-        // both plugins are Windows plugins.
-        Plugins = new PluginsViewModel(_session, _session, OperatingSystem.IsWindows() ? PenOutput : null);
+        // What is known about the two pen-output plugins goes on their cards, on Windows only: both are Windows plugins.
+        Plugins = new PluginsViewModel(_session, OperatingSystem.IsWindows() ? PenOutput : null,
+            () => OpenDriverTab(DriverTab.VMulti));
         Daemon = new DaemonViewModel(_daemonStatus, _health, dialogs.ShowMessageAsync);
         // Developer page: its "introduce a real config error" commands act on the live tablet settings.
         Developer = new DeveloperViewModel(_session, _session);
 
-        // The DRIVER page: OpenTabletDriver on this PC. Conflicting drivers are a Windows matter.
-        DriverPage = new DriverPageViewModel(Daemon, Plugins,
+        // The DRIVER page: OpenTabletDriver on this PC. VMulti and conflicting drivers are Windows matters.
+        DriverPage = new DriverPageViewModel(Daemon, Plugins, OperatingSystem.IsWindows() ? VMulti : null,
             OperatingSystem.IsWindows() ? DriverCleanup : null, Configs, Log);
         // The Console tab manages its own scroll, so the outer scroll toggles as the tab changes (not just when the
         // top-level page changes).

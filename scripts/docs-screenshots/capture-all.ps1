@@ -98,6 +98,7 @@ $targets = @(
     @('presets',               'presets',  $null),
     @('driver-daemon',         'driver',   'daemon'),
     @('driver-plugins',        'driver',   'plugins'),
+    @('driver-vmulti',         'driver',   'vmulti'),
     @('driver-conflicts',      'driver',   'conflicts'),
     @('driver-configs',        'driver',   'configs'),
     @('driver-console',        'driver',   'console'),

@@ -35,6 +35,7 @@ internal sealed class FakeDialogService : IDialogService
 
     /// <summary>Result returned by <see cref="ShowConfirmAsync"/> (default false).</summary>
     public bool ConfirmResult { get; set; }
+    public string LastConfirmMessage { get; private set; } = "";
     /// <summary>Result returned by <see cref="ShowInputAsync"/> (default null = cancelled).</summary>
     public string? InputResult { get; set; }
     /// <summary>Result returned by <see cref="ShowHotkeyCaptureAsync"/> (default null = cancelled).</summary>
@@ -75,6 +76,7 @@ internal sealed class FakeDialogService : IDialogService
 
     public Task<bool> ShowConfirmAsync(string title, string message)
     {
+        LastConfirmMessage = message;
         DuringConfirm?.Invoke();
         return Task.FromResult(ConfirmResult);
     }

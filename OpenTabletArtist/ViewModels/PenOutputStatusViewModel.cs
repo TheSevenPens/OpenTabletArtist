@@ -7,16 +7,11 @@ using OtdHealth;
 
 namespace OpenTabletArtist.ViewModels;
 
-/// <summary>One pen-output method's section on driver › plugins: its status from the health check, its
-/// plugin (a <see cref="PenPluginViewModel"/>; typed as object so the page can be tested without a daemon
-/// session) and the driver it needs, shown together so each fact appears once.</summary>
-/// <param name="Driver">The VMulti driver, for Windows Ink; null for a method that needs none.</param>
-public sealed record PenMethodSection(PenOutputStatus Status, object Plugin, object? Driver = null);
-
 /// <summary>
-/// The pen-output column of driver › plugins (Windows only): one section per pen-output method, with whether
-/// it is ready, the facts behind that, its plugin's version and actions, and the connected tablets on it. Each tablet picks its own method
-/// on its basics tab; nothing here changes a tablet (docs/design/per-tablet-pen-output.md, decision 3).
+/// Whether this PC is set up for each pen-output method (Windows only), from the health check, with each method's
+/// plugin. Driver › plugins shows it on the two plugins' cards, and the tablet page reads it for the method a tablet is
+/// on. Each tablet picks its own method on its basics tab; nothing here changes a tablet
+/// (docs/design/per-tablet-pen-output.md, decision 3).
 /// </summary>
 public sealed partial class PenOutputStatusViewModel : ObservableObject, IDisposable
 {
@@ -24,31 +19,22 @@ public sealed partial class PenOutputStatusViewModel : ObservableObject, IDispos
     private readonly Func<HealthSnapshot?> _snapshot;
     private readonly Func<VMultiStatus?> _vmulti;
 
-    /// <summary>The two plugin cards. Typed as object so the page can be tested without a daemon session:
-    /// it shows each through the <see cref="PenPluginViewModel"/> DataTemplate.</summary>
+    /// <summary>What installs, updates and removes each plugin: a <see cref="PenPluginViewModel"/>, typed as object so
+    /// this can be tested without a daemon session.</summary>
     public object PenPointerPlugin { get; }
     public object WindowsInkPlugin { get; }
 
-    /// <summary>The VMulti driver's card, shown with Windows Ink: the plugin does nothing without it, and they used to
-    /// be on two pages that each had to say where the other was (#695).</summary>
-    public object? VMultiDriver { get; }
-
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(WindowsInkSection))] private PenOutputStatus _windowsInk;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PenPointerSection))] private PenOutputStatus _penPointer;
-
-    public PenMethodSection WindowsInkSection => new(WindowsInk, WindowsInkPlugin, VMultiDriver);
-    public PenMethodSection PenPointerSection => new(PenPointer, PenPointerPlugin);
+    [ObservableProperty] private PenOutputStatus _windowsInk;
+    [ObservableProperty] private PenOutputStatus _penPointer;
 
     /// <param name="health">Where the status comes from: the health check's snapshot with live observations
     /// merged in (<see cref="HealthService.EffectiveSnapshot"/>), the same facts the Health cards are made from,
     /// and its VMulti probe. Null in tests, with <paramref name="snapshot"/> and <paramref name="vmulti"/> instead.</param>
     public PenOutputStatusViewModel(object penPointerPlugin, object windowsInkPlugin,
-        HealthService? health = null, Func<HealthSnapshot?>? snapshot = null, Func<VMultiStatus?>? vmulti = null,
-        object? vmultiDriver = null)
+        HealthService? health = null, Func<HealthSnapshot?>? snapshot = null, Func<VMultiStatus?>? vmulti = null)
     {
         PenPointerPlugin = penPointerPlugin;
         WindowsInkPlugin = windowsInkPlugin;
-        VMultiDriver = vmultiDriver;
         _source = health;
         _snapshot = snapshot ?? (() => health?.EffectiveSnapshot);
         _vmulti = vmulti ?? (() => health == null ? null : VMultiStatus.From(health.Analysis));

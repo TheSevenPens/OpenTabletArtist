@@ -190,8 +190,11 @@ which supersedes the PC-wide method in `docs/design/windows-pen-pointer.md`):
     already on a pen method.
   - **Health** judges each tablet by its own method, checks both stacks, and always asks for VMulti
     (see `docs/design/317-remediation-model.md`).
-  - **Driver → plugins** shows it read-only in its right column: whether each method is ready, why,
-    the tablets on it, and both plugin cards.
+  - **Driver → plugins** has one card per plugin (`PluginCard`). The two pen-output plugins' cards also say
+    whether the method is ready, why, and which tablets are on it. They are there even when not installed,
+    since that is where they are installed from.
+  - **Driver → vmulti** installs and removes the VMulti driver. It and the Windows Ink plugin's card link to
+    each other.
   - **Pen buttons** warn about bindings the tablet's method can't perform. Neither method can scroll. A
     mouse click can interrupt a stroke under Windows Ink and does nothing under Windows Pen Pointer.
 - **Release bundle:** both plugins are bundled for offline install (`BundledPlugins/WindowsPenPointer`,

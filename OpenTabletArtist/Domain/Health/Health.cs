@@ -35,7 +35,7 @@ public enum RemediationArea
     InputMonitoring,
     /// <summary>The Windows Ink plugin (install / update), under driver › plugins. (#317)</summary>
     WindowsInk,
-    /// <summary>The VMulti driver (install / uninstall), under driver › plugins. (#317)</summary>
+    /// <summary>The VMulti driver (install / uninstall), under driver › vmulti. (#317)</summary>
     VMulti,
     /// <summary>The Driver cleanup page (remove a conflicting manufacturer driver). (#317)</summary>
     DriverCleanup,

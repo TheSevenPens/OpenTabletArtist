@@ -14,19 +14,27 @@ public sealed record PenOutputStatusLine(string Label, string Value, bool? Ok)
 }
 
 /// <summary>
-/// What driver › plugins (its pen-output column) says about one pen-output method: whether it is ready to use, the facts
-/// behind that, and which connected tablets use it. Read-only: each tablet picks its method on its own
-/// output tab, so this page only reports (docs/design/per-tablet-pen-output.md, decision 3).
+/// What driver › plugins says about one pen-output method, on its plugin's card: whether it is ready to use, the
+/// facts behind that, and which connected tablets use it. Read-only: each tablet picks its method on its own
+/// basics tab, so this page only reports (docs/design/per-tablet-pen-output.md, decision 3).
 /// </summary>
 /// <param name="Name">The method's display name.</param>
 /// <param name="Ready">True when everything it needs is in place; false when something is known missing;
 /// null while the health check hasn't reported.</param>
 /// <param name="Summary">One sentence: ready, or what is missing.</param>
+/// <param name="Lines">Facts beyond the summary. Not whether the plugin is installed: its card says that itself.</param>
 public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
     IReadOnlyList<PenOutputStatusLine> Lines, string Tablets)
 {
     /// <summary>Something it needs is known missing: the page marks the summary.</summary>
     public bool NotReady => Ready == false;
+
+    /// <summary>This version of Windows can't run the method, so nothing installed would help.</summary>
+    public bool Unavailable { get; init; }
+
+    /// <summary>The VMulti driver, for the method that needs it; null for one that needs no driver. Kept apart from
+    /// <see cref="Lines"/> because it leads to the vmulti tab.</summary>
+    public PenOutputStatusLine? Driver { get; init; }
 
     public bool HasTablets => Tablets.Length > 0;
 
@@ -57,13 +65,10 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
             : vmulti is { Known: true } v ? v.Enabled && v.Functional
             : null;
 
-        var lines = new List<PenOutputStatusLine>();
-        if (plugin != true) lines.Add(new("Windows Ink plugin", Installed(plugin), plugin));
-        if (mismatch) lines.Add(new("Windows Ink plugin", "Not the version OTA expected", false));
-        lines.Add(new("VMulti driver", installed != true ? Installed(installed)
+        var driver = new PenOutputStatusLine("VMulti driver", installed != true ? Installed(installed)
             : working == true ? "Installed"
             : working == false ? (vmulti!.Enabled ? "Installed, not active" : "Installed but disabled")
-            : "Installed, couldn't check it works", installed != true ? installed : working));
+            : "Installed, couldn't check it works", installed != true ? installed : working);
 
         bool? ready = plugin == false || mismatch || working == false ? false
             : plugin == true && working == true ? true
@@ -71,20 +76,19 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         string summary;
         if (ready == true) summary = "Ready. Tablets set to Windows Ink get pressure and tilt.";
         else if (plugin == false && installed == false)
-            summary = "Not ready: install the Windows Ink plugin and the VMulti driver below.";
+            summary = "Not ready: install the Windows Ink plugin and the VMulti driver.";
         else if (plugin == false) summary = "Not ready: install the Windows Ink plugin.";
-        else if (mismatch) summary = "Not ready: the Windows Ink plugin isn't the version OTA expected. Reinstall it below.";
-        else if (installed == false) summary = "Not ready: install the VMulti driver below.";
+        else if (mismatch) summary = "Not ready: the Windows Ink plugin isn't the version OTA expected. Reinstall it.";
+        else if (installed == false) summary = "Not ready: install the VMulti driver.";
         else if (working == false)
             summary = vmulti!.Enabled
-                ? "Not working: the VMulti driver is installed but not active. Check it below."
-                : "Not working: the VMulti driver is installed but disabled. Check it below.";
+                ? "Not working: the VMulti driver is installed but not active."
+                : "Not working: the VMulti driver is installed but disabled.";
         else if (s == null || plugin == null || installed == null || vmulti is null or { Check: VMultiCheck.Pending })
             summary = Checking;
         else summary = "Couldn't check whether the VMulti driver is working.";
 
-        return new PenOutputStatus(WindowsInkName, ready, summary, lines,
-            TabletsOn(s, t => t.OutputModeIsWinInk));
+        return new PenOutputStatus(WindowsInkName, ready, summary, [], TabletsOnWindowsInk(s)) { Driver = driver };
     }
 
     public static PenOutputStatus PenPointer(HealthSnapshot? s)
@@ -104,9 +108,6 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
                 null => "Couldn't check",
             }, supported),
         };
-        // The plugin doesn't matter on a Windows that can't run it, so it isn't listed there.
-        if (supported != false && plugin != true) lines.Add(new("Windows Pen Pointer plugin", Installed(plugin), plugin));
-        if (supported != false && mismatch) lines.Add(new("Windows Pen Pointer plugin", "Not the version OTA expected", false));
         if (failed) lines.Add(new("Virtual pen", "Couldn't start", false));
 
         bool? ready = supported == false || plugin == false || failed || mismatch ? false
@@ -116,15 +117,13 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         else if (supported == false) summary = "Not available: this version of Windows can't run it. Use Windows Ink.";
         else if (failed) summary = "Not working: Windows couldn't start its virtual pen. Installing Windows updates usually fixes this.";
         else if (plugin == false) summary = "Not ready: install the Windows Pen Pointer plugin.";
-        else if (mismatch) summary = "Not ready: the Windows Pen Pointer plugin isn't the version OTA expected. Reinstall it below.";
+        else if (mismatch) summary = "Not ready: the Windows Pen Pointer plugin isn't the version OTA expected. Reinstall it.";
         else summary = s == null || plugin == null ? Checking : "Couldn't check whether this version of Windows can run it.";
 
         return new PenOutputStatus(PenPointerName, ready, summary, lines,
-            TabletsOn(s, t => t.OutputModeIsPenPointer));
+            TabletsOn(s, t => t.OutputModeIsPenPointer)) { Unavailable = supported == false };
     }
 
-    // A plugin's line only says it is missing, or not known yet. Installed, it is already in the installed-plugins
-    // list beside this column, so saying it again here only repeated that list.
     private static string Installed(bool? installed) => installed switch
     {
         true => "Installed",
@@ -132,12 +131,25 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         null => Checking,
     };
 
+    /// <summary>The connected tablets on Windows Ink, which are also the ones that rely on the VMulti driver.</summary>
+    public static string TabletsOnWindowsInk(HealthSnapshot? s) => TabletsOn(s, t => t.OutputModeIsWinInk);
+
     /// <summary>The connected tablets on a method, by name. Disconnected tablets are left out: the page is
     /// about what is in use now.</summary>
     private static string TabletsOn(HealthSnapshot? s, System.Func<TabletHealthSnapshot, bool> uses)
     {
         if (s == null) return "";
-        var names = s.Tablets.Where(t => t.Detected && uses(t)).Select(t => t.Name).Distinct().ToList();
-        return names.Count == 0 ? "No connected tablet uses it." : "Used by " + string.Join(", ", names) + ".";
+        return UsedBy(Names(s, uses)) is { Length: > 0 } used ? used : "No connected tablet uses it.";
     }
+
+    /// <summary>The same tablets by name alone, for a sentence of its own; empty for none.</summary>
+    public static string WindowsInkTabletNames(HealthSnapshot? s) =>
+        s == null ? "" : string.Join(", ", Names(s, t => t.OutputModeIsWinInk));
+
+    private static List<string> Names(HealthSnapshot s, System.Func<TabletHealthSnapshot, bool> uses) =>
+        s.Tablets.Where(t => t.Detected && uses(t)).Select(t => t.Name).Distinct().ToList();
+
+    /// <summary>"Used by …", or empty for no names.</summary>
+    internal static string UsedBy(IReadOnlyCollection<string> names) =>
+        names.Count == 0 ? "" : "Used by " + string.Join(", ", names) + ".";
 }

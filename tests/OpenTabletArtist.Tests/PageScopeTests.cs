@@ -14,7 +14,7 @@ public class PageScopeTests
     public void EachPage_SaysItsOneScope()
     {
         Assert.Equal("This app", PageScope.For(App(AppTab.Theme)).Label);
-        Assert.Equal("This PC", PageScope.For(new DriverPageViewModel(null!, null!, null, null!, null!)).Label);
+        Assert.Equal("This PC", PageScope.For(new DriverPageViewModel(null!, null!, null, null, null!, null!)).Label);
         Assert.False(PageScope.For(null).IsShown);          // home and health have no one scope
     }
 

@@ -7,22 +7,25 @@
          viewport (the shell disables the outer scroll for the Console tab): the toolbar is pinned at the
          top and only the log list scrolls, so there's never a second, outer scrollbar. -->
     <Grid RowDefinitions="Auto,*">
-        <!-- Toolbar: level filter, search, auto-scroll, copy/clear. In a ControlPanel (glass-fill + border
+        <!-- Toolbar: level filter, order, search, auto-scroll, copy/clear. In a ControlPanel (glass-fill + border
              ribbon) so the console controls read as one card, matching the Scribble page's control cluster. -->
         <c:ControlPanel Grid.Row="0" Margin="0,0,0,12">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="14" VerticalAlignment="Center">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="14" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Text="Level" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                     <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding MinLevel}" MinWidth="120"
                               ToolTip.Tip="Hide messages below this severity" />
                 </StackPanel>
-                <CheckBox Grid.Column="1" Content="Auto-scroll" IsChecked="{Binding AutoScroll}"
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" MinWidth="130"
+                          ToolTip.Tip="Which end of the log is at the top" AutomationProperties.Name="Order" />
+                <CheckBox Grid.Column="2" Content="Auto-scroll" IsChecked="{Binding AutoScroll}"
+                          ToolTip.Tip="Keep the newest message in view as messages arrive"
                           VerticalAlignment="Center" />
-                <TextBox Grid.Column="2" Text="{Binding SearchText}" MinWidth="160"
+                <TextBox Grid.Column="3" Text="{Binding SearchText}" MinWidth="120"
                          PlaceholderText="Filter messages…"
                          ToolTip.Tip="Show only log lines whose message contains this text (case-insensitive)" />
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                     <TextBlock Text="{Binding FilterSummary}"
                                Foreground="{DynamicResource TextMutedBrush}"
                                IsVisible="{Binding ShowFilterSummary}" />
@@ -30,7 +33,7 @@
                                Foreground="{DynamicResource TextMutedBrush}"
                                IsVisible="{Binding !IsConnected}" />
                 </StackPanel>
-                <Button Grid.Column="4"
+                <Button Grid.Column="5"
                         Theme="{StaticResource GhostButton}" Padding="12,6"
                         IsEnabled="{Binding HasEntries}"
                         ToolTip.Tip="Copy the visible log to the clipboard">
@@ -47,7 +50,7 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button Grid.Column="5" Content="CLEAR" Command="{Binding ClearCommand}"
+                <Button Grid.Column="6" Content="CLEAR" Command="{Binding ClearCommand}"
                         Theme="{StaticResource GhostButton}" Padding="12,6"
                         IsEnabled="{Binding HasEntries}" />
             </Grid>

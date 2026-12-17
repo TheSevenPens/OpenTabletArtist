@@ -101,7 +101,7 @@ design notes use those names:
 | settings → hotkeys, theme, system | app → hotkeys, theme, startup |
 | settings → theme → units | app → units |
 | advanced → daemon, console, configs, plugins | driver, same tabs |
-| advanced → drivers | driver → conflicts; VMulti is in driver → plugins |
+| advanced → drivers | driver → conflicts; VMulti is driver → vmulti |
 | advanced → diagnostics, filters | tablet, same tabs |
 | advanced → dev | app → dev |
 | pen → basics: movement, pressing | tablet → basics |
