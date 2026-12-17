@@ -1,10 +1,10 @@
 # Documentation screenshots
 
-Produces the page screenshots for the user guide (the `OpenTabletArtistDocs` repo, published through
+Produces the page screenshots for the user guide (`opentabletartist/` in the `DrawingTabletDocs` repo, published through
 GitBook) as crisp 1920x1080 PNGs, from the running app.
 
 ```powershell
-.\capture-all.ps1 -OutDir $env:TEMP\ota-shots -DocsRepo C:\Users\<you>\Documents\GitHub\OpenTabletArtistDocs
+.\capture-all.ps1 -OutDir $env:TEMP\ota-shots -DocsRepo C:\Users\<you>\Documents\GitHub\DrawingTabletDocs\opentabletartist
 ```
 
 `-DocsRepo` is optional: with it, each capture also replaces the docs asset named in

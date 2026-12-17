@@ -1,5 +1,5 @@
 {
-  "_comment": "Which file in OpenTabletArtistDocs/.gitbook/assets each capture replaces. The docs repo names its images 'image (N).png' and the pages refer to them by that name, so replacing the file in place needs no page edit. A new page needs a new entry here and its own image reference in the page.",
+  "_comment": "Which file in DrawingTabletDocs/opentabletartist/.gitbook/assets each capture replaces. The docs repo names its images 'image (N).png' and the pages refer to them by that name, so replacing the file in place needs no page edit. A new page needs a new entry here and its own image reference in the page.",
   "home": "image (2).png",
   "tablet-basics": "image (3).png",
   "tablet-mapping": "image (4).png",
