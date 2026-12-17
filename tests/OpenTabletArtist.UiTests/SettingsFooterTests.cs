@@ -586,7 +586,7 @@ public class SettingsFooterTests
 
         var state = Named<TextBlock>(view, "DaemonState");
         var saveStatus = Named<TextBlock>(view, "SaveStatus");
-        Assert.Equal("Connected", state.Text);
+        Assert.Equal("CONNECTED", state.Text);
         Assert.True(state.IsEffectivelyVisible);
         Assert.True(state.TranslatePoint(default, view)!.Value.X < saveStatus.TranslatePoint(default, view)!.Value.X,
             "the daemon comes before the settings state");
@@ -596,11 +596,12 @@ public class SettingsFooterTests
         daemon.IsConnected = false;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal("Not connected", state.Text);
+        Assert.Equal("NOT CONNECTED", state.Text);
         window.Close();
     }
 
-    /// <summary>The dot carries the state too: green connected, red not, as Home's card had it.</summary>
+    /// <summary>The dot carries the state too: green connected, red not, as Home's card had it. It shares a box with the
+    /// word, edged in the same color, so that it doesn't read as a mark between "daemon" and the state.</summary>
     [AvaloniaFact]
     public void TheDot_IsGreenConnected_AndRedNot()
     {
@@ -608,12 +609,17 @@ public class SettingsFooterTests
         Color Dot() => BrushColor(Named<Button>(view, "DaemonStatus").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>()
             .Single(e => e.IsEffectivelyVisible).Fill);
 
+        var pill = Named<Border>(view, "DaemonPill");
+        Assert.Contains(Named<TextBlock>(view, "DaemonState"), pill.GetVisualDescendants());
+        Assert.Single(pill.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>(), e => e.IsEffectivelyVisible);
         Assert.Equal(ResourceColor(view, "SuccessBrush"), Dot());
+        Assert.Equal(Dot(), BrushColor(pill.BorderBrush));
 
         daemon.IsConnected = false;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(ResourceColor(view, "ErrorBrush"), Dot());
+        Assert.Equal(Dot(), BrushColor(pill.BorderBrush));
         window.Close();
     }
 

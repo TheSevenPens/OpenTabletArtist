@@ -1,7 +1,8 @@
 <UserControl x:Class="OpenTabletArtist.Views.SettingsFooterView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="using:OpenTabletArtist.Controls">
+             xmlns:c="using:OpenTabletArtist.Controls"
+             xmlns:conv="using:OpenTabletArtist.Converters">
 
     <UserControl.Styles>
         <!-- Save says so when there is something to save: it fills with the accent and its icon turns white,
@@ -21,6 +22,30 @@
             <Setter Property="ToolTip.Tip"
                     Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
+        </Style>
+
+        <!-- The daemon's state: a box around the dot and the word, so the two read as one status and the dot doesn't
+             look like a mark between two words. The state's color in the edge and a pale tint. -->
+        <Style Selector="TextBlock.caps">
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCornerSize}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="0.4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.state">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NeutralBrush}" />
+            <Setter Property="Background" Value="{DynamicResource GlassBgBrush}" />
+        </Style>
+        <Style Selector="Border.state.ok">
+            <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SuccessMutedBrush}" />
+        </Style>
+        <Style Selector="Border.state.bad">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ErrorMutedBrush}" />
         </Style>
 
         <!-- OTD opens another app's window, so it doesn't look like the settings buttons beside it: words on
@@ -76,16 +101,20 @@
                                 <TextBlock Text="Click to open the Daemon page." TextWrapping="Wrap" />
                             </StackPanel>
                         </ToolTip.Tip>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="daemon" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                            <Panel Width="8" Height="8" VerticalAlignment="Center">
-                                <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding DaemonStatus.SummaryIsOk}" />
-                                <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBad}" />
-                                <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBusy}" />
-                            </Panel>
-                            <TextBlock x:Name="DaemonState" Text="{Binding DaemonStatus.SummaryHeadline}"
-                                       VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="caps" Text="DAEMON" Foreground="{DynamicResource TextMutedBrush}" />
+                            <Border x:Name="DaemonPill" Classes="state" Classes.ok="{Binding DaemonStatus.SummaryIsOk}"
+                                    Classes.bad="{Binding DaemonStatus.SummaryIsBad}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Panel Width="8" Height="8" VerticalAlignment="Center">
+                                        <Ellipse Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding DaemonStatus.SummaryIsOk}" />
+                                        <Ellipse Fill="{DynamicResource ErrorBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBad}" />
+                                        <Ellipse Fill="{DynamicResource NeutralBrush}" IsVisible="{Binding DaemonStatus.SummaryIsBusy}" />
+                                    </Panel>
+                                    <TextBlock x:Name="DaemonState" Classes="caps"
+                                               Text="{Binding DaemonStatus.SummaryHeadline, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Button>
                     <TextBlock x:Name="SaveStatus" Text="{Binding SettingsSession.SaveStatusText}" TextWrapping="Wrap"
