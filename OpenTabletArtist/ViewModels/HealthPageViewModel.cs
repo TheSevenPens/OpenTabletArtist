@@ -226,9 +226,9 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
     /// <summary>The tab that owns the setting a review link is about.</summary>
     internal static TabletDetailTab TabFor(RemediationArea area) => area switch
     {
-        RemediationArea.TabletPenInputs => TabletDetailTab.PenInputs,      // pen › tip & buttons
+        RemediationArea.TabletPenInputs => TabletDetailTab.PenEnds,        // pen › tip & eraser
         RemediationArea.TabletPenTilt => TabletDetailTab.PenTilt,          // pen › orientation
-        RemediationArea.TabletPenPressure => TabletDetailTab.PenDynamics,  // pen › pressure & smoothing
+        RemediationArea.TabletPenPressure => TabletDetailTab.PenPressure,  // pen › pressure
         _ => TabletDetailTab.Basics,                                       // tablet › basics
     };
 

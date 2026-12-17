@@ -34,7 +34,7 @@ public sealed class FilterCardViewModel
     /// plugin for it) and normally cleaned on load, but flagged so a stray one stands out.</summary>
     public bool IsLegacy { get; }
 
-    /// <summary>The cards for one profile's filters, in the order the driver runs them.</summary>
+    /// <summary>The cards for one profile's filters, in the order the profile lists them.</summary>
     internal static IReadOnlyList<FilterCardViewModel> Cards(IEnumerable<PluginSettingStore?>? filters) =>
         (filters ?? []).Select(f =>
         {

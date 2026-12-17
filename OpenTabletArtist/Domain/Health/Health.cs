@@ -60,9 +60,9 @@ public enum RemediationArea
     /// <summary>One-click fix for the artist-pen-behavior bundle: re-enable Windows Ink + pen tip + pressure
     /// + tilt on the tablet in a single apply (#artist-pen-health).</summary>
     RestorePenBehavior,
-    /// <summary>Deep-link to a tablet's Pen page › tip &amp; buttons tab (the tip card: Default action or Disabled).</summary>
+    /// <summary>Deep-link to a tablet's Pen page › tip &amp; eraser tab (the tip card: Default action or Disabled).</summary>
     TabletPenInputs,
-    /// <summary>Deep-link to a tablet's Pen page › pressure &amp; smoothing tab (the Enabled / Disabled choice).</summary>
+    /// <summary>Deep-link to a tablet's Pen page › pressure tab (the Enabled / Disabled choice).</summary>
     TabletPenPressure,
     /// <summary>Deep-link to a tablet's Pen page › orientation tab (the tilt Enabled / Disabled choice).</summary>
     TabletPenTilt,

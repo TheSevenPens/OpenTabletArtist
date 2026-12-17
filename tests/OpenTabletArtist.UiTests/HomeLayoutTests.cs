@@ -19,27 +19,26 @@ using Xunit;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// Home as two columns (#1050): your tablets alone on the left, and on the right About and your presets, always
-/// in that order. Health is not on Home: it has its own page, with a badge on its tab. The daemon card that
+/// Home as two columns (#1050): your tablets alone on the left, and About on the right. Presets and health are not on
+/// Home: each has its own page, and health a badge on its tab. The daemon card that
 /// ended the right column is now at the start of the status bar (<see cref="SettingsFooterTests"/>).
 /// </summary>
 public class HomeLayoutTests
 {
-    /// <summary>The order is fixed. It is the point of the layout that nothing on the right moves when the
-    /// state of health or the daemon changes, so a person always looks in the same place.</summary>
+    /// <summary>About and nothing else. The presets were listed here too, until their page was in the menu on every page
+    /// and the tray could switch them.</summary>
     [AvaloniaTheory]
     [InlineData(HealthSeverity.Broken)]
     [InlineData(HealthSeverity.Information)]
-    public void TheRightColumn_IsAboutThenPresets_Whatever_TheHealth(HealthSeverity worst)
+    public void TheRightColumn_IsAboutAlone_Whatever_TheHealth(HealthSeverity worst)
     {
-        var page = Home(out var health, out _, out _);
+        var page = Home(out var health, out _);
         Add(health, new HealthIssue("x", worst, "x", "", Remediation: null));
         Dispatcher.UIThread.RunJobs();
 
         // About has no heading, so its first link stands in for it.
-        var headings = Headings(page.View, "Get help", "presets");
-
-        Assert.True(headings["Get help"].Y < headings["presets"].Y, "about comes before presets");
+        Assert.Contains("Get help", VisibleTexts(page.View));
+        Assert.DoesNotContain(VisibleTexts(page.View), t => t?.Contains("preset", StringComparison.OrdinalIgnoreCase) == true);
         Assert.DoesNotContain("health", VisibleTexts(page.View));
         Assert.DoesNotContain("daemon", VisibleTexts(page.View));
         page.Close();
@@ -48,16 +47,15 @@ public class HomeLayoutTests
     [AvaloniaFact]
     public void YourTablets_AreTheOnlyThingOnTheLeft()
     {
-        var page = Home(out _, out var tablets, out _);
+        var page = Home(out _, out var tablets);
         tablets.Tablets = [Tablet("Wacom PTK-670", true)];
         tablets.HasTablets = true;
         Dispatcher.UIThread.RunJobs();
 
         // Neither column has a title any more: the tablet's name and About's first link stand in.
-        var headings = Headings(page.View, "Wacom PTK-670", "Get help", "presets");
+        var headings = Headings(page.View, "Wacom PTK-670", "Get help");
 
-        foreach (var right in new[] { "Get help", "presets" })
-            Assert.True(headings[right].X > headings["Wacom PTK-670"].X + 300, $"{right} is in the right-hand column");
+        Assert.True(headings["Get help"].X > headings["Wacom PTK-670"].X + 300, "About is in the right-hand column");
         Assert.DoesNotContain("your tablets", VisibleTexts(page.View));
         Assert.DoesNotContain("about", VisibleTexts(page.View));
         page.Close();
@@ -70,7 +68,7 @@ public class HomeLayoutTests
     [AvaloniaFact]
     public void Tablets_AreOneFlatList_PluggedInFirst()
     {
-        var page = Home(out _, out var tablets, out _);
+        var page = Home(out _, out var tablets);
         tablets.Tablets =
         [
             Tablet("Huion HS611", false), Tablet("Wacom PTK-670", true), Tablet("Wacom PTK-470", false), Tablet("XP-Pen Deco L", false),
@@ -92,7 +90,7 @@ public class HomeLayoutTests
     [AvaloniaFact]
     public void WithNothingPluggedIn_TheLeftSaysSo_AndListsTheRememberedOnes()
     {
-        var page = Home(out _, out var tablets, out _);
+        var page = Home(out _, out var tablets);
         tablets.Tablets = [Tablet("Huion HS611", false)];
         tablets.HasTablets = true;
         Dispatcher.UIThread.RunJobs();
@@ -105,81 +103,38 @@ public class HomeLayoutTests
         page.Close();
     }
 
-    // --- The way to each page ----------------------------------------------------------------------------
-
-    /// <summary>Presets leads to its page from a link at the right end of its heading, on the heading's own row.
-    /// The daemon section had the same link until it moved to the status bar, which leads to the Daemon page
-    /// itself.</summary>
-    [AvaloniaFact]
-    public void EachSectionLeadsToItsPageFromTheSameSpotInItsHeading()
-    {
-        var page = Home(out _, out _, out var opened);
-        var view = page.View;
-        var sections = new[] { ("presets", "Open presets page") };
-
-        var rights = new List<double>();
-        foreach (var (heading, linkName) in sections)
-        {
-            var title = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == heading && t.IsEffectivelyVisible);
-            var link = view.GetVisualDescendants().OfType<Button>()
-                .Single(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == linkName);
-
-            var titleTop = title.TranslatePoint(default, view)!.Value;
-            var linkTop = link.TranslatePoint(default, view)!.Value;
-            Assert.True(linkTop.X > titleTop.X + title.Bounds.Width, $"{heading}: the link is beside the heading, not under or over it");
-            Assert.True(linkTop.Y >= titleTop.Y && linkTop.Y + link.Bounds.Height <= titleTop.Y + title.Bounds.Height + 1,
-                $"{heading}: the link is on the heading's row");
-            rights.Add(linkTop.X + link.Bounds.Width);
-        }
-        Assert.All(rights, r => Assert.Equal(rights[0], r, 0.5));
-
-        foreach (var (_, linkName) in sections)
-            PenButtonCardTests.Click(page.Window, view.GetVisualDescendants().OfType<Button>()
-                .Single(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == linkName));
-
-        Assert.Equal(1, opened.Presets);
-        page.Close();
-    }
-
     // --- Harness ------------------------------------------------------------------------------------------
-
-    internal sealed class Opened { public int Presets; }
 
     internal sealed record Shown(Window Window, DashboardView View, DashboardViewModel Model)
     {
         public void Close() => Window.Close();
     }
 
-    internal static Shown Home(out HealthService health, out TabletsOverviewViewModel tablets, out Opened opened) =>
-        Home(out health, out tablets, out opened, out _);
+    internal static Shown Home(out HealthService health, out TabletsOverviewViewModel tablets) =>
+        Home(out health, out tablets, out _);
 
-    internal static Shown Home(out HealthService health, out TabletsOverviewViewModel tablets, out Opened opened,
+    internal static Shown Home(out HealthService health, out TabletsOverviewViewModel tablets,
         out FakeConnectionState connection) =>
-        HomeAt(1280, reported: true, out health, out tablets, out opened, out connection);
+        HomeAt(1280, reported: true, out health, out tablets, out connection);
 
     /// <summary>Home at a given window width, with the health check either answered (with nothing found) or
     /// never answering.</summary>
     internal static Shown HomeAt(double width, bool reported, out HealthService health, out TabletsOverviewViewModel tablets,
-        out Opened opened, out FakeConnectionState connection) =>
+        out FakeConnectionState connection) =>
         HomeAt(width, reported
                 ? _ => Task.FromResult(new OtdHealth.Collector.HealthAnalysisReport(new OtdHealth.HealthSnapshot(), [], []))
                 : _ => new TaskCompletionSource<OtdHealth.Collector.HealthAnalysisReport>().Task,
-            out health, out tablets, out opened, out connection);
+            out health, out tablets, out connection);
 
     /// <summary>Home with a health check that does whatever <paramref name="collect"/> says.</summary>
     internal static Shown HomeAt(double width, Func<System.Threading.CancellationToken, Task<OtdHealth.Collector.HealthAnalysisReport>> collect,
-        out HealthService health, out TabletsOverviewViewModel tablets, out Opened opened, out FakeConnectionState connection)
+        out HealthService health, out TabletsOverviewViewModel tablets, out FakeConnectionState connection)
     {
         connection = new FakeConnectionState { IsConnected = true, DaemonVersion = "0.6.8.1" };
         health = new HealthService(connection, new FakeDeviceData(), new DriverConflictMonitor(), collect);
         health.Issues.Clear();
-        var counter = new Opened();
-        opened = counter;
         tablets = new TabletsOverviewViewModel();
-        var presets = new PresetsViewModel(new PresetStore(OtdInterop.Tests.NullOtdLog.Instance), new FakeSettingsCoordinator(),
-            new FakeDeviceData(), new FakeDialogService(), new NoHotkeys(),
-            new ProfileSwitchService(new FakeSettingsCoordinator(), new PresetStore(OtdInterop.Tests.NullOtdLog.Instance), () => ""));
-        var model = new DashboardViewModel(new FakeDialogService(), tablets, presets, () => counter.Presets++);
+        var model = new DashboardViewModel(new FakeDialogService(), tablets);
         var view = new DashboardView { DataContext = model };
         var window = new Window { Content = view, Width = width, Height = 900 };
         window.Show();
@@ -207,13 +162,4 @@ public class HomeLayoutTests
             var block = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == n && t.IsEffectivelyVisible);
             return block.TranslatePoint(new Point(0, 0), view)!.Value;
         });
-
-    private sealed class NoHotkeys : IProfileHotkeys
-    {
-        public HotkeyChord? GetChord(string snapshot) => null;
-        public HotkeySetResult SetHotkey(string snapshot, HotkeyChord chord) => HotkeySetResult.Ok;
-        public void ClearHotkey(string snapshot) { }
-        public void Sync(IEnumerable<string> snapshotNames) { }
-        public void RenameSnapshot(string oldName, string newName) { }
-    }
 }

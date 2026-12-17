@@ -193,7 +193,7 @@ public class SliderResetTests
         var vm = Vm(positionSmoothing: 0.2, submitted: submitted);
         var view = new PenDetailView { DataContext = vm };
         var window = HarnessTests.Show(view);
-        vm.RequestTab(TabletDetailTab.PenDynamics);
+        vm.RequestTab(TabletDetailTab.PenSmoothing);
         Dispatcher.UIThread.RunJobs();
 
         var slider = Named(view, "Position smoothing");
@@ -235,7 +235,7 @@ public class SliderResetTests
 
     private static Button Link(TestView view) =>
         view.GetVisualDescendants().OfType<Button>()
-            .Single(b => AutomationProperties.GetName(b) == "Adjust pressure curve and smoothing");
+            .Single(b => AutomationProperties.GetName(b) == "Adjust pressure");
 
     /// <summary>It is there with a plain curve and no smoothing, when no chip is drawn: that is when you want to open
     /// the pressure tab and shape one. And it opens the tablet's pressure tab.</summary>
@@ -247,7 +247,7 @@ public class SliderResetTests
         Assert.True(Link(view).IsEffectivelyVisible);
         PenButtonCardTests.Click(window, Link(view));
 
-        Assert.Equal([("Wacom PTK-670", TabletDetailTab.PenDynamics)], opened);
+        Assert.Equal([("Wacom PTK-670", TabletDetailTab.PenPressure)], opened);
         window.Close();
     }
 

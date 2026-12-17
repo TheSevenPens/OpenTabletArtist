@@ -218,9 +218,9 @@ internal static class HealthIssuePresenter
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletWinInkOff))
             links.Add(new HealthLink("Pen mode is off", "Tablet › basics", RemediationArea.TabletPenBehavior, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPenTipDisabled))
-            links.Add(new HealthLink("Pen tip is disabled", "Pen › tip & buttons", RemediationArea.TabletPenInputs, tablet));
+            links.Add(new HealthLink("Pen tip is disabled", "Pen › tip & eraser", RemediationArea.TabletPenInputs, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletPressureDisabled))
-            links.Add(new HealthLink("Pressure sensitivity is off", "Pen › pressure & smoothing", RemediationArea.TabletPenPressure, tablet));
+            links.Add(new HealthLink("Pressure sensitivity is off", "Pen › pressure", RemediationArea.TabletPenPressure, tablet));
         if (findings.Any(f => f.Code == HealthCheckCodes.TabletTiltDisabled))
             links.Add(new HealthLink("Tilt is disabled", "Pen › orientation", RemediationArea.TabletPenTilt, tablet));
 

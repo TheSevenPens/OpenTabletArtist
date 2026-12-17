@@ -49,7 +49,7 @@ Window
 |---|---|---|---|
 | **home** | — | — | — |
 | **tablet** | the tablet in the switcher | basics · mapping · display toggle · calibration · buttons · wheels *(+ filters · diagnostics · json when enabled)* | — |
-| **pen** | the tablet in the switcher | tip & buttons · pressure & smoothing · orientation | — |
+| **pen** | the tablet in the switcher | tip & eraser · buttons *(a pen that has them)* · pressure · smoothing · orientation | — |
 | **scribble** | the tablet in the switcher | — | — |
 | **presets** | all tablets | — | — |
 | **driver** | this PC | daemon · plugins · vmulti · conflicts · configs · console | — |
@@ -110,6 +110,6 @@ design notes use those names:
 | advanced → diagnostics, filters | tablet, same tabs |
 | advanced → dev | app → dev |
 | pen → basics: movement, pressing | tablet → basics |
-| pen → basics: tip, eraser; pen → buttons | pen → tip & buttons |
-| pen → basics: position smoothing; pen → pressure | pen → pressure & smoothing |
+| pen → basics: tip, eraser | pen → tip & eraser |
+| pen → basics: position smoothing | pen → smoothing |
 | tablet → about, with its pen output | tablet → basics |

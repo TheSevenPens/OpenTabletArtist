@@ -5,10 +5,14 @@
 
     <!-- The tablet page's filters tab (#1049). DataContext is a TabletDetailViewModel: filters belong to a tablet's
          profile, not to the app (#1052), so the tab lists the filters of the tablet in the switcher. A developer view,
-         shown only when app, dev turns it on. -->
+         shown only when app, dev turns it on.
+
+         The order: OTD's OutputMode splits a profile's filters by PipelinePosition and runs the PreTransform ones, then
+         the area mapping, then the PostTransform ones. The list's order counts only within each of those. A filter
+         states its position in its own code, so it can't be read from the profile. All of OTA's are PreTransform. -->
     <StackPanel MaxWidth="900" HorizontalAlignment="Left">
         <TextBlock Margin="0,0,0,16" TextWrapping="Wrap"
-                   Text="This tablet's filters. The driver runs them in the order listed."
+                   Text="Filters run from top to bottom, except that any working on the screen position run after the rest."
                    Foreground="{DynamicResource TextMutedBrush}" />
 
         <ItemsControl ItemsSource="{Binding Filters}" IsVisible="{Binding HasFilters}">

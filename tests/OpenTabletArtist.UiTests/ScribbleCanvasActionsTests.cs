@@ -103,14 +103,20 @@ public class ScribbleCanvasActionsTests
         var row = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("Readouts"));
         var items = row.Children.OfType<StackPanel>().ToList();
 
-        Assert.Equal(["Canvas", "Raw", "Tilt", "Pressure", "Raw pressure", "Twist", "Az/Al", "Hover", "Rate"],
+        Assert.Equal(["CANVAS", "RAW", "TILT", "PRESSURE", "RAW PRESSURE", "TWIST", "AZ/AL", "HOVER", "RATE"],
             items.Select(i => ((TextBlock)i.Children[0]).Text).ToArray());
         var rowAt = row.TranslatePoint(default, view)!.Value;
         Assert.True(rowAt.Y >= canvasAt.Y + canvas.Bounds.Height, "the readouts are under the canvas");
         Assert.True(rowAt.Y - (canvasAt.Y + canvas.Bounds.Height) < 12, "and right under it");
         Assert.Single(items.Select(i => i.TranslatePoint(default, view)!.Value.Y).Distinct());
-        Assert.True(rowAt.X + row.DesiredSize.Width <= canvasAt.X + canvas.Bounds.Width + 0.5,
-            $"the line ({row.DesiredSize.Width}) fits in the canvas's width ({canvas.Bounds.Width})");
+        // Where its far end lands, after the shrinking that keeps it on one line in a narrow window.
+        double end = row.TranslatePoint(new Point(row.Bounds.Width, 0), view)!.Value.X;
+        Assert.True(end <= canvasAt.X + canvas.Bounds.Width + 0.5, $"the line ends at {end}, past the canvas");
+        Assert.All(items, i => Assert.True(i.DesiredSize.Width >= ((TextBlock)i.Children[0]).DesiredSize.Width));
+
+        // Read at a glance: well over the 10 they were, even shrunk.
+        double scale = (end - rowAt.X) / row.Bounds.Width;
+        Assert.InRange(scale * ((TextBlock)items[0].Children[1]).FontSize, 11, 14);
         window.Close();
     }
 
@@ -121,11 +127,13 @@ public class ScribbleCanvasActionsTests
     {
         var (window, view, _) = Show();
         var brush = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.ItemsSource is System.Collections.Generic.IEnumerable<PenBrushMode>);
-        var link = view.GetVisualDescendants().OfType<Button>()
-            .Single(b => AutomationProperties.GetName(b) == "Adjust pressure curve and smoothing");
+        var links = view.GetVisualDescendants().OfType<Button>()
+            .Where(b => AutomationProperties.GetName(b)?.StartsWith("Adjust ") == true).ToArray();
+        Assert.Equal(["Adjust pressure", "Adjust smoothing"], links.Select(AutomationProperties.GetName));
+        var link = links[0];
 
         double Middle(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), view)!.Value.Y;
-        Assert.Equal(Middle(brush), Middle(link), 2.0);
+        Assert.All(links, l => Assert.Equal(Middle(brush), Middle(l), 2.0));
         Assert.True(link.TranslatePoint(default, view)!.Value.X > brush.TranslatePoint(new Point(brush.Bounds.Width, 0), view)!.Value.X,
             "after the brush picker");
         window.Close();

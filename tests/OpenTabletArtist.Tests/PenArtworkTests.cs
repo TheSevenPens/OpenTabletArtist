@@ -195,7 +195,7 @@ public class PenArtworkTests
     {
         double bottom = PenCenterY + PenArtwork.MaxHalfWidthPerLength * PenLength;
 
-        var lines = Connectors(width, buttons);
+        var lines = Connectors(width, PenPartsShown.Buttons, buttons);
         Assert.NotEmpty(lines);
         foreach (var line in lines)
             foreach (var p in line.Points.Skip(1).Take(line.Points.Count - 2))

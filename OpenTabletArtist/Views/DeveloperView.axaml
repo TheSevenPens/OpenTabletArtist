@@ -259,7 +259,7 @@
                            Description="Show extra diagnostic tabs and rarely-needed controls on a tablet's page. Hidden by default.">
                     <StackPanel Spacing="4">
                         <c:ToggleSetting Label="Show the filters tab"
-                                         Description="The tablet's filters, in the order the driver runs them."
+                                         Description="The tablet's filters, and whether each is enabled."
                                          IsChecked="{Binding Settings.ShowFiltersTab}" />
                         <c:ToggleSetting Label="Show the diagnostics tab"
                                          Description="The live reports from the tablet's pen."

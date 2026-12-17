@@ -19,15 +19,21 @@
             <!-- Pivots only; the switcher moved to the shell top bar (#switcher-in-shell). -->
             <Grid>
                 <!-- RadioButtons switched by ElementName; content gates on #XTab.IsChecked. Named for what they hold:
-                       tip & buttons          what each part of the pen does: the tip, the barrel buttons, the eraser
-                       pressure & smoothing   the pressure switch and curve, and both kinds of smoothing
-                       orientation            whether apps receive the pen's tilt and barrel rotation, with a live picture
+                       tip & eraser    what the pen's two ends do
+                       buttons         what the barrel buttons do; left out for a pen with none
+                       pressure        the pressure switch, curve and smoothing
+                       smoothing       how much the line is steadied
+                       orientation     whether apps receive the pen's tilt and barrel rotation, with a live picture
                      How the pen moves and presses is on the tablet page's basics tab (#1127): it is a property of the
                      tablet, and it decides which of these apply. -->
                 <WrapPanel Orientation="Horizontal" x:Name="TabRail" VerticalAlignment="Center">
-                    <RadioButton Content="tip &amp; buttons" IsChecked="True" x:Name="PartsTab"
+                    <RadioButton Content="tip &amp; eraser" IsChecked="True" x:Name="EndsTab"
                                  Theme="{StaticResource PivotTab}" />
-                    <RadioButton Content="pressure &amp; smoothing" x:Name="DynamicsTab"
+                    <RadioButton Content="buttons" x:Name="ButtonsTab" IsVisible="{Binding HasPenButtons}"
+                                 Theme="{StaticResource PivotTab}" />
+                    <RadioButton Content="pressure" x:Name="PressureTab"
+                                 Theme="{StaticResource PivotTab}" />
+                    <RadioButton Content="smoothing" x:Name="SmoothingTab"
                                  Theme="{StaticResource PivotTab}" />
                     <RadioButton Content="orientation" x:Name="OrientationTab"
                                  Theme="{StaticResource PivotTab}" />
@@ -36,11 +42,15 @@
             </Grid>
         </Border>
 
-        <!-- TIP & BUTTONS — the pen with a line from each part to what it does. -->
+        <!-- TIP & ERASER, and BUTTONS — the pen with a line from each part to what it does. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                      IsVisible="{Binding #PartsTab.IsChecked}">
+                      IsVisible="{Binding #EndsTab.IsChecked}">
+            <views:PenPartsView Shown="Ends" Margin="0,12,0,0" />
+        </ScrollViewer>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #ButtonsTab.IsChecked}">
             <StackPanel Margin="0,12,0,0" Spacing="32">
-                <views:PenPartsView />
+                <views:PenPartsView Shown="Buttons" />
 
                 <!-- Drag bindings hidden for now (#492); the binding + apply wiring stays. -->
                 <ctrl:ToggleSetting Label="Drag bindings" IsVisible="False"
@@ -176,10 +186,30 @@
             </DockPanel>
         </Grid>
 
-        <!-- PRESSURE & SMOOTHING — the pressure curve, and the smoothing of both pressure and position. -->
+        <!-- PRESSURE — the switch, the curve and the pressure smoothing, with a canvas to try them on. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                      IsVisible="{Binding #DynamicsTab.IsChecked}">
+                      IsVisible="{Binding #PressureTab.IsChecked}">
             <views:DynamicsView />
+        </ScrollViewer>
+
+        <!-- SMOOTHING — of the position: how much the line is steadied. It has nothing to do with pressure, and stays
+             usable when pressure is off. Pressure smoothing is on the pressure tab, whose canvas shows what it does.
+             Capped at 0.25 (#487): heavier is too laggy to be useful. -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding #SmoothingTab.IsChecked}">
+            <StackPanel Width="420" HorizontalAlignment="Left" Margin="0,2,0,10">
+                <TextBlock Text="position" Classes="Display section" />
+                <TextBlock Text="Steadies a wobbly line. The more you use, the further the line trails behind the pen."
+                           TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextMutedBrush}" />
+                <ctrl:LabeledSlider x:Name="PositionSmoothing" IsEnabled="{Binding Dynamics.CanEditPressure}"
+                                    Label="Position smoothing" LabelWidth="130" Margin="0,14,0,0"
+                                    Minimum="0" Maximum="{Binding Dynamics.PositionSmoothingMax}"
+                                    Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
+                                    Value="{Binding Dynamics.PositionSmoothing}"
+                                    DefaultValue="{Binding Dynamics.PositionSmoothingDefault}"
+                                    ValueTextOverride="{Binding Dynamics.PositionSmoothingText}"
+                                    Monospace="True" ValueWidth="44" />
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

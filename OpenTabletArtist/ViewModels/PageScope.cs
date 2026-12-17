@@ -51,7 +51,7 @@ public sealed record PageScope(ScopeKind Kind)
 /// </summary>
 public sealed record FooterActions(bool ShowSaveAndRevert, string Note, bool ShowSaveStatus)
 {
-    /// <summary>Whether a page can change what Save writes. Home loads presets; the app page's DEV tab breaks a
+    /// <summary>Whether a page can change what Save writes. Home can forget a tablet; the app page's DEV tab breaks a
     /// tablet's settings on purpose. Health doesn't count: its Fix buttons do, and the unsaved change they leave
     /// brings Save back.</summary>
     public static bool HoldsTabletSettings(object? page) =>

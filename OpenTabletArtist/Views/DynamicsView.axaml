@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctrl="using:OpenTabletArtist.Controls">
 
-    <!-- The pen page's "pressure & smoothing" tab: the pressure curve and the two smoothings on the left, and the same
+    <!-- The pen page's "pressure" tab: the pressure curve and its smoothing on the left, and the same
          drawing with raw and with processed pressure on the right. DataContext is a TabletDetailViewModel, inherited
          from the host.
 
@@ -132,18 +132,6 @@
                                     Monospace="True" ValueWidth="44" />
             </StackPanel>
 
-            <!-- Not part of pressure: it steadies where the pen is on screen. It stays usable when pressure is off.
-                 Capped at 0.25 (#487): heavier is too laggy to be useful. -->
-            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,18,0,18" />
-            <TextBlock Text="position" Classes="Display section" />
-            <ctrl:LabeledSlider x:Name="PositionSmoothing" IsEnabled="{Binding Dynamics.CanEditPressure}" Label="Position smoothing" LabelWidth="130" Margin="0,10,0,0"
-                                Minimum="0" Maximum="{Binding Dynamics.PositionSmoothingMax}"
-                                Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
-                                Value="{Binding Dynamics.PositionSmoothing}"
-                                DefaultValue="{Binding Dynamics.PositionSmoothingDefault}"
-                                ValueTextOverride="{Binding Dynamics.PositionSmoothingText}"
-                                Monospace="True" ValueWidth="44"
-                                ToolTip.Tip="EMA smoothing of the pen position — steadies wobbly lines, at a little lag." />
         </StackPanel>
 
         <!-- RIGHT: the paint preview. Same paint surface the Scribble page uses; PressureToSize shows

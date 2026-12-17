@@ -28,10 +28,12 @@ public enum TabletDetailTab
     Basics,
     DisplayMapping,
     // The pen page's tabs, targeted by the artist-pen-behavior health links (#artist-pen-health).
-    /// <summary>pen › tip &amp; buttons.</summary>
-    PenInputs,
-    /// <summary>pen › pressure &amp; smoothing.</summary>
-    PenDynamics,
+    /// <summary>pen › tip &amp; eraser.</summary>
+    PenEnds,
+    /// <summary>pen › pressure.</summary>
+    PenPressure,
+    /// <summary>pen › smoothing.</summary>
+    PenSmoothing,
     /// <summary>pen › orientation.</summary>
     PenTilt,
 }
@@ -795,7 +797,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // shows this tablet's data (#1127).
     /// <summary>Show the JSON tab: the raw settings JSON.</summary>
     public bool ShowJsonTab => DeveloperSettings.Instance.ShowJsonTab;
-    /// <summary>Show the FILTERS tab: this tablet's filters, in the order the driver runs them.</summary>
+    /// <summary>Show the FILTERS tab: this tablet's filters, in the order its profile lists them (see FiltersView for how that orders them).</summary>
     public bool ShowFiltersTab => DeveloperSettings.Instance.ShowFiltersTab;
     /// <summary>Show the DIAGNOSTICS tab: the live reports from this tablet's pen.</summary>
     public bool ShowDiagnosticsTab => DeveloperSettings.Instance.ShowDiagnosticsTab && Diagnostics != null;
@@ -1277,7 +1279,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
         PenTipRow = tip;
         PenEraserRow = eraser;
-        PenParts = [tip, .. buttons, eraser];
+        PenEnds = [tip, eraser];
     }
 
     /// <summary>The binding editor for ExpressKeys and wheel rows, told what this tablet's output mode allows.
@@ -1528,11 +1530,15 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     [ObservableProperty] private PenSwitchRowViewModel? _penEraserRow;
 
     /// <summary>The pen's barrel buttons in order, button 1 first (nearest the tip). Empty for a pen with none.</summary>
-    [ObservableProperty] private IReadOnlyList<PenButtonRowViewModel> _penButtonRows = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPenButtons))]
+    private IReadOnlyList<PenButtonRowViewModel> _penButtonRows = [];
 
-    /// <summary>Every part of the pen that can be set, in the order they come along it: the tip, the barrel buttons,
-    /// the eraser. The pen page gives each one a column under its picture.</summary>
-    [ObservableProperty] private IReadOnlyList<ObservableObject> _penParts = [];
+    /// <summary>The pen has barrel buttons, so the pen page has a buttons tab.</summary>
+    public bool HasPenButtons => PenButtonRows.Count > 0;
+
+    /// <summary>The tip and the eraser, in that order: the columns of the pen page's first tab.</summary>
+    [ObservableProperty] private IReadOnlyList<PenSwitchRowViewModel> _penEnds = [];
 
     [ObservableProperty] private string _auxButtonCount = "0";
     [ObservableProperty] private bool _noAuxButtons;
@@ -1542,7 +1548,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     // ── Pressure tab: its own editor (#751) ──
 
     /// <summary>Pen dynamics' own editor (#751): curve, smoothing, presets, debounce and the live processed dot.
-    /// The pressure &amp; smoothing tab binds through this property.</summary>
+    /// The pressure and smoothing tabs bind through this property.</summary>
     public PenDynamicsEditor Dynamics { get; }
 
     private PenDynamicsEditor NewPenDynamicsEditor() => new(

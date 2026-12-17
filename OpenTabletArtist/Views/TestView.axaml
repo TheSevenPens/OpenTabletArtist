@@ -21,21 +21,23 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         </Style>
-        <!-- The readouts under the canvas: one line of small label + monospace value pairs. Each value has a
-             fixed width (set on the element, sized for the widest reading it shows) so the line doesn't shift as
-             digits come and go (#scribble-readouts). -->
+        <!-- The readouts under the canvas: a row of small-capital names, each with its value under it. Each has a
+             width (set on the element, for the widest reading it shows) so the row doesn't shift as digits come and
+             go (#scribble-readouts). -->
         <Style Selector="StackPanel.Readouts > StackPanel">
-            <Setter Property="Orientation" Value="Horizontal" />
-            <Setter Property="Spacing" Value="4" />
+            <Setter Property="Spacing" Value="1" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="StackPanel.Readouts > StackPanel > TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeDetailSize}" />
+            <Setter Property="LetterSpacing" Value="0.4" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         </Style>
         <Style Selector="StackPanel.Readouts > StackPanel > TextBlock.ReadoutValue">
             <Setter Property="FontFamily" Value="{DynamicResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="LetterSpacing" Value="0" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
     </UserControl.Styles>
@@ -82,14 +84,22 @@
                             <Border Classes="DynChip" IsVisible="{Binding PositionSmoothingActive}">
                                 <TextBlock Text="Position smoothing" />
                             </Border>
-                            <!-- The way to the settings the chips name (#1044). Always there, unlike the chips, which are
+                            <!-- The ways to the settings the chips name (#1044). Always there, unlike the chips, which are
                                  only drawn for what is active: a straight curve with no smoothing has no chip, and is exactly
                                  when you want to open the pressure tab and shape one. -->
                             <Button Command="{Binding OpenPressureCommand}" Background="Transparent" BorderThickness="0"
                                     Padding="0" Cursor="Hand" VerticalAlignment="Center"
-                                    AutomationProperties.Name="Adjust pressure curve and smoothing"
-                                    ToolTip.Tip="Open the Pen page's pressure tab, where the curve and the smoothing are">
-                                <TextBlock Text="Adjust pressure curve and smoothing"
+                                    AutomationProperties.Name="Adjust pressure"
+                                    ToolTip.Tip="Open the pen page's pressure tab: the curve and the pressure smoothing">
+                                <TextBlock Text="Adjust pressure"
+                                           Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline"
+                                           VerticalAlignment="Center" />
+                            </Button>
+                            <Button Command="{Binding OpenSmoothingCommand}" Background="Transparent" BorderThickness="0"
+                                    Padding="0" Margin="16,0,0,0" Cursor="Hand" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Adjust smoothing"
+                                    ToolTip.Tip="Open the pen page's smoothing tab: the position smoothing">
+                                <TextBlock Text="Adjust smoothing"
                                            Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline"
                                            VerticalAlignment="Center" />
                             </Button>
@@ -152,47 +162,50 @@
                        Foreground="{DynamicResource TextPrimaryBrush}" />
         </StackPanel>
 
-        <!-- Live readouts, one line under the canvas. Paired values share a slot (x, y; tilt x, y; azimuth,
-             altitude). Sized to fit on one line at the window's minimum width. -->
-        <StackPanel DockPanel.Dock="Bottom" Classes="Readouts" Orientation="Horizontal" Spacing="16"
-                    Margin="0,6,0,0" x:Name="Readouts">
+        <!-- Live readouts, one row under the canvas. Paired values share a slot (x, y; tilt x, y; azimuth,
+             altitude). At full size they fit the window OTA opens with; in a narrower one the row shrinks a little to
+             stay in one line. -->
+        <Viewbox DockPanel.Dock="Bottom" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,0"
+                 x:Name="Readouts">
+        <StackPanel Classes="Readouts" Orientation="Horizontal" Spacing="18">
             <StackPanel ToolTip.Tip="Where the pen is on the canvas, in canvas pixels (x, y).">
-                <TextBlock Text="Canvas" />
-                <TextBlock Text="{Binding CanvasText}" Classes="ReadoutValue" Width="80" />
+                <TextBlock Text="CANVAS" />
+                <TextBlock Text="{Binding CanvasText}" Classes="ReadoutValue" MinWidth="112" />
             </StackPanel>
             <StackPanel ToolTip.Tip="The pen position the tablet reports, in its own units (x, y).">
-                <TextBlock Text="Raw" />
-                <TextBlock Text="{Binding RawText}" Classes="ReadoutValue" Width="74" />
+                <TextBlock Text="RAW" />
+                <TextBlock Text="{Binding RawText}" Classes="ReadoutValue" MinWidth="104" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Pen tilt (x, y).">
-                <TextBlock Text="Tilt" />
-                <TextBlock Text="{Binding TiltText}" Classes="ReadoutValue" Width="80" />
+                <TextBlock Text="TILT" />
+                <TextBlock Text="{Binding TiltText}" Classes="ReadoutValue" MinWidth="112" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Pen pressure, 0 to 1.">
-                <TextBlock Text="Pressure" />
-                <TextBlock Text="{Binding PressureText}" Classes="ReadoutValue" Width="32" />
+                <TextBlock Text="PRESSURE" />
+                <TextBlock Text="{Binding PressureText}" Classes="ReadoutValue" MinWidth="62" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Pen pressure as the tablet reports it: a whole number from 0 up to the tablet's maximum.">
-                <TextBlock Text="Raw pressure" />
-                <TextBlock Text="{Binding RawPressureText}" Classes="ReadoutValue" Width="36" />
+                <TextBlock Text="RAW PRESSURE" />
+                <TextBlock Text="{Binding RawPressureText}" Classes="ReadoutValue" MinWidth="92" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Barrel rotation, for pens that report it.">
-                <TextBlock Text="Twist" />
-                <TextBlock Text="{Binding TwistText}" Classes="ReadoutValue" Width="44" />
+                <TextBlock Text="TWIST" />
+                <TextBlock Text="{Binding TwistText}" Classes="ReadoutValue" MinWidth="62" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Pen azimuth (direction it leans, 0–360°) and altitude (angle above the surface, 90° = upright).">
-                <TextBlock Text="Az/Al" />
-                <TextBlock Text="{Binding AzAltText}" Classes="ReadoutValue" Width="78" />
+                <TextBlock Text="AZ/AL" />
+                <TextBlock Text="{Binding AzAltText}" Classes="ReadoutValue" MinWidth="110" />
             </StackPanel>
             <StackPanel ToolTip.Tip="Driver-reported hover height (0–255), for tablets that report proximity.">
-                <TextBlock Text="Hover" />
-                <TextBlock Text="{Binding HoverText}" Classes="ReadoutValue" Width="20" />
+                <TextBlock Text="HOVER" />
+                <TextBlock Text="{Binding HoverText}" Classes="ReadoutValue" MinWidth="44" />
             </StackPanel>
             <StackPanel ToolTip.Tip="How many reports per second the tablet is sending (its report rate), measured while the pen is drawing or hovering.">
-                <TextBlock Text="Rate" />
-                <TextBlock Text="{Binding RateText}" Classes="ReadoutValue" Width="44" />
+                <TextBlock Text="RATE" />
+                <TextBlock Text="{Binding RateText}" Classes="ReadoutValue" MinWidth="62" />
             </StackPanel>
         </StackPanel>
+        </Viewbox>
 
         <!-- Paint surface fills the rest. Square corners (override the default card rounding). -->
         <c:Canvas CornerRadius="0" Padding="0" ClipToBounds="True" MinHeight="320">

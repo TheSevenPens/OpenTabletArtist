@@ -127,7 +127,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// default selection are refreshed by <see cref="RebuildTablets"/> on each data load.</summary>
     public TabletPageViewModel TabletPage { get; }
 
-    /// <summary>The PEN page (#pen-split): the pen settings (tip &amp; buttons · pressure &amp; smoothing · orientation) split out of the
+    /// <summary>The PEN page (#pen-split): the pen settings (tip &amp; eraser · buttons · pressure · smoothing · orientation) split out of the
     /// tablet page into their own top-level section. Same switcher/selection as the tablet page and shares
     /// the per-tablet detail cache, so both edit the same tablet VM. Refreshed by <see cref="RebuildTablets"/>.</summary>
     public PenPageViewModel PenPage { get; }
@@ -269,8 +269,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // The badge on the HEALTH tab: the worst finding's tier and how many there are. The tab is in the top
         // bar, so health is clear from every page.
         HealthBadge = new HealthBadgeViewModel(_health, _daemonStatus);
-        Dashboard = new DashboardViewModel(dialogs, TabletsOverview, Presets,
-            () => Navigate(Presets));
+        Dashboard = new DashboardViewModel(dialogs, TabletsOverview);
         Test = new TestViewModel(_session.Daemon, _session, () => _session.DaemonVersion,
             showRecordingReview: dialogs.ShowRecordingReviewAsync,
             showRecordingProblem: message => dialogs.ShowMessageAsync("Can't record", message),

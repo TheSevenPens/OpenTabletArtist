@@ -1,5 +1,9 @@
 namespace OpenTabletArtist.Controls;
 
+/// <summary>Which of the pen's parts a picture is about. The pen is drawn whole either way; these get the lines and the
+/// columns.</summary>
+public enum PenPartsShown { Ends, Buttons }
+
 /// <summary>How the pen's parts are laid out under its picture.</summary>
 public enum PartsArrangement
 {
@@ -18,13 +22,15 @@ public enum PartsArrangement
 /// drawing, so the rules that make the picture readable can be tested: the lines never cross, every column is wide
 /// enough for its choices, and a window too narrow for the columns stacks them and drops the lines.
 /// </summary>
-/// <remarks>The parts are the tip, the barrel buttons from the tip up, and the eraser: their order along the pen.</remarks>
+/// <remarks>The parts are either the two ends, the tip and then the eraser, or the barrel buttons from the tip up:
+/// their order along the pen. They are on tabs of their own because five columns left no room for a button's
+/// choices.</remarks>
 public static class PenDiagramGeometry
 {
     public readonly record struct Point2(double X, double Y);
 
     /// <summary>The elbow line for one part: down from it, along, and down to the top of its column.</summary>
-    /// <param name="Part">Which part, counting from the tip, which is 0.</param>
+    /// <param name="Part">Which of the parts shown, from 0, in their order along the pen.</param>
     public sealed record Connector(int Part, IReadOnlyList<Point2> Points);
 
     public readonly record struct Column(double X, double Width);
@@ -58,7 +64,7 @@ public static class PenDiagramGeometry
     /// <summary>Where the lines end, just above the headings.</summary>
     public const double ConnectorEndY = 130;
     // The first level sits below the pen's body (it reaches about y = 58 under the buttons), so a run across never
-    // goes through the pen. There are up to four lines that run across: three buttons and the eraser.
+    // goes through the pen. Up to three lines run across, one for each button.
     private const double LevelTop = 74, LevelStep = 14, SameColumn = 0.5;
 
     /// <summary>How far in from its column's left edge a line ends: above the first letter of the heading. The tip's
@@ -69,8 +75,6 @@ public static class PenDiagramGeometry
     /// them, so the ends read as what is being shown, not as where a wire is attached.</summary>
     public const double EndGap = 8;
 
-    /// <summary>The tip and the eraser have two choices each, so their columns are narrower than a button's three.</summary>
-    public const double EndColumnWidth = 200;
     /// <summary>The narrowest and widest a button's column is with its choices in a row. The longest set is
     /// "Default action", "Shortcut or mouse click" and "Disabled".</summary>
     public const double MinButtonWidth = 370, MaxButtonWidth = 420;
@@ -85,40 +89,27 @@ public static class PenDiagramGeometry
 
     public static double ButtonCenterX(int number) => FirstButtonX + ButtonPitch * (number - 1);
 
-    /// <summary>The columns for a pen with this many barrel buttons, in a page this wide.</summary>
-    public static PartsLayout Layout(double width, int buttonCount)
+    /// <summary>The columns for these parts of a pen with this many barrel buttons, in a page this wide.</summary>
+    public static PartsLayout Layout(double width, PenPartsShown shown, int buttonCount)
     {
-        int buttons = Math.Max(buttonCount, 0), parts = buttons + 2;
+        int parts = shown == PenPartsShown.Ends ? 2 : Math.Max(buttonCount, 0);
+        if (parts == 0) return new(PartsArrangement.Wide, []);
         if (width < MinSideBySideWidth) return Stacked(width, parts);
 
-        double forButtons = buttons == 0 ? 0
-            : (width - 2 * EndColumnWidth - (parts - 1) * WideGap) / buttons;
-        if (buttons == 0 ? width >= 2 * EndColumnWidth + WideGap : forButtons >= MinButtonWidth)
-        {
-            // With no buttons between them, the two ends take half the page each, so the eraser's column is near the
-            // eraser and not up against the tip's.
-            if (buttons == 0)
-            {
-                double half = (width - WideGap) / 2;
-                return new(PartsArrangement.Wide, [new(0, half), new(half + WideGap, half)]);
-            }
-            double button = Math.Min(forButtons, MaxButtonWidth);
-            var columns = new List<Column> { new(0, EndColumnWidth) };
-            for (int i = 0; i < buttons; i++)
-                columns.Add(new(EndColumnWidth + WideGap + i * (button + WideGap), button));
-            columns.Add(new(EndColumnWidth + WideGap + buttons * (button + WideGap), EndColumnWidth));
-            return new(PartsArrangement.Wide, columns);
-        }
+        // Half the page each, so the eraser's column is near the eraser and not up against the tip's.
+        if (shown == PenPartsShown.Ends) return new(PartsArrangement.Wide, Equal((width - WideGap) / 2, WideGap));
 
-        double equal = (width - (parts - 1) * CompactGap) / parts;
-        if (equal >= MinCompactWidth)
-        {
-            equal = Math.Min(equal, MaxCompactWidth);
-            return new(PartsArrangement.Compact,
-                Enumerable.Range(0, parts).Select(i => new Column(i * (equal + CompactGap), equal)).ToList());
-        }
+        double wide = (width - (parts - 1) * WideGap) / parts;
+        if (wide >= MinButtonWidth)
+            return new(PartsArrangement.Wide, Equal(Math.Min(wide, MaxButtonWidth), WideGap));
 
-        return Stacked(width, parts);
+        double compact = (width - (parts - 1) * CompactGap) / parts;
+        return compact >= MinCompactWidth
+            ? new(PartsArrangement.Compact, Equal(Math.Min(compact, MaxCompactWidth), CompactGap))
+            : Stacked(width, parts);
+
+        List<Column> Equal(double column, double gap) =>
+            Enumerable.Range(0, parts).Select(i => new Column(i * (column + gap), column)).ToList();
     }
 
     private static PartsLayout Stacked(double width, int parts) =>
@@ -137,18 +128,18 @@ public static class PenDiagramGeometry
     /// lower. That ordering is what keeps them from crossing, because the parts come along the pen in the same order
     /// as the columns across the page.
     /// </summary>
-    public static IReadOnlyList<Connector> Connectors(double width, int buttonCount)
+    public static IReadOnlyList<Connector> Connectors(double width, PenPartsShown shown, int buttonCount)
     {
-        var layout = Layout(width, buttonCount);
+        var layout = Layout(width, shown, buttonCount);
         if (!layout.IsSideBySide) return [];
 
-        int last = layout.Columns.Count - 1;
         var heads = layout.Columns.Select((column, part) =>
         {
-            var from = part == 0 ? TipPoint
-                : part == last ? EraserPoint
-                : new Point2(ButtonCenterX(part), ButtonBottomY);
-            return (Part: part, From: from, To: part == 0 ? from.X : column.X + HeadingInset);
+            bool tip = shown == PenPartsShown.Ends && part == 0;
+            var from = tip ? TipPoint
+                : shown == PenPartsShown.Ends ? EraserPoint
+                : new Point2(ButtonCenterX(part + 1), ButtonBottomY);
+            return (Part: part, From: from, To: tip ? from.X : column.X + HeadingInset);
         }).ToList();
 
         var rightward = heads.Where(h => h.To - h.From.X > SameColumn).OrderByDescending(h => h.From.X).ToList();

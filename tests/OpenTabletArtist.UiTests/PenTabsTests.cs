@@ -17,10 +17,10 @@ using OpenTabletArtist.Views;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The pen page as three tabs, tip &amp; buttons, pressure &amp; smoothing, and orientation: what each one holds, that
+/// The pen page's tabs, tip &amp; eraser, buttons, pressure, smoothing and orientation: what each one holds, that
 /// the pressure switch and the tilt choice are greyed out (with the reason) while the pen presses like a mouse, and
 /// that the tip card says "Disabled". Bindings are checked on every tab, since a tab's content only shows once it is
-/// selected. The first tab's picture and columns are in PenPartsViewTests.
+/// selected. The first two tabs' picture and columns are in PenPartsViewTests.
 /// </summary>
 public class PenTabsTests
 {
@@ -65,24 +65,42 @@ public class PenTabsTests
     // ── The tabs ───────────────────────────────────────────────────
 
     [AvaloniaFact]
-    public void TheThreeTabs_OpenOnTipAndButtons()
+    public void TheTabs_OpenOnTipAndEraser()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
-        Assert.Equal(new[] { "tip & buttons", "pressure & smoothing", "orientation" }, TabNames(view));
-        Assert.True(view.FindControl<RadioButton>("PartsTab")!.IsChecked);
+        Assert.Equal(new[] { "tip & eraser", "buttons", "pressure", "smoothing", "orientation" }, TabNames(view));
+        Assert.True(view.FindControl<RadioButton>("EndsTab")!.IsChecked);
         window.Close();
     }
 
     /// <summary>How the pen moves and presses is the tablet's output mode, so it is on the tablet page (#1127).</summary>
     [AvaloniaFact]
-    public void TheFirstTab_HoldsEveryPartOfThePen_AndNothingAboutTheTabletsOutput()
+    public void TheFirstTwoTabs_HoldThePartsOfThePen_AndNothingAboutTheTabletsOutput()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
+        IEnumerable<string?> Headings() => Visible<TextBlock>(view).Where(t => t.Classes.Contains("section")).Select(t => t.Text);
 
-        var headings = Visible<TextBlock>(view).Where(t => t.Classes.Contains("section")).Select(t => t.Text);
+        Assert.Equal(new[] { "tip", "eraser" }, Headings());
+        Select(view, "ButtonsTab");
+        Assert.Equal(new[] { "button 1", "button 2", "button 3" }, Headings());
+        window.Close();
+    }
 
-        Assert.Equal(new[] { "tip", "button 1", "button 2", "button 3", "eraser" }, headings);
+    /// <summary>A pen without buttons has no tab for them, and losing them while on it goes back to the first.</summary>
+    [AvaloniaFact]
+    public void TheButtonsTab_IsThereOnlyForAPenWithButtons()
+    {
+        var vm = Vm(WinInkAbsolute);
+        var (window, view) = Page(vm);
+        Select(view, "ButtonsTab");
+
+        vm.PenButtonRows = [];
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new[] { "tip & eraser", "pressure", "smoothing", "orientation" }, TabNames(view));
+        Assert.True(view.FindControl<RadioButton>("EndsTab")!.IsChecked);
+        Assert.NotEmpty(Visible<PenSwitchCard>(view));
         window.Close();
     }
 
@@ -136,9 +154,9 @@ public class PenTabsTests
     };
 
     [AvaloniaTheory]
-    [InlineData("DynamicsTab", false)]
+    [InlineData("PressureTab", false)]
     [InlineData("OrientationTab", false)]
-    [InlineData("DynamicsTab", true)]
+    [InlineData("PressureTab", true)]
     [InlineData("OrientationTab", true)]
     public void TheBars_HaveNoCaptionUnderThem_WhicheverChoiceIsLit(string tab, bool disabled)
     {
@@ -215,6 +233,7 @@ public class PenTabsTests
     public void TheButtonCards_RunOneTwoThree_FromTheTip()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
+        Select(view, "ButtonsTab");
 
         // Reading order, so it holds whether the cards sit side by side or stack at this width.
         var labels = Visible<PenButtonCard>(view)
@@ -228,8 +247,10 @@ public class PenTabsTests
     }
 
     [AvaloniaTheory]
-    [InlineData("PartsTab")]
-    [InlineData("DynamicsTab")]
+    [InlineData("EndsTab")]
+    [InlineData("ButtonsTab")]
+    [InlineData("PressureTab")]
+    [InlineData("SmoothingTab")]
     [InlineData("OrientationTab")]
     public void EveryTab_BindsAgainstItsViewModel(string tab)
     {
@@ -510,7 +531,7 @@ public class PenTabsTests
     // The pressure tab's Enabled / Disabled bar. Only that tab is showing when these are read.
     private static Dictionary<string, RadioButton> PressureSegments(PenDetailView view)
     {
-        Select(view, "DynamicsTab");
+        Select(view, "PressureTab");
         view.UpdateLayout();
         return Visible<RadioButton>(view).Where(r => r.Classes.Contains("segment"))
             .ToDictionary(r => (string)r.Content!);
@@ -568,7 +589,7 @@ public class PenTabsTests
         vm.RequestTab(HealthPageViewModel.TabFor(RemediationArea.TabletPenPressure));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(view.FindControl<RadioButton>("DynamicsTab")!.IsChecked);
+        Assert.True(view.FindControl<RadioButton>("PressureTab")!.IsChecked);
         Assert.Contains(Visible<RadioButton>(view), r => r.Classes.Contains("segment") && (string?)r.Content == "Enabled");
         window.Close();
     }
@@ -588,7 +609,7 @@ public class PenTabsTests
     }
 
     [AvaloniaFact]
-    public void ThePenTipHealthLink_LandsOnTipAndButtons()
+    public void ThePenTipHealthLink_LandsOnTipAndEraser()
     {
         var vm = Vm(WinInkAbsolute);
         var (window, view) = Page(vm);
@@ -610,7 +631,7 @@ public class PenTabsTests
 
         Assert.DoesNotContain(Visible<RadioButton>(view), r => (string?)r.Content == "Enabled");
 
-        Select(view, "DynamicsTab");
+        Select(view, "PressureTab");
 
         Assert.Contains(Visible<RadioButton>(view), r => r.Classes.Contains("segment") && (string?)r.Content == "Enabled");
         window.Close();
@@ -622,7 +643,7 @@ public class PenTabsTests
         var (window, view) = Page(Vm(WinInkAbsolute));
 
         window.Height = 400;    // short enough that the tab has to scroll
-        Select(view, "DynamicsTab");
+        Select(view, "PressureTab");
         view.UpdateLayout();
 
         var showing = view.GetVisualDescendants().OfType<ScrollViewer>().Single(sv => sv.IsEffectivelyVisible);
@@ -669,7 +690,7 @@ public class PenTabsTests
     {
         if (!OperatingSystem.IsWindows()) return;
         var (window, view) = Page(Vm(NativeAbsolute));
-        Select(view, "DynamicsTab");
+        Select(view, "PressureTab");
 
         Assert.Contains(Visible<TextBlock>(view),
             t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, basics.");
@@ -680,7 +701,7 @@ public class PenTabsTests
     public void ThePressureTab_HasNoMouseNote_UnderWindowsInk()
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
-        Select(view, "DynamicsTab");
+        Select(view, "PressureTab");
 
         Assert.DoesNotContain(Visible<TextBlock>(view),
             t => t.Text == "The pen is set to press like a mouse, so this curve has no effect right now. Change that under tablet, basics.");
@@ -705,8 +726,8 @@ public class PenTabsTests
     public void ATipSetElsewhere_LightsNeitherChoice_AndSaysWhatItDoesNow()
     {
         var vm = Vm(WinInkAbsolute);
-        vm.PenParts = [new PenSwitchRowViewModel(PenSwitchKind.Tip, 1, AuxKeyBinding.MakeMouseBinding("Left"), true,
-            (_, _, _) => Task.CompletedTask, () => Task.CompletedTask), .. vm.PenParts.Skip(1)];
+        vm.PenEnds = [new PenSwitchRowViewModel(PenSwitchKind.Tip, 1, AuxKeyBinding.MakeMouseBinding("Left"), true,
+            (_, _, _) => Task.CompletedTask, () => Task.CompletedTask), .. vm.PenEnds.Skip(1)];
         var (window, view) = Page(vm);
 
         var tip = Card(view, "PEN TIP");
@@ -717,25 +738,25 @@ public class PenTabsTests
         window.Close();
     }
 
-    // ── Position smoothing, beside pressure ────────────────────────
+    // ── Smoothing ──────────────────────────────────────────────────
 
-    /// <summary>It steadies where the pen is, not how hard it presses, so it has its own heading and keeps working when
-    /// pressure is off.</summary>
+    /// <summary>It steadies where the pen is, not how hard it presses, so it is apart from pressure and keeps working
+    /// when pressure is off. Pressure smoothing stays with pressure.</summary>
     [AvaloniaFact]
-    public void PositionSmoothing_IsUnderItsOwnHeading_BelowPressure_AndStaysLiveWithPressureOff()
+    public void PositionSmoothing_HasItsOwnTab_AndStaysLiveWithPressureOff()
     {
         var vm = Vm(WinInkAbsolute);
         vm.DisablePressure = true;
         var (window, view) = Page(vm);
-        Select(view, "DynamicsTab");
-        view.UpdateLayout();
+        string[] Sliders(string tab)
+        {
+            Select(view, tab);
+            return Visible<LabeledSlider>(view).Select(s => s.Label!).ToArray();
+        }
 
-        var slider = Visible<LabeledSlider>(view).Single(s => s.Label == "Position smoothing");
-        var pressure = Visible<LabeledSlider>(view).Single(s => s.Label == "Pressure smoothing");
-
-        Assert.True(Top(view, pressure) < Top(view, Heading(view, "position")));
-        Assert.True(Top(view, Heading(view, "position")) < Top(view, slider));
-        Assert.True(slider.IsEffectivelyEnabled);
+        Assert.Equal(["Softness", "Deadzone", "Pressure smoothing"], Sliders("PressureTab"));
+        Assert.Equal(["Position smoothing"], Sliders("SmoothingTab"));
+        Assert.True(Visible<LabeledSlider>(view).Single().IsEffectivelyEnabled);
         window.Close();
     }
 

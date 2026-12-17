@@ -15,6 +15,11 @@ public partial class PenDetailView : UserControl, ITabbedContent
     public PenDetailView()
     {
         InitializeComponent();
+        // The buttons tab goes when the pen turns out to have none; its content would stay.
+        ButtonsTab.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && ButtonsTab is { IsVisible: false, IsChecked: true }) EndsTab.IsChecked = true;
+        };
     }
 
     private TabletDetailViewModel? Vm => DataContext as TabletDetailViewModel;
@@ -29,32 +34,32 @@ public partial class PenDetailView : UserControl, ITabbedContent
         if (Vm != null) Vm.TabRequested += OnTabRequested;
         if (Vm?.ConsumePendingTab() is { } pending) SelectTab(pending);
 
-        // Live pen-pressure stream feeds the pressure dot + live bar on the Dynamics pivot, and the
-        // orientation tab's picture; run it only while one of those pivots is selected (#102).
-        DynamicsTab.IsCheckedChanged += OnDynamicsTabChanged;
-        OrientationTab.IsCheckedChanged += OnDynamicsTabChanged;
-        UpdateLiveInput(); // start now if we opened on the dynamics pivot
+        // Live pen-pressure stream feeds the pressure dot + live bar on the pressure tab, and the
+        // orientation tab's picture; run it only while one of those is selected (#102).
+        PressureTab.IsCheckedChanged += OnLiveTabChanged;
+        OrientationTab.IsCheckedChanged += OnLiveTabChanged;
+        UpdateLiveInput(); // start now if we opened on one of them
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         if (Vm != null) Vm.TabRequested -= OnTabRequested;
-        DynamicsTab.IsCheckedChanged -= OnDynamicsTabChanged;
-        OrientationTab.IsCheckedChanged -= OnDynamicsTabChanged;
+        PressureTab.IsCheckedChanged -= OnLiveTabChanged;
+        OrientationTab.IsCheckedChanged -= OnLiveTabChanged;
         Vm?.StopLiveInput();
     }
 
-    private void OnDynamicsTabChanged(object? sender, RoutedEventArgs e) => UpdateLiveInput();
+    private void OnLiveTabChanged(object? sender, RoutedEventArgs e) => UpdateLiveInput();
 
     private void UpdateLiveInput()
     {
         if (Vm is not { } vm) return;
-        if (DynamicsTab.IsChecked == true || OrientationTab.IsChecked == true) vm.StartLiveInput();
+        if (PressureTab.IsChecked == true || OrientationTab.IsChecked == true) vm.StartLiveInput();
         else vm.StopLiveInput();
     }
 
-    // A deep-link arriving while the page is already shown — clear the pending flag and switch pivots.
+    // A deep-link arriving while the page is already shown — clear the pending flag and switch tabs.
     private void OnTabRequested(TabletDetailTab tab)
     {
         Vm?.ConsumePendingTab();
@@ -67,8 +72,9 @@ public partial class PenDetailView : UserControl, ITabbedContent
     {
         switch (tab)
         {
-            case TabletDetailTab.PenInputs: PartsTab.IsChecked = true; break;
-            case TabletDetailTab.PenDynamics: DynamicsTab.IsChecked = true; break;
+            case TabletDetailTab.PenEnds: EndsTab.IsChecked = true; break;
+            case TabletDetailTab.PenPressure: PressureTab.IsChecked = true; break;
+            case TabletDetailTab.PenSmoothing: SmoothingTab.IsChecked = true; break;
             case TabletDetailTab.PenTilt: OrientationTab.IsChecked = true; break;
         }
     }

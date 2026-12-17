@@ -86,18 +86,27 @@ public partial class TestViewModel : ObservableObject, IDisposable
         RefreshTabletStatus();
     }
 
-    /// <summary>The way from the canvas to the setting that shapes it (#1044). You scribble, see the pressure
-    /// feels wrong, and the curve and the smoothing are one click away, on the tablet this page is following.
-    /// It does nothing without a tablet, since there is no pen page to open.</summary>
-    [RelayCommand(CanExecute = nameof(CanOpenPressure))]
-    private void OpenPressure()
+    /// <summary>The way from the canvas to the settings that shape it (#1044). You scribble, see the pressure or the
+    /// line feels wrong, and the curve or the smoothing is one click away, on the tablet this page is following.
+    /// They do nothing without a tablet, since there is no pen page to open.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenPen))]
+    private void OpenPressure() => OpenPen(TabletDetailTab.PenPressure);
+
+    [RelayCommand(CanExecute = nameof(CanOpenPen))]
+    private void OpenSmoothing() => OpenPen(TabletDetailTab.PenSmoothing);
+
+    private void OpenPen(TabletDetailTab tab)
     {
-        if (DetectedProfile()?.Profile.Tablet is { Length: > 0 } tablet) _openPen?.Invoke(tablet, TabletDetailTab.PenDynamics);
+        if (DetectedProfile()?.Profile.Tablet is { Length: > 0 } tablet) _openPen?.Invoke(tablet, tab);
     }
 
-    public bool CanOpenPressure => TabletDetected && _openPen != null;
+    public bool CanOpenPen => TabletDetected && _openPen != null;
 
-    partial void OnTabletDetectedChanged(bool value) => OpenPressureCommand.NotifyCanExecuteChanged();
+    partial void OnTabletDetectedChanged(bool value)
+    {
+        OpenPressureCommand.NotifyCanExecuteChanged();
+        OpenSmoothingCommand.NotifyCanExecuteChanged();
+    }
 
     private void OnDeviceDataPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

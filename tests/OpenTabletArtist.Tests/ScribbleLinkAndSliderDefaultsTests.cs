@@ -43,17 +43,19 @@ public class ScribbleLinkAndSliderDefaultsTests
         return (vm, data, opened);
     }
 
-    /// <summary>The link goes to the pressure tab of the tablet the page is following.</summary>
+    /// <summary>Each link goes to its own tab, of the tablet the page is following.</summary>
     [Fact]
-    public void TheLink_OpensThePressureTab_OfTheDetectedTablet()
+    public void TheLinks_OpenThePressureAndSmoothingTabs_OfTheDetectedTablet()
     {
         var (vm, _, opened) = Scribble(true, Item("Wacom PTK-670", true));
         using var _ = vm;
 
         Assert.True(vm.OpenPressureCommand.CanExecute(null));
         vm.OpenPressureCommand.Execute(null);
+        Assert.True(vm.OpenSmoothingCommand.CanExecute(null));
+        vm.OpenSmoothingCommand.Execute(null);
 
-        Assert.Equal([("Wacom PTK-670", TabletDetailTab.PenDynamics)], opened);
+        Assert.Equal([("Wacom PTK-670", TabletDetailTab.PenPressure), ("Wacom PTK-670", TabletDetailTab.PenSmoothing)], opened);
     }
 
     /// <summary>With two tablets plugged in, it is the one this page is on, which follows the active tablet.</summary>
@@ -94,11 +96,13 @@ public class ScribbleLinkAndSliderDefaultsTests
         using var _ = vm;
         var changes = 0;
         vm.OpenPressureCommand.CanExecuteChanged += (_, _) => changes++;
+        var smoothing = 0;
+        vm.OpenSmoothingCommand.CanExecuteChanged += (_, _) => smoothing++;
 
         data.Profiles = [Item("Wacom PTK-670", true)];
         data.RaiseDataLoaded();
 
-        Assert.True(changes > 0, "the command did not say its availability changed");
+        Assert.True(changes > 0 && smoothing > 0, "a command did not say its availability changed");
         Assert.True(vm.OpenPressureCommand.CanExecute(null));
         Assert.Empty(opened);
     }

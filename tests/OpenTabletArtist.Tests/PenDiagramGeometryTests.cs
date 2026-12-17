@@ -8,10 +8,16 @@ namespace OpenTabletArtist.Tests;
 // drawing if each can be followed to its column, so the property that matters is that no two ever cross.
 public class PenDiagramGeometryTests
 {
-    private static double WideAt(int buttons) =>
-        2 * EndColumnWidth + buttons * MinButtonWidth + (buttons + 1) * WideGap;
-    private static double CompactAt(int buttons) =>
-        Math.Max((buttons + 2) * MinCompactWidth + (buttons + 1) * CompactGap, MinSideBySideWidth);
+    // The narrowest page with three buttons' choices in a row: it has to fit the 1280 window, less its margins.
+    private const double ThreeWide = 3 * MinButtonWidth + 2 * WideGap;
+
+    /// <summary>The two ends, and the buttons of a pen with one, two or three.</summary>
+    public static TheoryData<PenPartsShown, int> Tabs => new()
+    {
+        { PenPartsShown.Ends, 0 }, { PenPartsShown.Ends, 3 },
+        { PenPartsShown.Buttons, 1 }, { PenPartsShown.Buttons, 2 }, { PenPartsShown.Buttons, 3 },
+    };
+    private static int Count(PenPartsShown shown, int buttons) => shown == PenPartsShown.Ends ? 2 : buttons;
 
     // ── Where things sit ───────────────────────────────────────────
 
@@ -23,34 +29,38 @@ public class PenDiagramGeometryTests
         Assert.Equal(ButtonCenterX(2) + ButtonPitch, ButtonCenterX(3));
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void TheArrangement_ChangesExactlyWhereTheColumnsStopFitting(int buttons)
+    /// <summary>What the split is for: three buttons with their choices in a row in an ordinary window, and side by
+    /// side in the smallest one.</summary>
+    [Fact]
+    public void ThreeButtons_HaveRoomForTheirChoices()
     {
-        Assert.Equal(PartsArrangement.Wide, Layout(Math.Max(WideAt(buttons), MinSideBySideWidth), buttons).Arrangement);
-        // With no barrel buttons the two ends fit in a row at any width the picture does.
-        if (buttons > 0)
-        {
-            Assert.Equal(PartsArrangement.Compact, Layout(WideAt(buttons) - 1, buttons).Arrangement);
-            Assert.Equal(PartsArrangement.Compact, Layout(CompactAt(buttons), buttons).Arrangement);
-        }
-        Assert.Equal(PartsArrangement.Stacked, Layout(CompactAt(buttons) - 1, buttons).Arrangement);
+        Assert.True(ThreeWide <= 1280 - 48);
+        Assert.Equal(PartsArrangement.Wide, Layout(ThreeWide, PenPartsShown.Buttons, 3).Arrangement);
+        Assert.Equal(PartsArrangement.Compact, Layout(ThreeWide - 1, PenPartsShown.Buttons, 3).Arrangement);
+        Assert.Equal(PartsArrangement.Compact, Layout(800 - 48, PenPartsShown.Buttons, 3).Arrangement);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void TheColumns_StayInOrder_InsideThePage_AndNeverOverlap(int buttons)
+    [Theory, MemberData(nameof(Tabs))]
+    public void NarrowerThanThePen_ThePartsStack(PenPartsShown shown, int buttons)
     {
-        for (double width = CompactAt(buttons); width <= 2600; width += 3)
+        Assert.True(Layout(MinSideBySideWidth, shown, buttons).IsSideBySide);
+        Assert.Equal(PartsArrangement.Stacked, Layout(MinSideBySideWidth - 1, shown, buttons).Arrangement);
+    }
+
+    [Fact]
+    public void APenWithNoButtons_HasNoColumnsForThem()
+    {
+        Assert.Empty(Layout(1000, PenPartsShown.Buttons, 0).Columns);
+        Assert.Empty(Connectors(1000, PenPartsShown.Buttons, 0));
+    }
+
+    [Theory, MemberData(nameof(Tabs))]
+    public void TheColumns_StayInOrder_InsideThePage_AndNeverOverlap(PenPartsShown shown, int buttons)
+    {
+        for (double width = MinSideBySideWidth; width <= 2600; width += 3)
         {
-            var columns = Layout(width, buttons).Columns;
-            Assert.Equal(buttons + 2, columns.Count);
+            var columns = Layout(width, shown, buttons).Columns;
+            Assert.Equal(Count(shown, buttons), columns.Count);
             Assert.Equal(0, columns[0].X);
             for (int i = 1; i < columns.Count; i++)
                 Assert.True(columns[i].X >= columns[i - 1].X + columns[i - 1].Width + CompactGap - 0.001, $"{i} at {width}");
@@ -60,47 +70,44 @@ public class PenDiagramGeometryTests
 
     /// <summary>On a very wide page the columns stop growing, so the choices don't drift away from the pen.</summary>
     [Fact]
-    public void AButtonsColumn_IsNeverWiderThanItsChoicesNeed()
-    {
-        var columns = Layout(2600, 3).Columns;
-        Assert.All(columns.Skip(1).Take(3), c => Assert.Equal(MaxButtonWidth, c.Width));
-        Assert.Equal(EndColumnWidth, columns[0].Width);
-        Assert.Equal(EndColumnWidth, columns[^1].Width);
-    }
+    public void AButtonsColumn_IsNeverWiderThanItsChoicesNeed() =>
+        Assert.All(Layout(2600, PenPartsShown.Buttons, 3).Columns, c => Assert.Equal(MaxButtonWidth, c.Width));
 
     // ── The lines ──────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(1000)]      // compact
-    [InlineData(1700)]      // wide
+    [InlineData(752)]       // compact
+    [InlineData(1232)]      // wide
     public void EachLine_StartsAtItsPart_AndEndsAboveItsHeading(double width)
     {
-        var columns = Layout(width, 3).Columns;
-        var lines = Connectors(width, 3);
-        Assert.Equal([0, 1, 2, 3, 4], lines.Select(l => l.Part));
-
+        var ends = Layout(width, PenPartsShown.Ends, 3).Columns;
+        var lines = Connectors(width, PenPartsShown.Ends, 3);
+        Assert.Equal([0, 1], lines.Select(l => l.Part));
         // The nib is already above its heading: straight down, with no small step sideways.
         Assert.Equal([TipPoint, new Point2(TipPoint.X, ConnectorEndY)], lines[0].Points);
-        Assert.InRange(TipPoint.X, columns[0].X, columns[0].X + columns[0].Width);
-        foreach (int button in new[] { 1, 2, 3 })
-            Assert.Equal(new Point2(ButtonCenterX(button), ButtonBottomY), lines[button].Points[0]);
-        Assert.Equal(EraserPoint, lines[4].Points[0]);
-        foreach (int part in new[] { 1, 2, 3, 4 })
+        Assert.InRange(TipPoint.X, ends[0].X, ends[0].X + ends[0].Width);
+        Assert.Equal(EraserPoint, lines[1].Points[0]);
+        Assert.Equal(new Point2(ends[1].X + HeadingInset, ConnectorEndY), lines[1].Points[^1]);
+
+        var columns = Layout(width, PenPartsShown.Buttons, 3).Columns;
+        lines = Connectors(width, PenPartsShown.Buttons, 3);
+        Assert.Equal([0, 1, 2], lines.Select(l => l.Part));
+        foreach (int part in new[] { 0, 1, 2 })
+        {
+            Assert.Equal(new Point2(ButtonCenterX(part + 1), ButtonBottomY), lines[part].Points[0]);
             Assert.Equal(new Point2(columns[part].X + HeadingInset, ConnectorEndY), lines[part].Points[^1]);
+        }
     }
 
-    [Fact]
-    public void StackedParts_HaveNoLines() => Assert.Empty(Connectors(CompactAt(3) - 1, 3));
+    [Theory, MemberData(nameof(Tabs))]
+    public void StackedParts_HaveNoLines(PenPartsShown shown, int buttons) =>
+        Assert.Empty(Connectors(MinSideBySideWidth - 1, shown, buttons));
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void TheLines_DropFromThePen_TurnAtRightAngles_BelowThePen_AndAboveTheHeadings(int buttons)
+    [Theory, MemberData(nameof(Tabs))]
+    public void TheLines_DropFromThePen_TurnAtRightAngles_BelowThePen_AndAboveTheHeadings(PenPartsShown shown, int buttons)
     {
-        for (double width = CompactAt(buttons); width <= 2600; width += 3)
-            foreach (var line in Connectors(width, buttons))
+        for (double width = MinSideBySideWidth; width <= 2600; width += 3)
+            foreach (var line in Connectors(width, shown, buttons))
             {
                 Assert.True(line.Points[1].Y > line.Points[0].Y);
                 for (int i = 1; i < line.Points.Count; i++)
@@ -113,17 +120,13 @@ public class PenDiagramGeometryTests
             }
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void NoTwoLinesEverCross_AtAnyWidthTheyAreDrawnAt(int buttons)
+    [Theory, MemberData(nameof(Tabs))]
+    public void NoTwoLinesEverCross_AtAnyWidthTheyAreDrawnAt(PenPartsShown shown, int buttons)
     {
-        for (double width = CompactAt(buttons); width <= 2600; width += 3)
+        for (double width = MinSideBySideWidth; width <= 2600; width += 3)
         {
-            var lines = Connectors(width, buttons);
-            Assert.Equal(buttons + 2, lines.Count);
+            var lines = Connectors(width, shown, buttons);
+            Assert.Equal(Count(shown, buttons), lines.Count);
             for (int i = 0; i < lines.Count; i++)
                 for (int j = i + 1; j < lines.Count; j++)
                     Assert.False(Touch(lines[i], lines[j]),

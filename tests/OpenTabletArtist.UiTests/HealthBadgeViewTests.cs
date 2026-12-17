@@ -256,66 +256,6 @@ public class HealthBadgeViewTests
         window.Close();
     }
 
-    // --- Home's presets ---------------------------------------------------------------------------------
-
-    /// <summary>One button per preset, the last-loaded one marked, and pressing a button loads that preset
-    /// through the same call the Presets page makes. The button is clicked, not the command called, because
-    /// the binding between them is what could be broken.</summary>
-    [AvaloniaFact]
-    public async Task HomeListsThePresets_MarksTheLastLoaded_AndLoadsOnAClick()
-    {
-        var dir = Path.Combine(Path.GetTempPath(), $"otahomepresets_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(dir);
-        try
-        {
-            var store = new PresetStore(NullOtdLog.Instance);
-            store.Save(new Settings(), Path.Combine(dir, "Inking.json"));
-            store.Save(new Settings(), Path.Combine(dir, "Sketching.json"));
-            var coordinator = new FakeSettingsCoordinator { CurrentSettings = new Settings() };
-            var presets = new PresetsViewModel(store, coordinator, new FakeDeviceData(), new FakeDialogService(),
-                new NoHotkeys(), new ProfileSwitchService(coordinator, store, () => dir))
-            { PresetDirectory = dir };
-            await presets.LoadAsync();
-            var connection = new FakeConnectionState { IsConnected = true };
-            var health = new HealthService(connection, new FakeDeviceData(), new DriverConflictMonitor(),
-                _ => new TaskCompletionSource<OtdHealth.Collector.HealthAnalysisReport>().Task);
-            var home = new DashboardViewModel(new FakeDialogService(), new TabletsOverviewViewModel(), presets,
-                () => { });
-            var view = new DashboardView { DataContext = home };
-            var window = HarnessTests.Show(view);
-
-            Assert.Equal(["Inking", "Sketching"], VisiblePresetButtons(view, home).Select(Name).OrderBy(n => n).ToArray());
-            Assert.Empty(MarkedButtons(view, home));
-
-            PenButtonCardTests.Click(window, VisiblePresetButtons(view, home).Single(b => Name(b) == "Sketching"));
-            await Task.Delay(50);
-            Dispatcher.UIThread.RunJobs();
-
-            var marked = Assert.Single(MarkedButtons(view, home));
-            Assert.Equal("Sketching", Name(marked));
-            Assert.Equal(2, VisiblePresetButtons(view, home).Count());
-
-            // What a screen reader says. A button whose content is a TextBlock is otherwise announced by the
-            // type name ("Avalonia.Controls.TextBlock"), which is what the first live run showed.
-            Assert.Equal("Sketching, loaded last", AutomationProperties.GetName(marked));
-            Assert.Equal("Inking", AutomationProperties.GetName(VisiblePresetButtons(view, home).Single(b => Name(b) == "Inking")));
-            window.Close();
-        }
-        finally { Directory.Delete(dir, true); }
-    }
-
-    /// <summary>The preset buttons: the ones wired to Home's load command. (The About links below them are
-    /// buttons with a string parameter too.)</summary>
-    private static System.Collections.Generic.IEnumerable<Button> VisiblePresetButtons(DashboardView view, DashboardViewModel home) =>
-        view.GetVisualDescendants().OfType<Button>()
-            .Where(b => b.IsEffectivelyVisible && ReferenceEquals(b.Command, home.LoadPresetCommand));
-
-    /// <summary>A preset button that carries the tick: the last-loaded one.</summary>
-    private static System.Collections.Generic.IEnumerable<Button> MarkedButtons(DashboardView view, DashboardViewModel home) =>
-        VisiblePresetButtons(view, home).Where(b => b.GetVisualDescendants().OfType<PathIcon>().Any(i => i.IsEffectivelyVisible));
-
-    private static string Name(Button b) => (string)b.CommandParameter!;
-
     /// <summary>Adds a finding the way the service does: the list and the flag that says it has any.</summary>
     private static void Add(HealthService health, HealthIssue issue)
     {

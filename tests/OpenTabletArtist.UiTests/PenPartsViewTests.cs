@@ -16,10 +16,10 @@ using OpenTabletArtist.Views;
 namespace OpenTabletArtist.UiTests;
 
 /// <summary>
-/// The pen page's "tip &amp; buttons" tab as a whole (#1015, #1127): the pen picture on top and a column under it for
-/// the tip, each barrel button and the eraser. With room, the columns sit side by side with a line from each part to
-/// its column; with less, their choices stack; with less still, the columns do too and the lines go. A click on one
-/// part's choices never lights another's.
+/// The pen page's "tip &amp; eraser" and "buttons" tabs (#1015, #1127): the pen picture on top and a column under it for
+/// each part the tab is about. With room, the columns sit side by side with a line from each part to its column; with
+/// less, a button's choices stack; with less still, the columns do too and the lines go. A click on one part's choices
+/// never lights another's.
 /// </summary>
 public class PenPartsViewTests
 {
@@ -41,9 +41,10 @@ public class PenPartsViewTests
     private static TabletDetailViewModel ThreeDefaults() =>
         Vm(PenButtonBinding.MakeDefault(1), PenButtonBinding.MakeDefault(2), PenButtonBinding.MakeDefault(3));
 
-    private static (Window Window, PenPartsView View) Show(TabletDetailViewModel vm, double width, double height = 900)
+    private static (Window Window, PenPartsView View) Show(TabletDetailViewModel vm, double width, double height = 900,
+        PenPartsShown shown = PenPartsShown.Buttons)
     {
-        var view = new PenPartsView { DataContext = vm, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+        var view = new PenPartsView { Shown = shown, DataContext = vm, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
         var window = new Window { Content = view, Width = width, Height = height };
         window.Show();
         Relayout(window, width, height);
@@ -87,7 +88,7 @@ public class PenPartsViewTests
 
     // ── Three arrangements ─────────────────────────────────────────
 
-    /// <summary>Every part's column, the ends' included, in reading order.</summary>
+    /// <summary>Every part's column, in reading order.</summary>
     private static List<Control> Parts(PenPartsView view) =>
         view.GetVisualDescendants().OfType<UserControl>().Where(c => c is PenButtonCard or PenSwitchCard)
             .Cast<Control>().ToList();
@@ -103,14 +104,15 @@ public class PenPartsViewTests
 
     [AvaloniaTheory]
     [InlineData(1700, true)]
-    [InlineData(1232, false)]       // a 1280 window: the columns fit, their choices in a row don't
-    [InlineData(950, false)]
+    [InlineData(1232, true)]        // a 1280 window
+    [InlineData(1052, false)]       // the window OTA opens with: the columns fit, their choices in a row don't
+    [InlineData(752, false)]        // the smallest window
     public void WithRoom_ThePartsSitSideBySide_InTheirOrderAlongThePen(double width, bool choicesInARow)
     {
         var (window, view) = Show(ThreeDefaults(), width);
 
         var parts = Parts(view);
-        Assert.Equal(new[] { "tip", "button 1", "button 2", "button 3", "eraser" }, parts.Select(Name));
+        Assert.Equal(new[] { "button 1", "button 2", "button 3" }, parts.Select(Name));
         Assert.Single(parts.Select(p => At(p, view).Y).Distinct());
         Assert.Equal(parts.Select(p => At(p, view).X).OrderBy(x => x), parts.Select(p => At(p, view).X));
         Assert.True(Diagram(view).ShowConnectors);
@@ -118,14 +120,28 @@ public class PenPartsViewTests
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData(1232)]
+    [InlineData(752)]
+    public void TheOtherTab_IsTheTwoEnds_WithTheButtonsStillOnThePicture(double width)
+    {
+        var (window, view) = Show(ThreeDefaults(), width, shown: PenPartsShown.Ends);
+
+        Assert.Equal(new[] { "tip", "eraser" }, Parts(view).Select(Name));
+        Assert.All(Parts(view), p => Assert.True(ChoicesInARow(p)));
+        Assert.Equal(PenPartsShown.Ends, Diagram(view).Shown);
+        Assert.Equal(3, Diagram(view).ButtonCount);
+        window.Close();
+    }
+
     /// <summary>No choice is cut off at the column's edge, in any arrangement.</summary>
     [AvaloniaTheory]
     [InlineData(1700)]
-    [InlineData(1602)]              // the narrowest with the choices in a row
-    [InlineData(1400)]              // too narrow for that, so they are stacked
     [InlineData(1232)]
-    [InlineData(924)]               // the narrowest side by side
+    [InlineData(1158)]              // the narrowest with the choices in a row
+    [InlineData(1157)]              // too narrow for that, so they are stacked
     [InlineData(752)]               // the smallest window
+    [InlineData(614)]               // the narrowest side by side
     public void EveryChoice_FitsInItsColumn(double width)
     {
         // Mouse output has the longest wording, "Shortcut or mouse click".
@@ -146,14 +162,16 @@ public class PenPartsViewTests
 
     /// <summary>The picture and the columns are separate controls: each line has to end above its part's heading.</summary>
     [AvaloniaTheory]
-    [InlineData(1700)]
-    [InlineData(1232)]
-    public void EachLine_EndsAboveItsPartsHeading(double width)
+    [InlineData(1232, PenPartsShown.Buttons)]
+    [InlineData(752, PenPartsShown.Buttons)]
+    [InlineData(1232, PenPartsShown.Ends)]
+    [InlineData(752, PenPartsShown.Ends)]
+    public void EachLine_EndsAboveItsPartsHeading(double width, PenPartsShown shown)
     {
-        var (window, view) = Show(ThreeDefaults(), width);
+        var (window, view) = Show(ThreeDefaults(), width, shown: shown);
         var parts = Parts(view);
 
-        foreach (var line in PenDiagramGeometry.Connectors(Diagram(view).Bounds.Width, 3))
+        foreach (var line in PenDiagramGeometry.Connectors(Diagram(view).Bounds.Width, shown, 3))
         {
             var heading = parts[line.Part].GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("section") && t.Text != null);
             var end = Diagram(view).TranslatePoint(new Point(line.Points[^1].X, line.Points[^1].Y), view)!.Value;
@@ -165,14 +183,14 @@ public class PenPartsViewTests
     }
 
     [AvaloniaFact]
-    public void InANarrowWindow_ThePartsStack_WithTheirChoicesInARow_AndTheLinesGo()
+    public void NarrowerThanThePen_ThePartsStack_WithTheirChoicesInARow_AndTheLinesGo()
     {
-        var (window, view) = Show(ThreeDefaults(), 752);
+        var (window, view) = Show(ThreeDefaults(), 600);
 
         var places = Parts(view).Select(p => At(p, view)).ToList();
         Assert.All(places, p => Assert.Equal(places[0].X, p.X));
         Assert.Equal(places.Select(p => p.Y).OrderBy(y => y), places.Select(p => p.Y));
-        Assert.Equal(5, places.Select(p => p.Y).Distinct().Count());
+        Assert.Equal(3, places.Select(p => p.Y).Distinct().Count());
         Assert.All(Parts(view), p => Assert.True(ChoicesInARow(p)));
         Assert.False(Diagram(view).ShowConnectors);
         window.Close();
@@ -184,29 +202,18 @@ public class PenPartsViewTests
         var (window, view) = Show(ThreeDefaults(), 1232);
         Assert.True(Diagram(view).ShowConnectors);
 
-        window.Width = 752;
-        Relayout(window, 752, 900);
+        window.Width = 600;
+        Relayout(window, 600, 900);
         Assert.False(Diagram(view).ShowConnectors);
 
-        window.Width = 1232;
-        Relayout(window, 1232, 900);
+        window.Width = 1052;
+        Relayout(window, 1052, 900);
         Assert.True(Diagram(view).ShowConnectors);
         Assert.False(ChoicesInARow(Parts(view)[1]));
         window.Close();
     }
 
     // ── Fewer buttons ──────────────────────────────────────────────
-
-    /// <summary>A pen with no barrel buttons still has the tab: the tip and the eraser are on it.</summary>
-    [AvaloniaFact]
-    public void APenWithNoButtons_ShowsItsTwoEnds()
-    {
-        var (window, view) = Show(Vm(), 1232);
-
-        Assert.Equal(new[] { "tip", "eraser" }, Parts(view).Select(Name));
-        Assert.Equal(0, Diagram(view).ButtonCount);
-        window.Close();
-    }
 
     [AvaloniaFact]
     public void ThePartCount_FollowsThePen_WhenItChanges()
@@ -215,11 +222,10 @@ public class PenPartsViewTests
         var (window, view) = Show(vm, 1232);
 
         // As when the page switches to a pen with two buttons.
-        vm.PenParts = [.. vm.PenParts.Where(p => p != vm.PenButtonRows[2])];
         vm.PenButtonRows = vm.PenButtonRows.Take(2).ToList();
         Relayout(window, 1232, 900);
 
-        Assert.Equal(new[] { "tip", "button 1", "button 2", "eraser" }, Parts(view).Select(Name));
+        Assert.Equal(new[] { "button 1", "button 2" }, Parts(view).Select(Name));
         Assert.Equal(2, Diagram(view).ButtonCount);
         window.Close();
     }
@@ -272,9 +278,9 @@ public class PenPartsViewTests
     }
 
     [AvaloniaTheory]
-    [InlineData(1700)]
     [InlineData(1232)]
     [InlineData(752)]
+    [InlineData(600)]
     public void TheView_BindsCleanly_InEveryArrangement(double width)
     {
         using var errors = BindingErrors.Capture();

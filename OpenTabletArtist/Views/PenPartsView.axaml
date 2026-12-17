@@ -5,9 +5,12 @@
              xmlns:vm="using:OpenTabletArtist.ViewModels"
              xmlns:views="using:OpenTabletArtist.Views">
 
-    <!-- The pen page's "tip & buttons" tab (#1015, #1127): the pen lying flat across the top, and under it a column for
-         each part of it in the order they come along the pen: the tip, the barrel buttons, the eraser. DataContext is a
-         TabletDetailViewModel. The ends and the buttons used to be two tabs with the same picture on both.
+    <!-- The pen page's "tip & eraser" tab and its "buttons" tab (#1015, #1127): the pen lying flat across the top, and
+         under it a column for each part the tab is about, in their order along the pen. Shown says which. DataContext is
+         a TabletDetailViewModel.
+
+         They were one tab, with the buttons between the two ends. A pen can have three buttons, and five columns left
+         each too narrow for its choices.
 
          An elbow line joins each part to its column, so the mapping is a line to follow. When the window is too narrow
          for the choices to sit in a row, they stack inside their columns; narrower still, the columns stack one under
@@ -36,7 +39,8 @@
                               AccentBrush="{DynamicResource AccentBrush}"
                               EndFillBrush="{DynamicResource AccentBrush}" />
 
-        <ItemsControl x:Name="Parts" ItemsSource="{Binding PenParts}">
+        <!-- Its ItemsSource follows Shown (code-behind). -->
+        <ItemsControl x:Name="Parts">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ctrl:PenPartsPanel />
