@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 using OpenTabletArtist.ViewModels;
 using OpenTabletDriver.Desktop;
@@ -120,14 +121,44 @@ public class OutputChoicesTests
 
     [Theory]
     [InlineData(null, false, true, null, "Pen output is off because pressing like a mouse sends clicks only.")]
-    [InlineData(Ink, true, false, false, "Windows Ink isn't ready on this PC, so your apps may get no pressure or tilt.")]
-    [InlineData(Pointer, false, true, false, "Windows Pen Pointer isn't ready on this PC, so your apps may get no pressure or tilt.")]
+    [InlineData(Ink, true, false, false, "Windows Ink isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.")]
+    [InlineData(Pointer, false, true, false, "Windows Pen Pointer isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.")]
     [InlineData(Ink, true, false, true, "This version of Windows can't run Windows Pen Pointer.")]
     [InlineData(Ink, true, true, true, "Windows Pen Pointer is off because it works with Normal movement only.")]
-    [InlineData(Ink, false, true, true, "Windows Ink is ready: the plugin and the VMulti driver are installed.")]
-    [InlineData(Pointer, false, true, true, "Windows Pen Pointer is ready: its plugin is installed.")]
+    [InlineData(Ink, false, true, true, "")]    // the rows say it
+    [InlineData(Pointer, false, true, true, "")]
     [InlineData(Ink, false, null, null, "")]    // still being checked
-    public void TheStatus_SaysWhatIsBroken_ThenWhatIsDimmed_ThenThatItIsReady(
+    public void TheStatus_SaysWhatIsBroken_ThenWhatIsDimmed(
         PenOutputBackend? method, bool relative, bool? supported, bool? ready, string expected) =>
         Assert.Equal(expected, TabletDetailViewModel.OutputStatusFor(method, relative, supported, ready));
+
+    // ── What it rests on ───────────────────────────────────────────
+
+    private static readonly VMultiStatus WorkingDriver =
+        new(VMultiCheck.Read, true, true, true, "Installed & active", "Installed", "Visible, control channel open");
+
+    private static string[] Setup(PenOutputStatus? status) =>
+        TabletDetailViewModel.OutputSetup(status).Select(f => $"{(f.IsProblem ? "! " : "")}{f.Label}: {f.Value}").ToArray();
+
+    [Fact]
+    public void TheSetup_NamesThePluginAndTheDriver_EachWithItsState()
+    {
+        var pc = new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = true, PenPointerSupported = true };
+        Assert.Equal(["Windows Ink plugin: Installed and enabled", "VMulti driver: Installed"],
+            Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver)));
+        Assert.Equal(["Pen Pointer plugin: Installed and enabled"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
+        Assert.Empty(Setup(null));
+    }
+
+    [Fact]
+    public void TheSetup_MarksWhatIsWrong()
+    {
+        Assert.Equal(["! Windows Ink plugin: Not installed", "! VMulti driver: Not installed"],
+            Setup(PenOutputStatus.WindowsInk(new HealthSnapshot { WinInkInstalled = false, VMultiInstalled = false })));
+        Assert.Equal("! Windows Ink plugin: Wrong version, reinstall it",
+            Setup(PenOutputStatus.WindowsInk(new HealthSnapshot { WinInkInstalled = true, WinInkVersionMismatch = true }))[0]);
+        Assert.Equal(["Pen Pointer plugin: Installed and enabled", "! Virtual pen: Couldn't start"],
+            Setup(PenOutputStatus.PenPointer(new HealthSnapshot { PenPointerInstalled = true, PenPointerSupported = true, PenPointerFailed = true })));
+        Assert.Equal(["Windows Ink plugin: Checking...", "VMulti driver: Checking..."], Setup(PenOutputStatus.WindowsInk(null)));
+    }
 }

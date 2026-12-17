@@ -199,17 +199,34 @@ public class TabletBasicsViewTests
     }
 
     [AvaloniaFact]
-    public void BasicsIsTheFirstTab_AndItsLinkLeadsToTheDriversPlugins()
+    public void BasicsIsTheFirstTab()
     {
         var vm = Vm(PenOutput.WinInkAbsoluteModePath);
-        int plugins = 0;
-        vm.Links = new TabletPageLinks(OpenHotkeys: () => { }, OpenPlugins: () => plugins++);
         var page = new TabletDetailView { DataContext = vm };
         var window = HarnessTests.Show(page);
         Assert.True(page.FindControl<RadioButton>("BasicsTab")!.IsChecked);
 
-        page.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PluginsLink").Command!.Execute(null);
-        Assert.Equal(1, plugins);
+        window.Close();
+    }
+
+    /// <summary>The plugin and the driver are rows like the ones above them: the states line up, and one that is wrong is
+    /// marked.</summary>
+    [AvaloniaFact]
+    public void WhatTheMethodRestsOn_IsInRows_InLineWithTheOthers()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var vm = Vm(PenOutput.WinInkAbsoluteModePath);
+        vm.PcPenOutput = new PenOutputStatusViewModel(new object(), new object(),
+            snapshot: () => new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = false }, vmulti: () => null);
+        var (window, view) = Show(vm);
+        var rows = view.FindControl<ItemsControl>("SetupRows")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
+
+        Assert.Equal(["Windows Ink plugin", "VMulti driver"], rows.Where(t => Grid.GetColumn(t) == 0).Select(t => t.Text));
+        var values = rows.Where(t => t.Name == "Value").ToArray();
+        Assert.Equal(["Installed and enabled", "Not installed"], values.Select(t => t.Text));
+        Assert.Equal([false, true], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
+        var pressure = view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>().First(t => Grid.GetColumn(t) == 2);
+        Assert.Equal(pressure.TranslatePoint(default, view)!.Value.X, values[0].TranslatePoint(default, view)!.Value.X);
         window.Close();
     }
 }

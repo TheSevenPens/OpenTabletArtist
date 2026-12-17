@@ -447,9 +447,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         vm.DisplayToggle.Hotkeys = Hotkeys; // the display toggle tab names the shortcut the hotkeys tab sets
         vm.Diagnostics = Diagnostics;
         vm.PcPenOutput = PenOutput;
-        vm.Links ??= new TabletPageLinks(
-            OpenHotkeys: () => OpenAppTab(AppTab.Hotkeys),
-            OpenPlugins: () => OpenDriverTab(DriverTab.Plugins));
+        vm.Links ??= new TabletPageLinks(OpenHotkeys: () => OpenAppTab(AppTab.Hotkeys));
         return vm;
     }
 

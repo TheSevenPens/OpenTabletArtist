@@ -207,7 +207,7 @@ public class DisplayToggleTabTests
         var (window, view, vm) = Show();
         vm.DisplayToggle.Hotkeys = hotkeys;
         int opened = 0;
-        vm.Links = new TabletPageLinks(OpenHotkeys: () => opened++, OpenPlugins: () => { });
+        vm.Links = new TabletPageLinks(OpenHotkeys: () => opened++);
         Dispatcher.UIThread.RunJobs();
         var line = view.FindControl<TextBlock>("DisplayToggleShortcut")!;
         Assert.True(line.IsEffectivelyVisible);

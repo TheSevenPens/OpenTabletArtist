@@ -36,6 +36,9 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
     /// <see cref="Lines"/> because it leads to the vmulti tab.</summary>
     public PenOutputStatusLine? Driver { get; init; }
 
+    /// <summary>The method's own plugin. Not one of <see cref="Lines"/>, because on driver › plugins its card says it.</summary>
+    public PenOutputStatusLine? Plugin { get; init; }
+
     public bool HasTablets => Tablets.Length > 0;
 
     public const string WindowsInkName = "Windows Ink (VMulti)";
@@ -88,7 +91,8 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
             summary = Checking;
         else summary = "Couldn't check whether the VMulti driver is working.";
 
-        return new PenOutputStatus(WindowsInkName, ready, summary, [], TabletsOnWindowsInk(s)) { Driver = driver };
+        return new PenOutputStatus(WindowsInkName, ready, summary, [], TabletsOnWindowsInk(s))
+            { Driver = driver, Plugin = PluginLine("Windows Ink plugin", plugin, mismatch) };
     }
 
     public static PenOutputStatus PenPointer(HealthSnapshot? s)
@@ -121,8 +125,12 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         else summary = s == null || plugin == null ? Checking : "Couldn't check whether this version of Windows can run it.";
 
         return new PenOutputStatus(PenPointerName, ready, summary, lines,
-            TabletsOn(s, t => t.OutputModeIsPenPointer)) { Unavailable = supported == false };
+            TabletsOn(s, t => t.OutputModeIsPenPointer))
+            { Unavailable = supported == false, Plugin = PluginLine("Pen Pointer plugin", plugin, mismatch) };
     }
+
+    private static PenOutputStatusLine PluginLine(string label, bool? installed, bool mismatch) =>
+        new(label, mismatch ? "Wrong version, reinstall it" : Installed(installed), mismatch ? false : installed);
 
     private static string Installed(bool? installed) => installed switch
     {
