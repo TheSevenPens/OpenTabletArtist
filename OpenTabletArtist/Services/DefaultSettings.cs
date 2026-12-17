@@ -25,8 +25,10 @@ namespace OpenTabletArtist.Services;
 /// about unsaved changes, and its defaults hold the plugged-in tablets only, so the remembered ones would go. Its
 /// Profile.GetDefaults can't run in this process either: it asks the daemon's plugin manager for the screen.
 /// </remarks>
-internal sealed class DefaultSettings(ISettingsCoordinator settings, IDeviceData device, Func<Task<string?>> penOutputMode)
+internal sealed class DefaultSettings(ISettingsCoordinator settings, IDeviceData device, Func<Task<string?>> penOutputMode,
+    WinInkOptOutSet? optOuts = null)
 {
+    private readonly WinInkOptOutSet _optOuts = optOuts ?? WinInkAutoOptOut.Set;
     private readonly HashSet<string> _optOutsCleared = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The defaults for every tablet OTA lists, or null when the screens can't be read. A tablet nothing here
@@ -97,9 +99,9 @@ internal sealed class DefaultSettings(ISettingsCoordinator settings, IDeviceData
     public void OnLoaded()
     {
         var cleared = (settings.CurrentSettings?.Profiles ?? [])
-            .Where(p => PenOutput.BackendOf(p.OutputMode?.Path) != null && WinInkAutoOptOut.IsOptedOut(p.Tablet))
+            .Where(p => PenOutput.BackendOf(p.OutputMode?.Path) != null && _optOuts.IsOptedOut(p.Tablet))
             .Select(p => p.Tablet).ToList();
-        foreach (var tablet in cleared) WinInkAutoOptOut.Clear(tablet);
+        foreach (var tablet in cleared) _optOuts.Clear(tablet);
         _optOutsCleared.UnionWith(cleared);
     }
 
@@ -109,7 +111,7 @@ internal sealed class DefaultSettings(ISettingsCoordinator settings, IDeviceData
     {
         foreach (var profile in settings.CurrentSettings?.Profiles ?? [])
             if (_optOutsCleared.Contains(profile.Tablet) && PenOutput.BackendOf(profile.OutputMode?.Path) == null)
-                WinInkAutoOptOut.OptOut(profile.Tablet);
+                _optOuts.OptOut(profile.Tablet);
         _optOutsCleared.Clear();
     }
 }

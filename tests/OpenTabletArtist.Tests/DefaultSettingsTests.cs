@@ -186,18 +186,18 @@ public class DefaultSettingsTests
     {
         const string name = "Opted Out Tablet";
         var settings = new FakeSettingsCoordinator { CurrentSettings = new Settings { Profiles = new ProfileCollection { Saved(name, PenMode) } } };
-        var defaults = new DefaultSettings(settings, new FakeDeviceData(), () => Task.FromResult<string?>(null));
-        WinInkAutoOptOut.OptOut(name);
-        try
-        {
-            defaults.OnLoaded();
-            Assert.False(WinInkAutoOptOut.IsOptedOut(name));
+        // A store of its own: the app's is shared with every test that runs beside this one.
+        string? stored = null;
+        var optOuts = new WinInkOptOutSet(() => stored, v => stored = v);
+        var defaults = new DefaultSettings(settings, new FakeDeviceData(), () => Task.FromResult<string?>(null), optOuts);
+        optOuts.OptOut(name);
 
-            settings.CurrentSettings = new Settings { Profiles = new ProfileCollection { Saved(name, revertedTo) } };
-            defaults.OnReverted();
-            Assert.Equal(noted, WinInkAutoOptOut.IsOptedOut(name));
-        }
-        finally { WinInkAutoOptOut.Clear(name); }
+        defaults.OnLoaded();
+        Assert.False(optOuts.IsOptedOut(name));
+
+        settings.CurrentSettings = new Settings { Profiles = new ProfileCollection { Saved(name, revertedTo) } };
+        defaults.OnReverted();
+        Assert.Equal(noted, optOuts.IsOptedOut(name));
     }
 
     // ── The tray ───────────────────────────────────────────────────

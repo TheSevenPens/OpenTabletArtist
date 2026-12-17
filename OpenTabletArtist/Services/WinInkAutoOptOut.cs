@@ -67,7 +67,7 @@ public static class WinInkAutoOptOut
 {
     private const string Key = "WinInkAutoOptOut";
 
-    private static readonly WinInkOptOutSet Set =
+    internal static readonly WinInkOptOutSet Set =
         new(() => AppSettings.Get(Key), value => AppSettings.Set(Key, value));
 
     public static bool IsOptedOut(string tablet) => Set.IsOptedOut(tablet);
