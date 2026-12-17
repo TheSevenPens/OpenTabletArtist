@@ -49,7 +49,7 @@
              same column as the rows' Load/"…", so the whole page shares one rhythm. -->
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
             <StackPanel Grid.Column="0" VerticalAlignment="Center" MinWidth="0">
-                <TextBlock Classes="Display section" Text="saved presets" />
+                <TextBlock Classes="Display section" Text="presets" />
                 <TextBlock Text="{Binding PresetDirectory}"
                            Foreground="{DynamicResource TextMutedBrush}"
                            TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
@@ -141,13 +141,13 @@
         <!-- Empty state, the same muted line the configurations folder uses. It was a centred, padded
              Section — a grouping card standing in for a list of one thing that isn't there — restating
              what the header above and the column to the right now both say. -->
-        <TextBlock Text="No presets yet. Save as preset takes a copy of your current settings."
+        <TextBlock Text="No saved presets yet. Save as preset takes a copy of your current settings."
                    FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
                    TextWrapping="Wrap" IsVisible="{Binding !HasPresets}" />
 
-        <!-- The way back to a clean start: built in, so there is nothing to update, rename or delete. Under the saved
-             ones and apart from them, as in the tray. -->
-        <TextBlock Classes="Display section" Text="built in" Margin="0,24,0,8" />
+        <!-- The way back to a clean start, as one more preset: it loads as they do. Always last, however they are
+             sorted, as in the tray. Built in, so it has no date to show, no hotkey and nothing to update, rename or
+             delete. -->
         <c:Entity x:Name="DefaultsRow">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel VerticalAlignment="Center" MinWidth="0">
@@ -158,10 +158,11 @@
                             <TextBlock Text="Last loaded" />
                         </Border>
                     </WrapPanel>
-                    <TextBlock Text="Every tablet set up from scratch, on your main display" TextWrapping="Wrap"
+                    <TextBlock Text="Built in. Sets up every tablet from scratch on your main display" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Load" Theme="{StaticResource AccentButton}" Padding="12,6"
+                <!-- The margin is the room the other rows give their "…", so every Load is in one column. -->
+                <Button Grid.Column="1" Content="Load" Theme="{StaticResource AccentButton}" Padding="12,6" Margin="0,0,40,0"
                         VerticalAlignment="Center" AutomationProperties.Name="Load the default settings"
                         Command="{Binding LoadDefaultsCommand}" />
             </Grid>
