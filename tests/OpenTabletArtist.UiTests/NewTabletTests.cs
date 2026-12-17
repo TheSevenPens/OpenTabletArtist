@@ -99,6 +99,35 @@ public class NewTabletTests
         finally { DisplayEnumerator.Use(null); }
     }
 
+    /// <summary>The home page showed the other tablets without a status for a few seconds, in another order.</summary>
+    [AvaloniaFact]
+    public async Task TheOtherTabletsKeepTheirLastSeenTime_WhenSettingsAreApplied()
+    {
+        DisplayEnumerator.Use(new Screens());
+        try
+        {
+            var (app, daemon) = await Open(() => false);
+            using var lifetime = app;
+            daemon.Tablets = [Plugged("Old")];
+            await app.ReloadAsync();                // seen now
+            daemon.Tablets = [];
+            await app.ReloadAsync();                // and unplugged
+            var seen = app.Profiles.Single().LastSeen;
+            Assert.NotNull(seen);
+
+            var shown = new List<DateTime?>();
+            app.DataLoaded += () => shown.Add(app.Profiles.First(p => p.Tablet == "Old").LastSeen);
+            daemon.Settings = With("Old", "New");
+            daemon.Tablets = [Plugged("New")];
+            await app.ReloadAsync();
+            await app.ApplySettingsAsync(app.CurrentSettings!);
+
+            Assert.True(shown.Count > 2);
+            Assert.All(shown, time => Assert.Equal(seen, time));
+        }
+        finally { DisplayEnumerator.Use(null); }
+    }
+
     /// <summary>The driver says a tablet is there before it has made settings for it.</summary>
     [AvaloniaFact]
     public async Task ATabletWithoutSettingsYet_IsLookedForAgain()

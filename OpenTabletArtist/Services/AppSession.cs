@@ -1226,26 +1226,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             var settings = CurrentSettings;
             if (settings != null)
             {
-                Profiles = settings.Profiles
-                    .Select(p =>
-                    {
-                        bool detected = detectedNames.Contains(p.Tablet);
-                        // lastSeen stays null when this tablet has never been observed connected
-                        // while the helper was running — there's no timestamp we could know (#138).
-                        DateTime? lastSeen = null;
-                        // Prefer the normalized key; fall back to the pre-#138 exact-case key so
-                        // history written before the lowercase migration isn't lost (re-detection
-                        // rewrites it under the normalized key). (Cursor nit on #142.)
-                        var stored = string.IsNullOrEmpty(p.Tablet)
-                            ? null
-                            : AppSettings.Get(LastSeenKey(p.Tablet)) ?? AppSettings.Get($"LastSeen:{p.Tablet}");
-                        if (stored != null && DateTime.TryParse(stored, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt))
-                            lastSeen = dt;
-                        if (detected)
-                            lastSeen = DateTime.Now;
-                        return new ProfileItem(p, detected, lastSeen);
-                    })
-                    .ToList();
+                Profiles = ProfileItems(settings);
 
                 if (Profiles.Count > 0)
                 {
@@ -1392,12 +1373,25 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         return outcome;
     }
 
+    /// <summary>The tablets as the pages show them. The same after an apply as after a load: an apply used to leave out
+    /// when the others were last seen, and the home list lost their status and its order until the next load.</summary>
+    private List<ProfileItem> ProfileItems(Settings settings) => settings.Profiles.Select(p =>
+    {
+        bool detected = DetectedTablets.Any(t => string.Equals(t.Name, p.Tablet, StringComparison.OrdinalIgnoreCase));
+        if (detected) return new ProfileItem(p, true, DateTime.Now);
+        // Null when this tablet has never been seen connected while the app was running: there's no time we could
+        // know (#138). The exact-case key is the one used before that fix; a detection rewrites it.
+        var stored = string.IsNullOrEmpty(p.Tablet) ? null
+            : AppSettings.Get(LastSeenKey(p.Tablet)) ?? AppSettings.Get($"LastSeen:{p.Tablet}");
+        return new ProfileItem(p, false, DateTime.TryParse(stored, null,
+            System.Globalization.DateTimeStyles.RoundtripKind, out var seen) ? seen : null);
+    }).ToList();
+
     private void PublishSettings()
     {
         if (CurrentSettings is { } settings)
         {
-            Profiles = settings.Profiles.Select(p => new ProfileItem(p,
-                DetectedTablets.Any(t => t.Name == p.Tablet), null)).ToList();
+            Profiles = ProfileItems(settings);
             var modePath = settings.Profiles.FirstOrDefault()?.OutputMode?.Path;
             OutputMode = modePath?.Split('.').LastOrDefault() ?? "Unknown";
             HasWindowsInk = PenOutput.IsWindowsInk(modePath);
