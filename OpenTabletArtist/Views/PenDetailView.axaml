@@ -15,8 +15,7 @@
     <Grid RowDefinitions="Auto,*">
 
         <!-- The tabs. -->
-        <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
-                Margin="0,0,0,14" Padding="0,0,0,7">
+        <Border Grid.Row="0" Classes="tabRow">
             <!-- Pivots only; the switcher moved to the shell top bar (#switcher-in-shell). -->
             <Grid>
                 <!-- RadioButtons switched by ElementName; content gates on #XTab.IsChecked. Named for what they hold:
@@ -27,11 +26,11 @@
                      tablet, and it decides which of these apply. -->
                 <WrapPanel Orientation="Horizontal" x:Name="TabRail" VerticalAlignment="Center">
                     <RadioButton Content="tip &amp; buttons" IsChecked="True" x:Name="PartsTab"
-                                 Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                                 Theme="{StaticResource PivotTab}" />
                     <RadioButton Content="pressure &amp; smoothing" x:Name="DynamicsTab"
-                                 Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                                 Theme="{StaticResource PivotTab}" />
                     <RadioButton Content="orientation" x:Name="OrientationTab"
-                                 Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                                 Theme="{StaticResource PivotTab}" />
                 </WrapPanel>
 
             </Grid>

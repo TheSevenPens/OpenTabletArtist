@@ -261,7 +261,7 @@ public partial class MainWindow : Window
                 await Task.Delay(240); // let the page bind + lay out + a frame compose before rendering
 
                 // Whatever is on screen may divide again — the tablet and pen pages' tab menus, and the
-                // Theme and Dev subtab rails. Capture each, then put the selected one back. Found through
+                // Theme and Dev subtabs. Capture each, then put the selected one back. Found through
                 // ITabbedContent in the visual tree rather than by testing the page VM's type: the old
                 // check was "CurrentPage is TabletPageViewModel, then find a TabletDetailView", which the
                 // Pen page passed and then failed — PenPageViewModel derives from TabletPageViewModel but

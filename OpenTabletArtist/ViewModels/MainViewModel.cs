@@ -152,9 +152,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>The whole page menu as one ordered, data-driven list (Zune Phase 0.2): HOME ·
     /// TABLET · PEN · SCRIBBLE · PRESETS · DRIVER · APP · HEALTH. Each entry has a label, its target page, a selection
     /// flag the page menu highlights (synced in <see cref="OnCurrentPageChanged"/>), and a visibility flag.
-    /// Modelling every entry identically — not just the middle ones — lets the shell swap the page menu
-    /// for a horizontal wordmark bar without special-casing any node.</summary>
+    /// The shell draws them in two places, <see cref="MainPages"/> and <see cref="CornerPages"/>.</summary>
     public ObservableCollection<NavLeafViewModel> NavSections { get; } = new();
+
+    /// <summary>The pages an artist works on: the large words of the page menu.</summary>
+    public IReadOnlyList<NavLeafViewModel> MainPages => NavSections.Where(n => !n.InCorner).ToList();
+
+    /// <summary>The pages for setting up and checking, in small capitals in the window's corner.</summary>
+    public IReadOnlyList<NavLeafViewModel> CornerPages => NavSections.Where(n => n.InCorner).ToList();
 
     public MainViewModel()
     {
@@ -325,10 +330,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         NavSections.Add(new NavLeafViewModel("PEN", PenPage));
         NavSections.Add(new NavLeafViewModel("SCRIBBLE", Test));
         NavSections.Add(new NavLeafViewModel("PRESETS", Presets));
-        NavSections.Add(new NavLeafViewModel("DRIVER", DriverPage));
-        NavSections.Add(new NavLeafViewModel("APP", AppPage));
+        NavSections.Add(new NavLeafViewModel("DRIVER", DriverPage, inCorner: true));
+        NavSections.Add(new NavLeafViewModel("APP", AppPage, inCorner: true));
         // HEALTH sits right-most: it is a status indicator (badge) rather than a place you configure.
-        NavSections.Add(new NavLeafViewModel("HEALTH", HealthPage, badge: HealthBadge));
+        NavSections.Add(new NavLeafViewModel("HEALTH", HealthPage, badge: HealthBadge, inCorner: true));
 
         // Keep the TABLET + PEN switchers pointed at the app-wide active tablet, so all three tablet
         // switchers (incl. SCRIBBLE, which drives it directly) stay linked when it changes from anywhere
@@ -765,8 +770,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 /// entries hide themselves). Clicking it runs the shell's Navigate command with <see cref="Page"/>.</summary>
 public partial class NavLeafViewModel : ObservableObject
 {
-    public NavLeafViewModel(string label, ObservableObject page, bool isVisible = true, HealthBadgeViewModel? badge = null)
+    public NavLeafViewModel(string label, ObservableObject page, bool isVisible = true, HealthBadgeViewModel? badge = null,
+        bool inCorner = false)
     {
+        InCorner = inCorner;
         Label = label;
         Page = page;
         Badge = badge;
@@ -775,6 +782,9 @@ public partial class NavLeafViewModel : ObservableObject
 
     /// <summary>The badge beside this tab's word, or null for a tab that has none (#1050).</summary>
     public HealthBadgeViewModel? Badge { get; }
+
+    /// <summary>In the window's corner, and not among the large words of the page menu.</summary>
+    public bool InCorner { get; }
 
     public string Label { get; }
     public ObservableObject Page { get; }

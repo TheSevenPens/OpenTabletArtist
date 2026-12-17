@@ -11,24 +11,21 @@
          that base were a tab away under Developer → Gradients. Tuning a backdrop meant walking between
          two pages to see either half of it. The glow editor moved here, and the page divides by topic
          instead — theme, backdrop, colors — because all three together no longer fit a screen. -->
-    <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*">
 
-        <!-- Subtab rail, the same one Developer uses. Second page in the app to divide a third time; it
-             earns it by having absorbed a whole editor. -->
-        <Border Grid.Row="1" Grid.Column="0" Margin="0,0,16,0" BorderThickness="0,0,1,0"
-                BorderBrush="{DynamicResource DividerBrush}">
-            <StackPanel x:Name="SubtabRail" Width="{StaticResource SubtabRailWidth}" Spacing="2">
-                <RadioButton Content="THEME" IsChecked="True" x:Name="ThemeSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-                <RadioButton Content="BACKDROP" x:Name="BackdropSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-                <RadioButton Content="COLORS" x:Name="ColorsSubtab"
-                             Theme="{StaticResource SubtabRadioButton}" />
-            </StackPanel>
-        </Border>
+        <!-- Subtabs, as on dev. The second tab in the app to divide a third time; it earns it by having absorbed a
+             whole editor. -->
+        <StackPanel Grid.Row="0" x:Name="SubtabRail" Classes="subtabRow">
+            <RadioButton Content="THEME" IsChecked="True" x:Name="ThemeSubtab"
+                         Theme="{StaticResource PivotTab}" />
+            <RadioButton Content="BACKDROP" x:Name="BackdropSubtab"
+                         Theme="{StaticResource PivotTab}" />
+            <RadioButton Content="COLORS" x:Name="ColorsSubtab"
+                         Theme="{StaticResource PivotTab}" />
+        </StackPanel>
 
         <!-- ══ THEME ══ which skin, and the petals that come with the blossom ones. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ThemeSubtab.IsChecked}">
             <StackPanel MaxWidth="560" HorizontalAlignment="Left">
             <c:Section Title="Theme">
@@ -96,7 +93,7 @@
         <!-- ══ BACKDROP ══ what fills the window behind the panels: the mode, the base color it starts
              from, and the glows painted over it — with one preview of the three together, which is the
              whole point of them sharing a pane. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #BackdropSubtab.IsChecked}">
             <StackPanel>
 
@@ -335,7 +332,7 @@
         </ScrollViewer>
 
         <!-- ══ COLORS ══ the accent and the frosted cards, which every translucent skin shares. -->
-        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ColorsSubtab.IsChecked}">
             <StackPanel>
                 <TextBlock Text="This theme has no colors to tune. Sakura, Dark Sakura and Custom do."

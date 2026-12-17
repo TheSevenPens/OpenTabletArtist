@@ -18,12 +18,6 @@ public partial class TabletSwitcherBar : UserControl
         AvaloniaProperty.Register<TabletSwitcherBar, object?>(
             nameof(SelectedTablet), defaultBindingMode: BindingMode.TwoWay);
 
-    public static readonly StyledProperty<double> SelectorWidthProperty =
-        AvaloniaProperty.Register<TabletSwitcherBar, double>(nameof(SelectorWidth), 300);
-
-    /// <summary>How wide the closed selector is.</summary>
-    public double SelectorWidth { get => GetValue(SelectorWidthProperty); set => SetValue(SelectorWidthProperty, value); }
-
     /// <summary>The connected + remembered tablets to switch between (from the page VM).</summary>
     public IEnumerable? Tablets { get => GetValue(TabletsProperty); set => SetValue(TabletsProperty, value); }
     /// <summary>The selected tablet (two-way, back to the page VM).</summary>

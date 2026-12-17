@@ -11,15 +11,18 @@ window rather than down a left pane, and the third level exists only where a tab
 
 ```
 Window
-├─ Page menu ─────────────── across the top, FLAT
-│    home · tablet · pen · scribble · settings · advanced
-│    (a tablet switcher + Refresh sit at its right, on tablet and pen)
+├─ Corner pages ─────────── in the title bar's height, small capitals, at the right
+│    DRIVER · APP · HEALTH
 │
-├─ Tab menu ──────────────── under the page menu, in larger type, FLAT
+├─ Page menu ─────────────── across the top, large light words, FLAT
+│    home · tablet · pen · scribble · presets
+│    (the scope slot sits at its right)
+│
+├─ Tab menu ──────────────── under the page menu, small capitals, FLAT
 │    that page's tabs; pages with nothing to divide have none
 │
 └─ Content
-     └─ Subtabs ─────────── a vertical rail down the LEFT of the content, FLAT
+     └─ Subtabs ─────────── at the RIGHT above the content, small capitals, FLAT
           only where a tab divides again
 ```
 
@@ -28,11 +31,12 @@ Window
 | Term | Meaning |
 |---|---|
 | **Page** | A top-level destination. There are eight, and each one has a single scope. |
-| **Page menu** | The row of page names across the top of the window. **Flat** — no grouping, no children. |
+| **Page menu** | The row of large page names across the top of the window: the pages an artist works on. **Flat** — no grouping, no children. |
+| **Corner page** | A page named in small capitals beside the window's own buttons, for setting up or checking: driver, app, health. Otherwise a page like any other. |
 | **Tab** | A division of one page. |
-| **Tab menu** | The row of tab names under the page menu, set in larger type than the page menu. **Flat.** A page with nothing to divide has no tab menu at all. |
+| **Tab menu** | The row of tab names under the page menu, in small capitals. **Flat.** A page with nothing to divide has no tab menu at all. |
 | **Subtab** | A division of one tab — the third and last level. |
-| **Subtab rail** | The vertical list of subtabs down the left of the content area. **Flat.** Width is the `SubtabRailWidth` token. |
+| **Subtab row** | The subtabs, at the right above the content, in the same small capitals as the tabs. **Flat.** |
 | **Scope** | What a page's settings apply to: one tablet, all tablets, this PC, or this app. |
 | **Scope slot** | The right end of the page menu, where the page says its scope: "applies to" and the switcher, or the scope's name. Empty on home and health, which have no one scope. |
 | **Switcher** | The tablet dropdown in the scope slot, on the pages about one tablet. |
@@ -48,11 +52,11 @@ Window
 | **pen** | the tablet in the switcher | tip & buttons · pressure & smoothing · orientation | — |
 | **scribble** | the tablet in the switcher | — | — |
 | **presets** | all tablets | — | — |
-| **driver** | this PC | daemon · plugins · conflicts · configs · console | — |
+| **driver** | this PC | daemon · plugins · vmulti · conflicts · configs · console | — |
 | **app** | this app | theme · units · hotkeys · startup · dev | **theme** → theme · backdrop · colors; **dev** → warnings · config errors · tablets · interface · screenshots |
 | **health** | — | — | — |
 
-Entries that don't apply are left out: **conflicts** off Windows, **startup** on macOS, **mapping**,
+Entries that don't apply are left out: **vmulti** and **conflicts** off Windows, **startup** on macOS, **mapping**,
 **display toggle** and **calibration** for a tablet whose settings hold no area mapping, **wheels** on a
 tablet without any, and **filters** / **diagnostics** / **json** unless turned on under app → dev.
 
@@ -64,11 +68,12 @@ Hold these when adding or renaming UI:
    fourth level, the tab is doing too much — split the tab, don't nest.
 2. **Every navigator is flat.** None of the three levels groups, nests, or has children. A "section
    label" inside a list is a heading, not a nav level.
-3. **The type ramp encodes the level.** Page menu at `TypeNavSize`, tab menu at `TypePivotSize` (larger
-   — it names where you are within the page you already chose), section headings inside a tab at
-   `TypeSectionSize`. A heading must never out-type the menu that contains it.
-4. **Selection is colour and weight, never an underline.** Accent plus a heavier weight in both menus; a
-   selected subtab takes an accent bar down its left edge instead.
+3. **Size falls with the level.** Page menu at `TypeNavSize` (large, light, lower case), then tabs and subtabs at
+   `TypePivotSize` (small capitals). The page menu is the largest type on screen. Section headings inside a tab are
+   at `TypeSectionSize`, in lower case like the page menu, so they read as titles and not as more tabs.
+4. **Selection is never an underline.** The large words take the accent color alone, because a heavier weight
+   visibly changes their shape. Small capitals take the accent color and a bold weight, with the bold width held
+   open so nothing beside them moves.
 5. **A page earns a tab menu by having something to divide.** Home and Scribble have none, and that is
    the normal case for a page with one job — not an omission to fix.
 6. **One scope per page** (#1127). A setting goes on the page whose scope it has, not beside the feature

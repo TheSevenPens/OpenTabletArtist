@@ -621,6 +621,7 @@ public class PenTabsTests
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
+        window.Height = 400;    // short enough that the tab has to scroll
         Select(view, "DynamicsTab");
         view.UpdateLayout();
 

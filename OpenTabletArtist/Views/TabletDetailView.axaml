@@ -214,50 +214,48 @@
              code-behind reads the x:Names for live-input, deep-links and the screenshot sweep. Shown
              only when this view is embedded in the TABLET page (!ShowHeader) — the tray dialog uses the
              ComplexHeader above instead. -->
-        <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
-                Margin="0,0,0,14" Padding="0,0,0,7">
-            <!-- Pivots only. The tablet switcher moved to the shell's top bar (#switcher-in-shell):
-                 it selects the app-wide active tablet, so it is chrome rather than page content, and
-                 taking it off this row gives the pivots the full width and the page back a band of
-                 vertical space. -->
+        <Border Grid.Row="1" Classes="tabRow">
+            <!-- Tabs only. The tablet switcher is in the shell's page menu (#switcher-in-shell): it selects the
+                 app-wide active tablet, so it is chrome rather than page content, and the tabs get the full
+                 width. -->
             <WrapPanel Orientation="Horizontal" x:Name="TabRail" VerticalAlignment="Center">
                 <!-- How the pen moves and presses, how that reaches Windows, and what the tablet is (#1127). -->
                 <RadioButton Content="basics" IsChecked="True" x:Name="BasicsTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                             Theme="{StaticResource PivotTab}" />
                 <RadioButton Content="mapping" x:Name="MappingTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding HasAreaMapping}" />
                 <!-- Which stops the display toggle (the hotkey) steps through for this tablet. Gated like
                      MAPPING: the toggle only moves an Absolute-mode mapping. -->
                 <RadioButton Content="display toggle" x:Name="DisplayToggleTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding HasAreaMapping}" />
                 <!-- Calibration was merged into MAPPING (#252) but has since grown its own status card,
                      three density cards and backup/restore — enough to own a pivot. Gated the same as
                      MAPPING so it stays reachable in exactly the cases it used to be. -->
                 <RadioButton Content="calibration" x:Name="CalibrationTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding HasAreaMapping}" />
                 <RadioButton Content="buttons" x:Name="ButtonsTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                             Theme="{StaticResource PivotTab}" />
                 <RadioButton Content="wheels" x:Name="WheelsTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding WheelBindings.HasWheels}" />
                 <!-- #318: Hover-limit feature hidden temporarily while its behavior is validated. The
                      pivot (and its still-present content below) is unreachable while IsVisible=False, and
                      the HoverFilter plugin is neutered so it has no effect. Set IsVisible back to True
                      (and flip HoverFilter.LimiterEnabled) to restore. -->
                 <RadioButton Content="hover" x:Name="HoverTab" IsVisible="False"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1" />
+                             Theme="{StaticResource PivotTab}" />
                 <!-- Developer views of this tablet, hidden unless turned on under app, dev. -->
                 <RadioButton Content="filters" x:Name="FiltersTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding ShowFiltersTab}" />
                 <RadioButton Content="diagnostics" x:Name="DiagnosticsTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding ShowDiagnosticsTab}" />
                 <RadioButton Content="json" x:Name="JsonTab"
-                             Theme="{StaticResource PivotTab}" Margin="0,1,26,1"
+                             Theme="{StaticResource PivotTab}"
                              IsVisible="{Binding ShowJsonTab}" />
             </WrapPanel>
         </Border>
