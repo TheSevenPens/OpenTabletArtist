@@ -24,7 +24,7 @@ public class ForeignDaemonConfirmTests
         public bool HasBundledDaemon() => false;
         public string? FindExe() => "fake-daemon.exe";
         public bool IsRunning() => false;
-        public string? Launch(string? executablePath = null) => null;
+        public Task<string?> LaunchAsync(string? executablePath = null) => Task.FromResult<string?>(null);
         public bool Stop(int processId) => true;
         public void StopAll() => StopAllCount++;
         public string? PathOf(int processId) => null;

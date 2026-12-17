@@ -922,12 +922,21 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         IsDaemonExeMissing = false;
 
         ConnectStalled = false;
+        // Set before the launch, not after it: the window is up while the launch is being watched, and it
+        // should say the daemon is starting rather than that there is none.
+        ConnectPhase = IsDaemonRunning ? "Connecting to the daemon…" : "Starting the daemon…";
+        ConnectionStatus = "Connecting...";
+        var attempt = ++_connectAttempt;
+        _ = MonitorConnectAttemptAsync(attempt);
         if (!IsDaemonRunning)
         {
             // No flat delay: the pipe connect below already waits for the daemon's pipe to come up,
             // so a fixed sleep only adds latency (and risks eating the connect timeout). (#246)
-            ConnectPhase = "Starting the daemon…";
-            if (_daemonLifecycle.Launch(_daemonPath) is { } launchProblem)
+            var launchProblem = await _daemonLifecycle.LaunchAsync(_daemonPath);
+            // The app can have closed during that wait, or the artist pressed Start, which is offered
+            // throughout it. Start reports its own outcome, so leave the state to it.
+            if (Abandoned || IsConnected || IsDaemonBusy || attempt != _connectAttempt) return;
+            if (launchProblem is not null)
             {
                 DaemonOperationError = launchProblem;
                 ConnectionStatus = "Disconnected";
@@ -935,14 +944,8 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             }
             ConnectPhase = "Waiting for the daemon to respond…";
         }
-        else
-        {
-            ConnectPhase = "Connecting to the daemon…";
-        }
 
-        ConnectionStatus = "Connecting...";
         await _session.ConnectAsync(_cts.Token);
-        _ = MonitorConnectAttemptAsync(++_connectAttempt);
     }
 
     /// <summary>Is there a daemon to talk to — our exe present to launch, or one already running
@@ -1589,7 +1592,9 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             else
             {
                 DaemonOperationStatus = "Starting daemon…";
-                if (_daemonLifecycle.Launch(_daemonPath) is { } launchProblem)
+                var launchProblem = await _daemonLifecycle.LaunchAsync(_daemonPath);
+                if (Abandoned) return;   // the app closed while the launch was being watched
+                if (launchProblem is not null)
                 {
                     // It died on the spot. Waiting out the 30s connect timeout would replace a precise
                     // explanation with a generic one.
@@ -1782,7 +1787,9 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             // Start phase: relaunch and connect to the fresh instance.
             DaemonOperationStatus = "Starting daemon…";
             _session.AutoReconnect = true;
-            if (_daemonLifecycle.Launch(_daemonPath) is { } launchProblem)
+            var launchProblem = await _daemonLifecycle.LaunchAsync(_daemonPath);
+            if (Abandoned) return;   // the app closed while the launch was being watched
+            if (launchProblem is not null)
             {
                 // Worth being loud here: the old daemon is already stopped, so a silent failure leaves
                 // the user with no driver at all and no idea why.

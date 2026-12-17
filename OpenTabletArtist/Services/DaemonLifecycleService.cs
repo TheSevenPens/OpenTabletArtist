@@ -44,11 +44,12 @@ public interface IDaemonLifecycleService : IDaemonProcessLocator
     /// <summary>Launches the daemon with no window, if an exe can be found. Waits briefly to catch the
     /// case where it starts and exits immediately — a daemon that is present but can't run (a missing
     /// .NET runtime for a framework-dependent build, a broken install) otherwise shows up only as a
-    /// silent 30-second connect timeout, which says nothing about what went wrong.</summary>
+    /// silent 30-second connect timeout, which says nothing about what went wrong. A healthy daemon always
+    /// takes the whole of that wait, so it must not hold up the caller's thread, which is the UI's.</summary>
     /// <returns>The problem to report, or null when the daemon was launched and is still alive (or when
     /// there was nothing to launch — the caller already reports that as "exe missing").</returns>
     /// <param name="executablePath">The pinned connected executable for a restart, or null for the startup selection.</param>
-    string? Launch(string? executablePath = null);
+    Task<string?> LaunchAsync(string? executablePath = null);
 
     /// <summary>
     /// Kills ONE daemon process by id (best effort) — the one we are connected to. Prefer this over
@@ -106,7 +107,7 @@ public class DaemonLifecycleService : IDaemonLifecycleService
     /// on the Start button.</summary>
     private static readonly TimeSpan EarlyExitWindow = TimeSpan.FromSeconds(2);
 
-    public string? Launch(string? executablePath = null)
+    public async Task<string?> LaunchAsync(string? executablePath = null)
     {
         var daemonPath = executablePath ?? FindExe();
         if (daemonPath == null) return null;   // "nothing to launch" is the caller's own message
@@ -134,7 +135,9 @@ public class DaemonLifecycleService : IDaemonLifecycleService
         // code plus the path is enough to stop the failure being invisible.
         try
         {
-            if (!proc.WaitForExit(EarlyExitWindow)) return null;   // still running — the normal path
+            using var window = new CancellationTokenSource(EarlyExitWindow);
+            try { await proc.WaitForExitAsync(window.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return null; }   // still running — the normal path
 
             AppLog.Warn($"The daemon at {daemonPath} exited immediately (exit code {proc.ExitCode}).");
 

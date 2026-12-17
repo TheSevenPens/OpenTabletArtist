@@ -29,15 +29,17 @@ internal sealed class FakeLifecycle : IDaemonLifecycleService
     /// <summary>How many times a launch was asked for. <see cref="Launched"/> alone cannot tell a launch
     /// with no pinned path from no launch at all, since both read null.</summary>
     public int LaunchCount { get; private set; }
-    public string? Launch(string? executablePath = null)
-    { LaunchCount++; Launched = executablePath; LaunchAction?.Invoke(); return null; }
+    /// <summary>The launch check's answer, for a test that needs to act while it is still pending.</summary>
+    public Task<string?> LaunchResult { get; set; } = Task.FromResult<string?>(null);
+    public Task<string?> LaunchAsync(string? executablePath = null)
+    { LaunchCount++; Launched = executablePath; LaunchAction?.Invoke(); return LaunchResult; }
     public bool Stop(int processId)
     {
         if (StopAction is null) throw new InvalidOperationException("Stop was not approved.");
         StopAction();
         return true;
     }
-    public void StopAll() => throw new InvalidOperationException("Stop was not approved.");
+    public void StopAll() => (StopAction ?? throw new InvalidOperationException("Stop was not approved."))();
     public string? PathOf(int processId) => "daemon.exe";
     public string? SingleRunningDaemonPath() => "daemon.exe";
     public string ReadVersion(string executablePath) => Version ?? HealthService.ExpectedOtdVersion;
