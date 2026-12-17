@@ -62,37 +62,4 @@ public sealed class SetupActions
         if (changed > 0) await _settings.ApplySettingsAsync(settings);
         return changed;
     }
-
-    /// <summary>Connected tablets (with Absolute settings) that aren't mapped to a single monitor, when
-    /// more than one display is present — so their pointer would otherwise span every monitor. Empty on
-    /// a single-display setup (nothing to disambiguate).</summary>
-    public IReadOnlyList<string> DetectedUnmappedTablets()
-    {
-        var displays = DisplayEnumerator.Enumerate();
-        if (displays.Count < 2) return Array.Empty<string>();
-        return _device.Profiles
-            .Where(p => p.IsDetected
-                && p.Profile.AbsoluteModeSettings != null
-                && DisplayMappingApplier.CurrentlyMapped(p.Profile, displays) == null)
-            .Select(p => p.Tablet)
-            .ToList();
-    }
-
-    /// <summary>Maps the named tablet to the primary display (aspect-locked) and applies live.</summary>
-    public async Task<bool> MapTabletToPrimaryAsync(string tablet)
-    {
-        if (_settings.CurrentSettings is not { } settings) return false;
-        var prof = settings.Profiles.FirstOrDefault(p =>
-            string.Equals(p.Tablet, tablet, StringComparison.OrdinalIgnoreCase));
-        if (prof == null) return false;
-
-        var displays = DisplayEnumerator.Enumerate();
-        var primary = displays.FirstOrDefault(d => d.IsPrimary) ?? displays.FirstOrDefault();
-        if (primary == null) return false;
-
-        if (!DisplayMappingApplier.ApplyToProfile(prof, _device.GetTabletDigitizer(tablet), primary, displays))
-            return false;
-        await _settings.ApplySettingsAsync(settings);
-        return true;
-    }
 }

@@ -713,6 +713,10 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     public Settings? CurrentSettings => _workspace?.Current;
     public event Action? DataLoaded;
 
+    /// <summary>Gives a tablet that is new its first setup. Awaited during a load, after the driver's settings are read
+    /// and before <see cref="DataLoaded"/>, so nothing is shown the driver's default first.</summary>
+    internal Func<Task>? SetUpNewTablets { get; set; }
+
     /// <param name="session">
     /// The library session: one connection, and the one settings authority over it. Taken rather than
     /// built here so a test can supply one over a daemon that is not there — and taken whole, because
@@ -1186,6 +1190,16 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
                                 "OTD daemon settings refreshed. It changed them and you had nothing unsaved "
                                 + "in progress, so this page now shows what it holds.";
                         SettingsReplaced?.Invoke();
+                    }
+                    // Before anyone is shown the tablet. Not over input that isn't applied yet, or a pause that waits
+                    // for an answer; the next load tries again.
+                    if (SetUpNewTablets is { } setUp && !workspace.IsPaused && !workspace.HasPendingApply && EditingIsIdle())
+                    {
+                        await setUp();
+                        if (Obsolete() || !ReferenceEquals(workspace, _workspace)) return;
+                    }
+                    if (refreshed.ChangedTheBaseline)
+                    {
                         PublishSettings();
                         SaveState = SettingsSaveState.None;
                     }

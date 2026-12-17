@@ -219,9 +219,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _penPointerFailures = new PenPointerFailureMonitor(_session.Daemon, _session);
         _health = new HealthService(_session, _session, _conflicts, _penPointerFailures);
 
-        // First-detection auto-mapping (#362): map a brand-new tablet to the primary display so it
-        // doesn't span every monitor out of the box. Only ever acts once per tablet (persisted).
-        _autoMapper = new TabletAutoMapper(_session);
+        // A new tablet is mapped to the primary display, not spread over all of them (#362).
+        _autoMapper = new TabletAutoMapper(_session, _session, _session);
+        _session.SetUpNewTablets = _autoMapper.MapNewTabletsAsync;
 
         // Pen-output auto-setup: install both pen-output plugins if missing, and put tablets with no pen mode
         // on the default method, Windows Ink, so the user never has to configure pressure and tilt themselves.
@@ -490,7 +490,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             settings.Profiles.Remove(profile);
             // Reload rebuilds the list + prunes the VM; the TABLET page reselects a survivor (or shows the
             // no-tablet placeholder) in RebuildTablets.
+            _autoMapper.Forget(name);
             await _session.ApplySettingsAsync(settings);
+            // A connected tablet has a new profile by now. Load it, so that it is set up as a new one is.
+            if (connected) await _session.ReloadAsync();
         }
     }
 
@@ -734,7 +737,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _session.DataLoaded -= RebuildTablets;
         _session.DataLoaded -= ReconcileOpenTabletDetails;
         _session.SettingsReplaced -= ResetEditorInput;
-        _autoMapper.Dispose();    // unsubscribes DataLoaded (first-detection auto-mapping)
         _penOutputAutoSetup.Dispose(); // unsubscribes DataLoaded (pen-output auto-setup)
         Daemon.Dispose();         // stops the connection card's uptime timer + unsubscribes
         _daemonStatus.Dispose();  // unsubscribes from session PropertyChanged
