@@ -44,6 +44,8 @@ public partial class TabletPageViewModel : ObservableObject
     // back when its bound ItemsSource is (re)set during a page crossfade. See OnSelectedTabletChanged.
     private TabletChoiceViewModel? _lastSelected;
     private bool _restoringSelection;
+    // A tablet to follow that isn't in the list yet. See SyncSelection.
+    private string? _awaited;
 
     public TabletPageViewModel(Func<string, TabletDetailViewModel?> resolve,
         Func<string?>? getLastUsed = null, Action<string>? setLastUsed = null)
@@ -83,6 +85,7 @@ public partial class TabletPageViewModel : ObservableObject
         }
 
         _lastSelected = value;
+        if (!_suppressPersist) _awaited = null; // the user has picked one since
         Content = value != null ? _resolve(value.Name) : null;
         if (Content != null) Content.ShowHeader = false; // the page owns the switcher + status/actions header
         OnPropertyChanged(nameof(Content));
@@ -140,6 +143,9 @@ public partial class TabletPageViewModel : ObservableObject
             // Kept the selection (no OnSelectedTabletChanged fires) — resync the per-item flag after moves.
             foreach (var t in Tablets) t.IsSelected = ReferenceEquals(t, SelectedTablet);
         }
+
+        // 4) The tablet that became active before it was listed is here now.
+        if (_awaited is { } awaited && IndexOfTablet(awaited) >= 0) SyncSelection(awaited);
     }
 
     private int IndexOfTablet(string name)
@@ -181,10 +187,19 @@ public partial class TabletPageViewModel : ObservableObject
     /// <para>With <paramref name="force"/> false this only FILLS IN a selection — it leaves a valid one
     /// alone. The periodic rebuild syncs that way so it cannot undo the user's pick: the active tablet is
     /// always a connected one, so a forced sync on every poll pulled the switcher off any merely-remembered
-    /// tablet moments after it was chosen.</para></summary>
+    /// tablet moments after it was chosen.</para>
+    ///
+    /// <para>A forced sync to a tablet that isn't listed is kept until it is. A tablet that is new, or was
+    /// forgotten, becomes the active one as soon as the driver finds it, and gets its entry here later in the same
+    /// load. Dropping the sync left the page on another, unplugged tablet, showing that one's settings.</para></summary>
     public void SyncSelection(string name, bool force = true)
     {
-        if (Tablets.FirstOrDefault(t => Eq(t.Name, name)) is not { } match) return;
+        if (Tablets.FirstOrDefault(t => Eq(t.Name, name)) is not { } match)
+        {
+            if (force) _awaited = name;
+            return;
+        }
+        if (force) _awaited = null;
         if (ReferenceEquals(match, SelectedTablet)) return;
         // A selection that is still in the list is the user's; only a forced sync may replace it.
         if (!force && SelectedTablet is { } current && Tablets.Any(t => ReferenceEquals(t, current))) return;

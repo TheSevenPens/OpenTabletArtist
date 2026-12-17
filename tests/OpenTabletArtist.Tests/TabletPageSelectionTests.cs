@@ -248,6 +248,38 @@ public class TabletPageSelectionTests
     }
 
     [Fact]
+    public void ForcedSync_ToATabletNotListedYet_HappensWhenItIs()
+    {
+        // A tablet forgotten while unplugged and plugged in again becomes the active one before the list has it. The
+        // page stayed on the tablet it had fallen back to, and showed that one's mapping.
+        var vm = Make(lastUsed: null, out var store);
+        vm.SetTablets(Tablets(("Remembered B", false)));
+
+        vm.SyncSelection("New A");
+        Assert.Equal("Remembered B", vm.SelectedTablet?.Name);
+        vm.SetTablets(Tablets(("New A", true), ("Remembered B", false)));
+        Assert.Equal("New A", vm.SelectedTablet?.Name);
+        Assert.Null(store.Value);   // not the user's pick
+
+        // Once: after that, a pick of the user's stays.
+        vm.Select("Remembered B");
+        vm.SetTablets(Tablets(("New A", true), ("Remembered B", false)));
+        Assert.Equal("Remembered B", vm.SelectedTablet?.Name);
+    }
+
+    [Fact]
+    public void AUserPick_EndsTheWaitForATabletNotListedYet()
+    {
+        var vm = Make(lastUsed: null, out _);
+        vm.SetTablets(Tablets(("Remembered B", false), ("Remembered C", false)));
+        vm.SyncSelection("New A");
+        vm.Select("Remembered C");
+
+        vm.SetTablets(Tablets(("New A", true), ("Remembered B", false), ("Remembered C", false)));
+        Assert.Equal("Remembered C", vm.SelectedTablet?.Name);
+    }
+
+    [Fact]
     public void UnforcedSync_StillFillsAnEmptySelection()
     {
         // Not overruling the user must not stop it seeding a selection when there isn't one.
