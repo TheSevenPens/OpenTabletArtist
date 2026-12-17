@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -48,6 +49,16 @@ public class PresetsViewTests
             await vm.LoadAsync();
             var view = new PresetsView { DataContext = vm };
             var window = HarnessTests.Show(view);
+
+            // The default settings are the last row, with nothing between, and their Load is under the others.
+            var loads = view.GetVisualDescendants().OfType<Button>().Where(b => Equals(b.Content, "Load"))
+                .Select(b => (Name: Avalonia.Automation.AutomationProperties.GetName(b),
+                    At: b.TranslatePoint(default, view)!.Value))
+                .OrderBy(b => b.At.Y).ToList();
+            Assert.Equal(3, loads.Count);
+            Assert.All(loads, b => Assert.Equal(loads[0].At.X, b.At.X, 0.5));
+            Assert.Equal(loads[1].At.Y - loads[0].At.Y, loads[2].At.Y - loads[1].At.Y, 2.0);
+            Assert.Equal("Load the default settings", loads[2].Name);
 
             await vm.LoadPresetCommand.ExecuteAsync("Inking");
             Dispatcher.UIThread.RunJobs();
