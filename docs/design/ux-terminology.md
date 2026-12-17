@@ -27,30 +27,34 @@ Window
 
 | Term | Meaning |
 |---|---|
-| **Page** | A top-level destination. There are six, and the set is fixed. |
+| **Page** | A top-level destination. There are eight, and each one has a single scope. |
 | **Page menu** | The row of page names across the top of the window. **Flat** — no grouping, no children. |
 | **Tab** | A division of one page. |
 | **Tab menu** | The row of tab names under the page menu, set in larger type than the page menu. **Flat.** A page with nothing to divide has no tab menu at all. |
 | **Subtab** | A division of one tab — the third and last level. |
 | **Subtab rail** | The vertical list of subtabs down the left of the content area. **Flat.** Width is the `SubtabRailWidth` token. |
-| **Switcher** | The tablet dropdown at the right of the page menu, with its **Refresh**. Scopes the page to one tablet. |
+| **Scope** | What a page's settings apply to: one tablet, all tablets, this PC, or this app. |
+| **Scope slot** | The right end of the page menu, where the page says its scope: "applies to" and the switcher, or the scope's name. Empty on home and health, which have no one scope. |
+| **Switcher** | The tablet dropdown in the scope slot, on the pages about one tablet. |
 | **Section** | A titled or untitled grouping of related settings *within* a tab or subtab. Not navigation — it selects nothing. |
 | **Entity** | One THING in a list (a preset, a plugin, a config, a tablet). A row, not a card. |
 
 ## What has what
 
-| Page | Tabs | Subtabs |
-|---|---|---|
-| **home** | — | — |
-| **tablet** | about · mapping · calibration · buttons · wheels *(+ filters · json when enabled)* | — |
-| **pen** | basics · pressure · buttons *(buttons only for a pen with barrel buttons)* | — |
-| **scribble** | — | — |
-| **settings** | presets · hotkeys · theme · system | **theme** → theme · backdrop · colors |
-| **advanced** | daemon · console · drivers · configs · diagnostics · filters · plugins · dev | **dev** → warnings · config errors · tablets · interface · screenshots |
+| Page | Applies to | Tabs | Subtabs |
+|---|---|---|---|
+| **home** | — | — | — |
+| **tablet** | the tablet in the switcher | about · output · mapping · display toggle · calibration · buttons · wheels *(+ filters · diagnostics · json when enabled)* | — |
+| **pen** | the tablet in the switcher | tip & buttons · pressure & smoothing · orientation | — |
+| **scribble** | the tablet in the switcher | — | — |
+| **presets** | all tablets | — | — |
+| **driver** | this PC | daemon · plugins · conflicts · configs · console | — |
+| **app** | this app | theme · units · hotkeys · startup · dev | **theme** → theme · backdrop · colors; **dev** → warnings · config errors · tablets · interface · screenshots |
+| **health** | — | — | — |
 
-Gated entries stay in their list and hide themselves rather than being removed: **per-app presets**
-while the feature is disabled, **drivers** off Windows, **system** on macOS, **filters** / **json**
-unless turned on under advanced → dev.
+Entries that don't apply are left out: **conflicts** off Windows, **startup** on macOS, **mapping**,
+**display toggle** and **calibration** while the tablet moves like a mouse, **wheels** on a tablet
+without any, and **filters** / **diagnostics** / **json** unless turned on under app → dev.
 
 ## Invariants
 
@@ -67,6 +71,11 @@ Hold these when adding or renaming UI:
    selected subtab takes an accent bar down its left edge instead.
 5. **A page earns a tab menu by having something to divide.** Home and Scribble have none, and that is
    the normal case for a page with one job — not an omission to fix.
+6. **One scope per page** (#1127). A setting goes on the page whose scope it has, not beside the feature
+   it is related to. Where another page depends on it, that page states the value and links to it. Adding
+   something that applies to a different thing than the rest of its page means it is on the wrong page.
+7. **Save is for tablets.** It writes every tablet's settings, so it shows on the pages that change those.
+   Everything else is saved as it is changed, and those pages say there is nothing to save.
 
 ## Historical
 
@@ -79,5 +88,23 @@ forbade.
 
 Those terms — *left pane*, *right pane*, *node*, *group node*, *parent node*, *simple page*, *tabbed
 page*, *subpage*, *subpage navigation*, *complex header* — are **historical**. They survive in some code
-identifiers and comments (`NavNode`, `ComplexHeader`, `AdvancedTab`), which is why they are recorded
+identifiers and comments (`NavNode`, `ComplexHeader`), which is why they are recorded
 here; do not use them in new code, comments, or docs.
+
+Until #1127 there were two more pages, **settings** (presets · hotkeys · theme · system) and **advanced**
+(daemon · console · drivers · configs · diagnostics · filters · plugins · dev), which mixed scopes. Older
+design notes use those names:
+
+| Was | Is |
+|---|---|
+| settings → presets | presets |
+| settings → hotkeys, theme, system | app → hotkeys, theme, startup |
+| settings → theme → units | app → units |
+| advanced → daemon, console, configs, plugins | driver, same tabs |
+| advanced → drivers | driver → conflicts; VMulti is in driver → plugins |
+| advanced → diagnostics, filters | tablet, same tabs |
+| advanced → dev | app → dev |
+| pen → basics: movement, pressing | tablet → output |
+| pen → basics: tip, eraser; pen → buttons | pen → tip & buttons |
+| pen → basics: position smoothing; pen → pressure | pen → pressure & smoothing |
+| tablet → about: pen output | tablet → output |

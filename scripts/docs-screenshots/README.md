@@ -29,7 +29,7 @@ A **1280x720 DIP layout, resampled to 1920x1080**. Both halves are decisions.
 
 ## Why not the in-app "Screenshot all pages"
 
-Settings -> Dev -> Screenshots has a sweep that renders each page to a PNG. Its output is soft, and it drops
+App -> dev -> screenshots has a sweep that renders each page to a PNG. Its output is soft, and it drops
 the window chrome. Use real screen pixels instead. (The older `scripts/capture-ota-window.ps1` is a plain
 window grab with no DPI handling or sizing; this folder supersedes it for the docs.)
 
@@ -45,10 +45,10 @@ window grab with no DPI handling or sizing; this folder supersedes it for the do
 4. **Look at what the window will show.** The state is part of the screenshot:
    - Home's health card and the Health page show whatever is wrong on this machine. A real finding is
      fine; a stale one is not.
-   - Settings -> System shows "Startup is enabled but points at an old install path" when a Run-at-startup
+   - App -> startup shows "Startup is enabled but points at an old install path" when a Run-at-startup
      entry points at another build. Repair it first (toggle Start OpenTabletArtist when Windows starts on,
      then off).
-   - Settings -> Presets and Advanced -> Console show `C:\Users\<name>\AppData\...` paths.
+   - Presets and driver -> console show `C:\Users\<name>\AppData\...` paths.
 5. **Nothing else open on that monitor.** The window's backdrop is translucent and picks up whatever is
    behind it; a maximized app behind it tints the capture. The Claude desktop app has done this.
 6. **Pillow** for the Python in use: `python -m pip install pillow`. With mise present, the script resolves
@@ -78,3 +78,7 @@ those files when it exports, so check the map against the pages before a run. A 
 own entry, a target in `capture-all.ps1`, and an image reference in the page. Several pages in the docs are
 only a screenshot and a caption, so a retake alone brings them up to date; the prose pages
 (`home.md`, `settings/presets-tab.md`, ...) need reading against the new shots.
+
+After the page reorganization (#1127) two captures, `tablet-output` and `app-units`, have no page in the docs
+repo yet, so a run with `-DocsRepo` stops at them until they do. The guide's filters page and its pen basics page
+have no capture any more: filters is a developer view, and basics is split between `tablet-output` and `pen-parts`.
