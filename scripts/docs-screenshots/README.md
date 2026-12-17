@@ -79,6 +79,12 @@ own entry, a target in `capture-all.ps1`, and an image reference in the page. Se
 only a screenshot and a caption, so a retake alone brings them up to date; the prose pages
 (`home.md`, `settings/presets-tab.md`, ...) need reading against the new shots.
 
-After the page reorganization (#1127) the captures `app-units`, `driver-vmulti`, `pen-ends` and
-`pen-smoothing` have no page in the docs repo yet, so a run with `-DocsRepo` stops at them until they do. The guide's filters page and its pen basics page have no capture any more:
-filters is a developer view, and the pen's basics are split between `tablet-basics`, `pen-ends` and `pen-smoothing`.
+Every capture has a page in the docs repo as of the v0.87.0 set.
+
+## Two things that made the v0.87.0 set easier
+
+- **Set `OTA_APPDATA` to a scratch folder** before starting the app, with a copy of your own
+  `OpenTabletArtist\settings.json` in an `OpenTabletArtist` folder inside it. The theme, the developer tabs and the
+  display toggle's stops can then be set for the shots without touching your own.
+- **Set some position smoothing before capturing `pen-smoothing`** (0.15 reads well). At 0 the two lines lie on top of
+  each other. Revert it afterwards.

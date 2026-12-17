@@ -20,5 +20,9 @@
   "driver-configs": "image (20).png",
   "driver-plugins": "image (21).png",
   "driver-conflicts": "image (22).png",
-  "health": "image (25).png"
+  "health": "image (25).png",
+  "pen-ends": "image (27).png",
+  "pen-smoothing": "image (28).png",
+  "driver-vmulti": "image (29).png",
+  "app-units": "image (30).png"
 }
