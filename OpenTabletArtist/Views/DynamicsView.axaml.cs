@@ -57,6 +57,9 @@ public partial class DynamicsView : UserControl
     // draws the raw pressure, the second the pressure after the curve + smoothing.
     private void OnPreviewSample(PenSample s, double processedPressure)
     {
+        // The stream also runs for the smoothing and orientation tabs: a stroke there is not one on these canvases.
+        if (!IsEffectivelyVisible) return;
+
         if (_vm?.MapRawToDesktop(s.RawX, s.RawY) is { } desktop
             && (TryLand(PreviewCanvas, desktop, out var nx, out var ny)
                 || TryLand(PreviewCanvas2, desktop, out nx, out ny)))

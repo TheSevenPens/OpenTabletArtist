@@ -34,9 +34,10 @@ public partial class PenDetailView : UserControl, ITabbedContent
         if (Vm != null) Vm.TabRequested += OnTabRequested;
         if (Vm?.ConsumePendingTab() is { } pending) SelectTab(pending);
 
-        // Live pen-pressure stream feeds the pressure dot + live bar on the pressure tab, and the
-        // orientation tab's picture; run it only while one of those is selected (#102).
+        // Live pen-pressure stream feeds the pressure dot + live bar on the pressure tab, the smoothing
+        // tab's canvas and the orientation tab's picture; run it only while one of those is selected (#102).
         PressureTab.IsCheckedChanged += OnLiveTabChanged;
+        SmoothingTab.IsCheckedChanged += OnLiveTabChanged;
         OrientationTab.IsCheckedChanged += OnLiveTabChanged;
         UpdateLiveInput(); // start now if we opened on one of them
     }
@@ -46,6 +47,7 @@ public partial class PenDetailView : UserControl, ITabbedContent
         base.OnDetachedFromVisualTree(e);
         if (Vm != null) Vm.TabRequested -= OnTabRequested;
         PressureTab.IsCheckedChanged -= OnLiveTabChanged;
+        SmoothingTab.IsCheckedChanged -= OnLiveTabChanged;
         OrientationTab.IsCheckedChanged -= OnLiveTabChanged;
         Vm?.StopLiveInput();
     }
@@ -55,7 +57,8 @@ public partial class PenDetailView : UserControl, ITabbedContent
     private void UpdateLiveInput()
     {
         if (Vm is not { } vm) return;
-        if (PressureTab.IsChecked == true || OrientationTab.IsChecked == true) vm.StartLiveInput();
+        if (PressureTab.IsChecked == true || SmoothingTab.IsChecked == true || OrientationTab.IsChecked == true)
+            vm.StartLiveInput();
         else vm.StopLiveInput();
     }
 

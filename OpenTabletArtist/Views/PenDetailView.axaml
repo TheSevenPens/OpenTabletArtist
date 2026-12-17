@@ -192,24 +192,10 @@
             <views:DynamicsView />
         </ScrollViewer>
 
-        <!-- SMOOTHING — of the position: how much the line is steadied. It has nothing to do with pressure, and stays
-             usable when pressure is off. Pressure smoothing is on the pressure tab, whose canvas shows what it does.
-             Capped at 0.25 (#487): heavier is too laggy to be useful. -->
+        <!-- SMOOTHING — of the position: how much the line is steadied, with a canvas that shows it. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #SmoothingTab.IsChecked}">
-            <StackPanel Width="420" HorizontalAlignment="Left" Margin="0,2,0,10">
-                <TextBlock Text="position" Classes="Display section" />
-                <TextBlock Text="Steadies a wobbly line. The more you use, the further the line trails behind the pen."
-                           TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextMutedBrush}" />
-                <ctrl:LabeledSlider x:Name="PositionSmoothing" IsEnabled="{Binding Dynamics.CanEditPressure}"
-                                    Label="Position smoothing" LabelWidth="130" Margin="0,14,0,0"
-                                    Minimum="0" Maximum="{Binding Dynamics.PositionSmoothingMax}"
-                                    Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
-                                    Value="{Binding Dynamics.PositionSmoothing}"
-                                    DefaultValue="{Binding Dynamics.PositionSmoothingDefault}"
-                                    ValueTextOverride="{Binding Dynamics.PositionSmoothingText}"
-                                    Monospace="True" ValueWidth="44" />
-            </StackPanel>
+            <views:SmoothingView />
         </ScrollViewer>
     </Grid>
 </UserControl>
