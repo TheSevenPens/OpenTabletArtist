@@ -122,6 +122,7 @@ public class PenPartsViewTests
     [AvaloniaTheory]
     [InlineData(1700)]
     [InlineData(1602)]              // the narrowest with the choices in a row
+    [InlineData(1400)]              // too narrow for that, so they are stacked
     [InlineData(1232)]
     [InlineData(924)]               // the narrowest side by side
     [InlineData(752)]               // the smallest window

@@ -31,20 +31,21 @@
                         <StackPanel DataContext="{Binding Status}" Spacing="4">
                             <TextBlock Classes="Display section" TextWrapping="Wrap"
                                        Text="{Binding Name, Converter={x:Static conv:LowerCaseConverter.Instance}}" />
-                            <StackPanel Orientation="Horizontal" Spacing="0">
-                                <TextBlock Classes="warning" IsVisible="{Binding NotReady}" />
-                                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"
+                            <!-- Grids, not horizontal stacks: a stack gives its text endless width, so it never wraps. -->
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Classes="warning" IsVisible="{Binding NotReady}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </StackPanel>
+                            </Grid>
                             <ItemsControl ItemsSource="{Binding Lines}" Margin="0,4,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="d:PenOutputStatusLine">
-                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                            <TextBlock Classes="warning" IsVisible="{Binding IsProblem}" />
-                                            <TextBlock Foreground="{DynamicResource TextMutedBrush}">
+                                        <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0">
+                                            <TextBlock Classes="warning" IsVisible="{Binding IsProblem}" VerticalAlignment="Top" />
+                                            <TextBlock Grid.Column="1" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}">
                                                 <Run Text="{Binding Label}" /><Run Text=": " /><Run Text="{Binding Value}" />
                                             </TextBlock>
-                                        </StackPanel>
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -56,12 +57,12 @@
                                        IsVisible="{Binding PluginInstalled}">
                                 <Run Text="Built for OTD v" /><Run Text="{Binding PluginSupportedDriverVersion}" /><Run Text=" (running v" /><Run Text="{Binding CurrentOtdVersion}" /><Run Text=")" />
                             </TextBlock>
-                            <StackPanel Orientation="Horizontal" IsVisible="{Binding PluginVersionMismatch}">
-                                <TextBlock Classes="warning" />
-                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
+                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding PluginVersionMismatch}">
+                                <TextBlock Classes="warning" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                            Text="{Binding CurrentOtdVersion, StringFormat='May be incompatible with OpenTabletDriver v{0}'}" />
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
 
                         <TextBlock DataContext="{Binding Status}" Text="{Binding Tablets}"

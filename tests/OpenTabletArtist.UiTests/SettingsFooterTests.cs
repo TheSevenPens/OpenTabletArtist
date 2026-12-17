@@ -372,6 +372,21 @@ public class SettingsFooterTests
         window.Close();
     }
 
+    /// <summary>The footer keeps its height from page to page, or the page above it would jump.</summary>
+    [AvaloniaFact]
+    public void TheFooter_IsAsTallWithNothingToSave()
+    {
+        var (window, _, _) = Footer(canEdit: true);
+        var (other, _, _) = Footer(canEdit: true, holdsSettings: false);
+
+        Assert.Equal(Height(window), Height(other));
+        window.Close();
+        other.Close();
+
+        static double Height(Window w) =>
+            w.GetVisualDescendants().OfType<SettingsFooterView>().Single().DesiredSize.Height;
+    }
+
     /// <summary>Changes made on another page are still unsaved here, so Save comes back, and it is said once.</summary>
     [AvaloniaFact]
     public void WithUnsavedChangesFromAnotherPage_TheActionsComeBack()

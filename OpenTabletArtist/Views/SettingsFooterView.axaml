@@ -47,7 +47,8 @@
          across the bottom of every page, so its height comes off the page above it on every screen, and
          it holds one line of text next to two buttons. The buttons keep their generous *horizontal*
          padding — it is the vertical that was buying nothing. -->
-    <Border Padding="24,6" Background="{DynamicResource GlassBgBrush}"
+    <!-- The same height on every page: one with nothing to save has no tall buttons to set it. -->
+    <Border MinHeight="43" Padding="24,6" Background="{DynamicResource GlassBgBrush}"
             BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">

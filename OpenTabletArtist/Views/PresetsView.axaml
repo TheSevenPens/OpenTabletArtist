@@ -34,7 +34,7 @@
          Wrapping satisfies both: the blocks keep their definite widths, and the second drops below the
          first when the window can't fit them side by side. The root must stay STRETCHED for that —
          HorizontalAlignment="Left" measures with infinite width, so nothing would ever wrap. -->
-    <WrapPanel ItemSpacing="32" LineSpacing="28">
+    <WrapPanel ItemSpacing="32" LineSpacing="28" Margin="0,18,0,0">
     <StackPanel Width="600">
         <!-- One header for the whole column: what this list is, where it lives, and the two things you
              can do to the list itself. It used to be two stacked bands — a lone accent button, then a
@@ -47,7 +47,7 @@
              legible without a tooltip. Save stays a labelled accent target rather than going into a
              menu — it is why the page exists, the way Load is on each row — and the actions land in the
              same column as the rows' Load/"…", so the whole page shares one rhythm. -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="2,0,0,12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
             <StackPanel Grid.Column="0" VerticalAlignment="Center" MinWidth="0">
                 <TextBlock Classes="Display section" Text="saved presets" />
                 <TextBlock Text="{Binding PresetDirectory}"

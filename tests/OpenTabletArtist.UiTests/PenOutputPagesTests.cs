@@ -117,6 +117,27 @@ public class PenOutputPagesTests
         Assert.DoesNotContain("windows ink (vmulti)", texts);
     }
 
+    /// <summary>The column is half the window, so at the smallest window its lines have to wrap.</summary>
+    [AvaloniaFact]
+    public void InANarrowColumn_EveryLineWraps()
+    {
+        var session = new AppSession(FakeSession.Over(new FakeDaemonTransport(), new MemorySettingsFileStore()), new FakeLifecycle());
+        var health = Health();
+        using var section = new PenOutputStatusViewModel(
+            new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.PenPointer),
+            new PenPluginViewModel(session, new FakeDialogService(), health, PenOutputBackend.VMultiWindowsInk),
+            snapshot: () => VMultiMissing with { WinInkInstalled = false, PenPointerInstalled = false });
+        var view = new PenOutputStatusView { DataContext = section, Width = 260 };
+        HarnessTests.Show(view);
+
+        foreach (var text in view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
+        {
+            string words = text.Text ?? text.Inlines?.Text ?? "";
+            Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {words}");
+            Assert.True(text.TranslatePoint(new Point(text.Bounds.Width, 0), view)!.Value.X <= 261, $"past the edge: {words}");
+        }
+    }
+
     /// <summary>VMulti is what the Windows Ink plugin needs, so it is in that method's section and not in the other's.</summary>
     [AvaloniaFact]
     public void TheVMultiDriver_SitsUnderTheWindowsInkPlugin()

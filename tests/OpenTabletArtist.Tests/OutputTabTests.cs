@@ -77,9 +77,10 @@ public class OutputTabTests
 
     // ── What your apps get ─────────────────────────────────────────
 
-    private static string[] Gets(PenOutputBackend? method, bool pressureOff = false, bool tiltOff = false, bool rotationOff = false)
+    private static string[] Gets(PenOutputBackend? method, bool pressureOff = false, bool tiltOff = false, bool rotationOff = false,
+        bool? ready = null)
     {
-        var rows = TabletDetailViewModel.AppsGet(method, pressureOff, tiltOff, rotationOff);
+        var rows = TabletDetailViewModel.AppsGet(method, pressureOff, tiltOff, rotationOff, ready);
         Assert.Equal(["Pressure", "Tilt", "Rotation"], rows.Select(r => r.Label));
         return rows.Select(r => r.Value).ToArray();
     }
@@ -90,6 +91,17 @@ public class OutputTabTests
         Assert.Equal(["Yes", "Yes, if your pen has it", "No, needs Windows Pen Pointer"], Gets(Ink));
         Assert.Equal(["Yes", "Yes, if your pen has it", "Yes, if your pen has it"], Gets(Pointer));
         Assert.Equal(["No", "No", "No"], Gets(null));
+    }
+
+    /// <summary>The line beside the rows says the PC isn't ready, so none of them may say yes.</summary>
+    [Fact]
+    public void AppsGet_PromisesNothing_WhileThePcIsNotSetUp()
+    {
+        const string notYet = "Not yet, needs setting up";
+        Assert.Equal([notYet, notYet, "No, needs Windows Pen Pointer"], Gets(Ink, ready: false));
+        Assert.Equal([notYet, notYet, notYet], Gets(Pointer, ready: false));
+        Assert.Equal("No, turned off on the pen page", Gets(Ink, pressureOff: true, ready: false)[0]);
+        Assert.Equal("Yes", Gets(Ink, ready: true)[0]);
     }
 
     [Fact]

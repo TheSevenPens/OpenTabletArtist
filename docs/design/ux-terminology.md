@@ -53,8 +53,8 @@ Window
 | **health** | — | — | — |
 
 Entries that don't apply are left out: **conflicts** off Windows, **startup** on macOS, **mapping**,
-**display toggle** and **calibration** while the tablet moves like a mouse, **wheels** on a tablet
-without any, and **filters** / **diagnostics** / **json** unless turned on under app → dev.
+**display toggle** and **calibration** for a tablet whose settings hold no area mapping, **wheels** on a
+tablet without any, and **filters** / **diagnostics** / **json** unless turned on under app → dev.
 
 ## Invariants
 

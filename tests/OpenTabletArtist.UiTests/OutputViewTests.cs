@@ -78,6 +78,21 @@ public class OutputViewTests
         window.Close();
     }
 
+    /// <summary>A change that came from somewhere else (a preset, a revert), so no click lit the card.</summary>
+    [AvaloniaFact]
+    public void AChangeMadeElsewhere_MovesTheLight()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var vm = Vm(PenOutput.WinInkAbsoluteModePath);
+        var (window, view) = Show(vm);
+
+        vm.SelectMovementCommand.Execute("relative");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["MouseLikeMovementCard", "PressNormallyCard", "WindowsInkCard"], Lit(view));
+        window.Close();
+    }
+
     /// <summary>A radio button lights itself when clicked. Clicking the card that is already lit, or one that can't be
     /// picked, must leave the light on the saved choice.</summary>
     [AvaloniaFact]

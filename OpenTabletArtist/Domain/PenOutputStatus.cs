@@ -72,7 +72,7 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         if (ready == true) summary = "Ready. Tablets set to Windows Ink get pressure and tilt.";
         else if (plugin == false && installed == false)
             summary = "Not ready: install the Windows Ink plugin and the VMulti driver below.";
-        else if (plugin == false) summary = "Not ready: install the Windows Ink plugin below.";
+        else if (plugin == false) summary = "Not ready: install the Windows Ink plugin.";
         else if (mismatch) summary = "Not ready: the Windows Ink plugin isn't the version OTA expected. Reinstall it below.";
         else if (installed == false) summary = "Not ready: install the VMulti driver below.";
         else if (working == false)
@@ -115,7 +115,7 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
         if (ready == true) summary = "Ready. Tablets set to Windows Pen Pointer get pressure and tilt, with no driver.";
         else if (supported == false) summary = "Not available: this version of Windows can't run it. Use Windows Ink.";
         else if (failed) summary = "Not working: Windows couldn't start its virtual pen. Installing Windows updates usually fixes this.";
-        else if (plugin == false) summary = "Not ready: install the Windows Pen Pointer plugin below.";
+        else if (plugin == false) summary = "Not ready: install the Windows Pen Pointer plugin.";
         else if (mismatch) summary = "Not ready: the Windows Pen Pointer plugin isn't the version OTA expected. Reinstall it below.";
         else summary = s == null || plugin == null ? Checking : "Couldn't check whether this version of Windows can run it.";
 

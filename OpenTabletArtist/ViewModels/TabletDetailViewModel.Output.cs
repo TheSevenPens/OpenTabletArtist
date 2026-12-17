@@ -56,6 +56,7 @@ public partial class TabletDetailViewModel
     {
         OnPropertyChanged(nameof(OutputStatus));
         OnPropertyChanged(nameof(HasOutputStatus));
+        OnPropertyChanged(nameof(AppsGetFacts));
     }
 
     /// <summary>Set by the shell; null where there is nowhere to go.</summary>
@@ -86,16 +87,20 @@ public partial class TabletDetailViewModel
     }
 
     /// <summary>The "what your apps get" rows: pressure, tilt and rotation, and what stands in the way of each.</summary>
-    public IReadOnlyList<TabletFact> AppsGetFacts => AppsGet(PenMethod, DisablePressure, DisableTilt, DisableRotation);
+    public IReadOnlyList<TabletFact> AppsGetFacts => AppsGet(PenMethod, DisablePressure, DisableTilt, DisableRotation, PenMethodReady);
 
     /// <remarks>Tilt and rotation depend on the pen too, and the tablet's specifications don't say whether it has
     /// them, so a yes is never a bare one.</remarks>
-    internal static IReadOnlyList<TabletFact> AppsGet(PenOutputBackend? method, bool pressureOff, bool tiltOff, bool rotationOff)
+    internal static IReadOnlyList<TabletFact> AppsGet(PenOutputBackend? method, bool pressureOff, bool tiltOff, bool rotationOff,
+        bool? ready = null)
     {
-        const string off = "No, turned off on the pen page", ifReported = "Yes, if your pen has it";
+        const string off = "No, turned off on the pen page";
+        // The sentence beside these rows says the PC isn't ready, so a yes here would contradict it.
+        string yes = ready == false ? "Not yet, needs setting up" : "Yes";
+        string ifReported = ready == false ? yes : "Yes, if your pen has it";
         return
         [
-            new("Pressure", method == null ? "No" : pressureOff ? off : "Yes"),
+            new("Pressure", method == null ? "No" : pressureOff ? off : yes),
             new("Tilt", method == null ? "No" : tiltOff ? off : ifReported),
             new("Rotation", method is not { } m ? "No"
                 : !PenOutput.SendsRotation(m) ? "No, needs Windows Pen Pointer"
@@ -106,12 +111,15 @@ public partial class TabletDetailViewModel
     /// <summary>The sentence beside "what your apps get": why a choice above is dimmed, or whether this PC is ready
     /// for the method picked. Empty while that is still being checked.</summary>
     public string OutputStatus => OutputStatusFor(PenMethod, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported,
-        PenMethod switch
-        {
-            PenOutputBackend.VMultiWindowsInk => PcPenOutput?.WindowsInk.Ready,
-            PenOutputBackend.PenPointer => PcPenOutput?.PenPointer.Ready,
-            _ => null,
-        });
+        PenMethodReady);
+
+    /// <summary>Whether this PC has what the picked method needs; null when off or not checked yet.</summary>
+    private bool? PenMethodReady => PenMethod switch
+    {
+        PenOutputBackend.VMultiWindowsInk => PcPenOutput?.WindowsInk.Ready,
+        PenOutputBackend.PenPointer => PcPenOutput?.PenPointer.Ready,
+        _ => null,
+    };
 
     public bool HasOutputStatus => OutputStatus.Length > 0;
 
@@ -147,7 +155,6 @@ public partial class TabletDetailViewModel
         PenPointerCard.Show(PenMethod == PenOutputBackend.PenPointer, penOutput
             && CanSwitchPenMethod(PenOutputBackend.PenPointer, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported));
         OnPropertyChanged(nameof(SetUpAsFacts));
-        OnPropertyChanged(nameof(AppsGetFacts));
         NotifyOutputStatus();
     }
 

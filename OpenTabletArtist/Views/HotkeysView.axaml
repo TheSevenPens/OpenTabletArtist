@@ -122,7 +122,7 @@
             </ItemsControl>
 
             <!-- Empty state, the muted line the configurations folder and Presets use. -->
-            <TextBlock Text="No presets yet. Save one on the Presets tab and it appears here."
+            <TextBlock Text="No presets yet. Save one on the presets page and it appears here."
                        FontStyle="Italic" Foreground="{DynamicResource TextMutedBrush}"
                        TextWrapping="Wrap" Margin="2,18,0,0"
                        IsVisible="{Binding !HasSnapshots}" />

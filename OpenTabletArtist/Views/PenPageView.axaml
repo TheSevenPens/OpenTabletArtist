@@ -7,7 +7,11 @@
          settings — PenDetailView owns the switcher · pivots · actions toolbar, like the tablet page — or a
          hero when no tablet is known. Both pages share the same per-tablet detail VM (shell cache). -->
     <Grid ColumnDefinitions="*">
-        <views:PenDetailView DataContext="{Binding Content}" IsVisible="{Binding HasTablet}" />
+        <!-- Hidden by a panel around it: on the view itself the binding would look for HasTablet on the view's own
+             DataContext, the tablet, and leave it showing behind the hero. -->
+        <Panel x:Name="PenSettings" IsVisible="{Binding HasTablet}">
+            <views:PenDetailView DataContext="{Binding Content}" />
+        </Panel>
 
         <!-- Placeholder when nothing is detected or remembered (#580). -->
         <views:NoTabletHero IsVisible="{Binding !HasTablet}"
