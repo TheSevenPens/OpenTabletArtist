@@ -808,8 +808,24 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         // event fires off the RPC thread); the load gate coalesces a burst of events into one load.
         _session.Capabilities.TabletsChanged += () => Dispatcher.UIThread.InvokeAsync(() =>
         {
+            _unlistedLoads = 0;
             if (IsConnected) _ = LoadDataAsync();
         });
+    }
+
+    /// <summary>How long to leave the driver to give a tablet it has just found its settings.</summary>
+    internal TimeSpan NewTabletDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+    private const int MaxUnlistedLoads = 10;
+    private int _unlistedLoads;
+
+    /// <summary>The driver announces a tablet before it makes settings for it. A load in between finds the tablet
+    /// without them, and the next one was the poll, up to 30 seconds later: until then a new tablet wasn't listed and
+    /// the pen ran over every display. So load again shortly, a limited number of times.</summary>
+    private async Task LoadAgainForNewTabletAsync()
+    {
+        if (++_unlistedLoads > MaxUnlistedLoads) return;
+        await Task.Delay(NewTabletDelay);
+        if (IsConnected) await LoadDataAsync();
     }
 
     /// <summary>Does the daemon's own HID enumeration contain a tablet it has a configuration for?
@@ -1256,6 +1272,12 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
 
             if (Obsolete()) return;
             DataLoaded?.Invoke();
+
+            if (settings != null && detectedNames.Any(name =>
+                    settings.Profiles.All(p => !string.Equals(p.Tablet, name, StringComparison.OrdinalIgnoreCase))))
+                _ = LoadAgainForNewTabletAsync();
+            else
+                _unlistedLoads = 0;
 
             // Make sure our pressure-curve plugin is installed in the app-owned daemon (once per
             // connection). Fire-and-forget so it can't stall the load.

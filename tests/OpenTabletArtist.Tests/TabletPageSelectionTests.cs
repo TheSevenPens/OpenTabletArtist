@@ -257,14 +257,47 @@ public class TabletPageSelectionTests
 
         vm.SyncSelection("New A");
         Assert.Equal("Remembered B", vm.SelectedTablet?.Name);
-        vm.SetTablets(Tablets(("New A", true), ("Remembered B", false)));
+        Load(vm, "New A", ("New A", true), ("Remembered B", false));
         Assert.Equal("New A", vm.SelectedTablet?.Name);
         Assert.Null(store.Value);   // not the user's pick
 
         // Once: after that, a pick of the user's stays.
         vm.Select("Remembered B");
-        vm.SetTablets(Tablets(("New A", true), ("Remembered B", false)));
+        Load(vm, "New A", ("New A", true), ("Remembered B", false));
         Assert.Equal("Remembered B", vm.SelectedTablet?.Name);
+    }
+
+    /// <summary>What every load does: the list first, then the active tablet.</summary>
+    private static void Load(TabletPageViewModel vm, string active, params (string, bool)[] tablets)
+    {
+        vm.SetTablets(Tablets(tablets));
+        vm.SyncSelection(active, force: false);
+    }
+
+    [Fact]
+    public void AConnectedTabletThatWasReset_IsShownAgainWhenItIsBack()
+    {
+        // It leaves the list for a moment and stays the active tablet throughout, so nothing forces a sync.
+        var vm = Make(lastUsed: null, out _);
+        Load(vm, "Reset A", ("Reset A", true), ("Remembered B", false));
+        vm.Select("Reset A");
+        Load(vm, "Reset A", ("Remembered B", false));
+        Assert.Equal("Remembered B", vm.SelectedTablet?.Name);
+
+        Load(vm, "Reset A", ("Reset A", true), ("Remembered B", false));
+        Assert.Equal("Reset A", vm.SelectedTablet?.Name);
+    }
+
+    [Fact]
+    public void ATabletPluggedInWhileAnotherIsPicked_IsStillFollowed()
+    {
+        var vm = Make(lastUsed: null, out _);
+        vm.SetTablets(Tablets(("Remembered B", false), ("Remembered C", false)));
+        vm.Select("Remembered C");
+        vm.SyncSelection("New A");
+
+        Load(vm, "New A", ("New A", true), ("Remembered B", false), ("Remembered C", false));
+        Assert.Equal("New A", vm.SelectedTablet?.Name);
     }
 
     [Fact]
@@ -275,7 +308,7 @@ public class TabletPageSelectionTests
         vm.SyncSelection("New A");
         vm.Select("Remembered C");
 
-        vm.SetTablets(Tablets(("New A", true), ("Remembered B", false), ("Remembered C", false)));
+        Load(vm, "New A", ("New A", true), ("Remembered B", false), ("Remembered C", false));
         Assert.Equal("Remembered C", vm.SelectedTablet?.Name);
     }
 

@@ -99,6 +99,40 @@ public class NewTabletTests
         finally { DisplayEnumerator.Use(null); }
     }
 
+    /// <summary>The driver says a tablet is there before it has made settings for it.</summary>
+    [AvaloniaFact]
+    public async Task ATabletWithoutSettingsYet_IsLookedForAgain()
+    {
+        DisplayEnumerator.Use(new Screens());
+        try
+        {
+            var (app, daemon) = await Open(() => false);
+            using var lifetime = app;
+            app.NewTabletDelay = TimeSpan.FromMilliseconds(20);
+            daemon.Tablets = [Plugged("New")];
+            daemon.RaiseTabletsChanged();
+            await PumpUntil(() => app.ActiveTabletName == "New");
+            Assert.Empty(daemon.Applied);
+
+            daemon.Settings = With("Old", "New");   // and no further event
+            await PumpUntil(() => daemon.Applied.Count == 1);
+            await PumpUntil(() => app.Profiles.Any(p => p.Tablet == "New"));
+
+            // One that never gets any is not asked about for ever.
+            daemon.Tablets = [Plugged("New"), Plugged("Odd")];
+            daemon.RaiseTabletsChanged();
+            int loads = 0;
+            app.DataLoaded += () => loads++;
+            for (int i = 0; i < 100; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            }
+            Assert.InRange(loads, 5, 11);
+        }
+        finally { DisplayEnumerator.Use(null); }
+    }
+
     [AvaloniaFact]
     public async Task ItIsNeverShownSpreadOverEveryDisplay()
     {
