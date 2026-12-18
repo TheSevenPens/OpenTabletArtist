@@ -897,7 +897,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         var info = _deviceData != null ? TabletAboutInfo.From(_deviceData.Tablets, TabletName) : null;
         TabletFacts = info != null ? TabletAboutFacts.BuildFacts(info) : System.Array.Empty<TabletFact>();
         ActiveAreaFacts = info != null ? TabletAboutFacts.BuildActiveAreaFacts(info, UnitsSettings.Current) : System.Array.Empty<TabletFact>();
-        TabletFeatures = info != null ? TabletAboutFacts.BuildFeatures(info) : System.Array.Empty<TabletFact>();
+        TabletFeatures = info != null ? TabletAboutFacts.BuildFeatures(info, UnitsSettings.Current) : System.Array.Empty<TabletFact>();
         ShowActiveArea(info, UnitsSettings.Current);
     }
 

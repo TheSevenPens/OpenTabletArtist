@@ -70,6 +70,58 @@
             </Style>
         </ControlTheme>
 
+        <!-- ChoiceDropdown: closed, a box with the chosen option's name and a small triangle, like any dropdown;
+             open, a panel under it holding the choice cards, as wide as the box, so it lines up with it and stays
+             inside the window even in the right-hand column. -->
+        <ControlTheme x:Key="{x:Type c:ChoiceDropdown}" TargetType="c:ChoiceDropdown">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <ToggleButton x:Name="PART_Toggle" Cursor="Hand" HorizontalAlignment="Stretch"
+                                      IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      AutomationProperties.Name="{TemplateBinding SelectedTitle}">
+                            <ToggleButton.Template>
+                                <ControlTemplate>
+                                    <Border x:Name="Box" MinHeight="40" Padding="14,0,12,0" BorderThickness="1"
+                                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                                            Background="{DynamicResource BgSurfaceBrush}">
+                                        <DockPanel VerticalAlignment="Center">
+                                            <Path DockPanel.Dock="Right" Data="M0,0 L10,0 L5,6 Z" VerticalAlignment="Center"
+                                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="10,0,0,0" />
+                                            <TextBlock Text="{Binding SelectedTitle, RelativeSource={RelativeSource FindAncestor, AncestorType=c:ChoiceDropdown}}"
+                                                       FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </DockPanel>
+                                    </Border>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <ToggleButton.Styles>
+                                <Style Selector="ToggleButton:pointerover /template/ Border#Box">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Style>
+                                <Style Selector="ToggleButton:checked /template/ Border#Box">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Style>
+                                <Style Selector="ToggleButton:focus-visible /template/ Border#Box">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+                                </Style>
+                            </ToggleButton.Styles>
+                        </ToggleButton>
+                        <Popup x:Name="PART_Popup" PlacementTarget="{Binding #PART_Toggle}" Placement="BottomEdgeAlignedLeft"
+                               VerticalOffset="4" IsLightDismissEnabled="True"
+                               IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <Border Width="{Binding #PART_Toggle.Bounds.Width}" Padding="10,10,10,0"
+                                    BorderThickness="1" BorderBrush="{DynamicResource GlassBorderBrush}"
+                                    Background="{DynamicResource BgBaseBrush}" BoxShadow="0 6 18 0 #33000000">
+                                <ContentPresenter Content="{TemplateBinding Content}" />
+                            </Border>
+                        </Popup>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
         <!-- Alert (severity role): a tinted/bordered callout where the box IS the meaning. Per-severity
              background + border below (mirrors the old attentionCard.* tiers); keeps its chrome permanently. -->
         <ControlTheme x:Key="{x:Type c:Alert}" TargetType="c:Alert">

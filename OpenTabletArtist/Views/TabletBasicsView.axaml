@@ -4,7 +4,8 @@
              xmlns:ctrl="using:OpenTabletArtist.Controls">
 
     <UserControl.Styles>
-        <!-- A radio button drawn as a card: the choice's name and the line that explains it, both always in view.
+        <!-- A radio button drawn as a card: the choice's name and the line that explains it. The cards of a section are
+             the list of its ChoiceDropdown: closed, it shows only the chosen card's name.
              DataContext is a ChoiceCardViewModel. One-way: the saved setting decides which is lit, and a click is
              only a command. The two cards of a column share a parent, so they group on their own. -->
         <Style Selector="RadioButton.choice">
@@ -76,10 +77,10 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- The tablet's setup and what it is, on one page (#1127), in three columns: what the tablet is on the left, how the
-         pen moves and presses in the middle, and how it reaches Windows on the right, over what apps get as a result.
-         The three choices limit one another, so all of them stay in view. Off Windows only movement applies: the
-         driver's own output is the only one there, and the right column is empty. -->
+    <!-- The tablet's setup and what it is, on one page (#1127), in three columns: what the tablet is on the left, the
+         three choices in the middle (how the pen moves, presses and reaches Windows), and what apps get as a result on
+         the right. Each choice is a dropdown that opens to cards explaining its options. Off Windows only movement
+         applies: the driver's own output is the only one there, and the right column is empty. -->
     <StackPanel Margin="0,6,0,0">
         <!-- #467: mirror the Home "using a custom config" card here, so the use of a config that
              overrides OTD's vetted built-in is obvious right where the tablet is set up. First,
@@ -100,7 +101,7 @@
             </Grid>
         </ctrl:Alert>
 
-        <!-- Three columns, two sections each. The pen output choice sits over what your apps get, which follows from it. -->
+        <!-- Three columns: what the tablet is, the three choices, and what apps get as a result. -->
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
             <!-- What the tablet is: its specifications, and the area of it that is mapped. -->
             <StackPanel Grid.Column="0">
@@ -140,28 +141,40 @@
                     </Grid>
                 </StackPanel>
             </StackPanel>
-            <!-- How the pen moves and presses. -->
+            <!-- How the pen moves, presses and reaches Windows: the three choices, one under another. -->
             <StackPanel Grid.Column="1">
                 <StackPanel x:Name="Movement">
                     <TextBlock Text="movement" Classes="Display section" Margin="0,0,0,12" />
-                    <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
-                    <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
+                    <ctrl:ChoiceDropdown x:Name="MovementPicker">
+                        <StackPanel>
+                            <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
+                            <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
+                        </StackPanel>
+                    </ctrl:ChoiceDropdown>
                 </StackPanel>
                 <StackPanel x:Name="Pressing" Margin="0,22,0,0" IsVisible="{Binding CanDisableWindowsInk}">
                     <TextBlock Text="pressing" Classes="Display section" Margin="0,0,0,12" />
-                    <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
-                    <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
+                    <ctrl:ChoiceDropdown x:Name="PressingPicker">
+                        <StackPanel>
+                            <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
+                            <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
+                        </StackPanel>
+                    </ctrl:ChoiceDropdown>
+                </StackPanel>
+                <StackPanel x:Name="PenOutput" Margin="0,22,0,0" IsVisible="{Binding CanDisableWindowsInk}">
+                    <TextBlock Text="pen output" Classes="Display section" Margin="0,0,0,12" />
+                    <ctrl:ChoiceDropdown x:Name="PenOutputPicker">
+                        <StackPanel>
+                            <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
+                            <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
+                        </StackPanel>
+                    </ctrl:ChoiceDropdown>
                 </StackPanel>
             </StackPanel>
-            <!-- How the pen reaches Windows, and what apps get as a result, with what that rests on. Off Windows neither applies. -->
+            <!-- What apps get as a result of the three choices, with what that rests on. Off Windows it doesn't apply. -->
             <StackPanel Grid.Column="2" IsVisible="{Binding CanDisableWindowsInk}">
-                <StackPanel x:Name="PenOutput">
-                    <TextBlock Text="pen output" Classes="Display section" Margin="0,0,0,12" />
-                    <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
-                    <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
-                </StackPanel>
                 <!-- The result of the three choices, and what it rests on. -->
-                <StackPanel x:Name="AppsGet" Margin="0,22,0,0" Grid.IsSharedSizeScope="True"
+                <StackPanel x:Name="AppsGet" Grid.IsSharedSizeScope="True"
                             IsVisible="{Binding CanDisableWindowsInk}">
                     <TextBlock Text="what your apps get" Classes="Display section" Margin="0,0,0,8" />
                     <ItemsControl x:Name="AppsGetRows" ItemsSource="{Binding AppsGetFacts}" ItemTemplate="{StaticResource FactRow}" />

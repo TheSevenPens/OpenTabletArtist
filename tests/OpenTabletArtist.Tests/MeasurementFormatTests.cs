@@ -61,6 +61,16 @@ public class MeasurementFormatTests
         Assert.Equal("8.8 × 5.8 in", imperial[0].Value);
         Assert.Equal("10.6 in", imperial[1].Value);
     }
+
+    /// <summary>The digitizer's resolution follows the units setting, one figure, not both.</summary>
+    [Theory]
+    [InlineData(MeasurementUnits.Metric, "200 LPmm")]
+    [InlineData(MeasurementUnits.Imperial, "5,080 LPI")]
+    public void TheResolution_IsInTheChosenUnitsOnly(MeasurementUnits units, string expected)
+    {
+        var info = new TabletAboutInfo { Name = "T", LpMm = 200, Lpi = 5080 };
+        Assert.Equal(new TabletFact("Digitizer resolution", expected), TabletAboutFacts.BuildFeatures(info, units)[0]);
+    }
 }
 
 [Collection("AppSettingsFile")]
