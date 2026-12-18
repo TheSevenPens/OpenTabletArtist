@@ -187,8 +187,8 @@ public class TabletBasicsViewTests
         window.Close();
     }
 
-    /// <summary>Each pen output card lists its facts as bullets under its line, starting with whether it needs VMulti, so
-    /// the two compare at a glance. Pen Pointer's list goes on to its limits.</summary>
+    /// <summary>Each pen output card lists the same facts as bullets under its line (VMulti, movement, rotation), so the
+    /// two compare at a glance.</summary>
     [AvaloniaFact]
     public void ThePenOutputCards_ListTheirFacts()
     {
@@ -201,8 +201,9 @@ public class TabletBasicsViewTests
             .Where(t => t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
 
         Assert.Equal(["Windows Pen Pointer", "The new method.", "\u2022", "Requires VMulti: No",
-            "\u2022", "Movement: Normal mode only", "\u2022", "Pen buttons: scroll not supported"], Texts("PenPointerCard"));
-        Assert.Equal(["Windows Ink (VMulti)", "The proven method.", "\u2022", "Requires VMulti: Yes"], Texts("WindowsInkCard"));
+            "\u2022", "Movement: Normal only", "\u2022", "Rotation: Yes"], Texts("PenPointerCard"));
+        Assert.Equal(["Windows Ink (VMulti)", "The proven method.", "\u2022", "Requires VMulti: Yes",
+            "\u2022", "Movement: Normal and Mouse-like", "\u2022", "Rotation: No"], Texts("WindowsInkCard"));
         window.Close();
     }
 
