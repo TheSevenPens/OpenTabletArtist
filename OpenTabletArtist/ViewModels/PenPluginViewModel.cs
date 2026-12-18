@@ -276,10 +276,11 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
             // Online first: the daemon downloads the newest compatible release from the plugin repo.
             bool ok = _latest != null && await _session.Daemon.DownloadPluginAsync(_latest);
             bool bundleIncompatible = false;
+            bool loadedNew = false;
             if (ok)
             {
                 if (isUpgrade) await _session.RestartDaemonCommand.ExecuteAsync(null);
-                else await _session.Daemon.LoadPluginsAsync();
+                else { await _session.Daemon.LoadPluginsAsync(); loadedNew = true; }
             }
 
             // Offline fallback (#364): if the repo was unreachable or the download failed, install the
@@ -292,7 +293,12 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
                 // (#739) — treating that as success would report a working plugin that isn't there.
                 ok = outcome is PluginInstallOutcome.Installed or PluginInstallOutcome.Updated;
                 bundleIncompatible = outcome == PluginInstallOutcome.Incompatible;
+                if (outcome == PluginInstallOutcome.Installed) loadedNew = true;
             }
+
+            // A tablet already set to this plugin's mode was left with no output mode while the plugin was
+            // missing; sending the settings again builds it (an update restarts the daemon, which does that itself).
+            if (loadedNew) await PluginInstallApplier.ResendIfUsedAsync(_session, Backend);
 
             RefreshInstalledStatusAndHealth();
             await FetchLatestAsync();

@@ -124,6 +124,19 @@ public sealed class SettingsWorkspace
         return outcome;
     }
 
+    /// <summary>
+    /// Sends the live settings to the daemon again, after any apply in flight. The document doesn't change, so
+    /// neither does <see cref="Generation"/>. For when the daemon must rebuild what it built from them, such as
+    /// after loading a plugin that a tablet's output mode comes from.
+    /// </summary>
+    public async Task<SettingsApplyOutcome> ResendAsync()
+    {
+        if (IsPaused || _saving) return SettingsApplyOutcome.ChangedElsewhere;
+        await _pending;
+        if (IsPaused) return SettingsApplyOutcome.ChangedElsewhere;
+        return await _session.ResendAsync();
+    }
+
     public async Task<SettingsSaveOutcome> SaveAsync()
     {
         if (_saving) return new(SettingsSaveStatus.Paused);

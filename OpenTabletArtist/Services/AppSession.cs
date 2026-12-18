@@ -1342,6 +1342,11 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     public Task<SettingsApplyOutcome> ApplyLoadedSettingsAsync(Settings settings) =>
         ApplyThroughAsync(workspace => workspace.ApplyLoadedAsync(settings));
 
+    /// <summary>Sends the live settings to the daemon again so it rebuilds every tablet's pipeline; see
+    /// <see cref="SettingsWorkspace.ResendAsync"/>.</summary>
+    public Task<SettingsApplyOutcome> ResendSettingsAsync() =>
+        ApplyThroughAsync(workspace => workspace.ResendAsync());
+
     public SettingsStamp Stamp => new(_workspace, _workspace?.Generation ?? 0);
 
     public Task<bool> WouldChangeLoadedAsync(Settings settings) =>
