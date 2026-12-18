@@ -28,7 +28,7 @@ public partial class TabletDetailViewModel
     public ChoiceCardViewModel PressLikeMouseCard => _pressLikeMouseCard ??= new("mouse", "Presses like a mouse",
         "No pressure sensitivity or tilt.", SelectPressModeCommand);
     public ChoiceCardViewModel WindowsInkCard => _windowsInkCard ??= new("winink", PenOutputStatus.WindowsInkName,
-        "The proven method. Needs the VMulti driver.", SelectPenMethodCommand);
+        "The proven method. Requires VMulti.", SelectPenMethodCommand);
     public ChoiceCardViewModel PenPointerCard => _penPointerCard ??= new("penpointer", PenOutputStatus.PenPointerName,
         "Needs no driver, but is newer. Absolute only, and pen buttons set to a mouse click or scroll don't work.",
         SelectPenMethodCommand);
@@ -69,42 +69,52 @@ public partial class TabletDetailViewModel
     /// <summary>The "what your apps get" rows: pressure, tilt and rotation, and what stands in the way of each.</summary>
     public IReadOnlyList<TabletFact> AppsGetFacts => AppsGet(PenMethod, DisablePressure, DisableTilt, DisableRotation, PenMethodReady);
 
-    /// <remarks>Tilt and rotation depend on the pen too, and the tablet's specifications don't say whether it has
-    /// them, so a yes is never a bare one.</remarks>
+    /// <remarks>Tilt and rotation also depend on the pen, which the app can't see, but a plain yes reads better than
+    /// one hedged on every row: it says what the method sends.</remarks>
     internal static IReadOnlyList<TabletFact> AppsGet(PenOutputBackend? method, bool pressureOff, bool tiltOff, bool rotationOff,
         bool? ready = null)
     {
         const string off = "No, turned off on the pen page";
         // The sentence beside these rows says the PC isn't ready, so a yes here would contradict it.
         string yes = ready == false ? "Not yet, needs setting up" : "Yes";
-        string ifReported = ready == false ? yes : "Yes, if your pen has it";
         return
         [
             new("Pressure", method == null ? "No" : pressureOff ? off : yes),
-            new("Tilt", method == null ? "No" : tiltOff ? off : ifReported),
+            new("Tilt", method == null ? "No" : tiltOff ? off : yes),
             new("Rotation", method is not { } m ? "No"
-                : !PenOutput.SendsRotation(m) ? "No, needs Windows Pen Pointer"
-                : rotationOff ? off : ifReported),
+                : !PenOutput.SendsRotation(m) ? "No (needs Windows Pen Pointer)"
+                : rotationOff ? off : yes),
         ];
     }
 
     /// <summary>What the picked method rests on, each with its state: its plugin, its driver if it needs one, and
-    /// anything else that is wrong. Empty when the tablet is on no method.</summary>
-    public IReadOnlyList<PenOutputStatusLine> OutputSetupFacts => OutputSetup(PenMethod switch
+    /// anything else that is wrong. On Windows Ink, also the Pen Pointer plugin, the method rotation needs. Empty
+    /// when the tablet is on no method.</summary>
+    public IReadOnlyList<PenOutputStatusLine> OutputSetupFacts => PenMethod switch
     {
-        PenOutputBackend.VMultiWindowsInk => PcPenOutput?.WindowsInk,
-        PenOutputBackend.PenPointer => PcPenOutput?.PenPointer,
-        _ => null,
-    });
+        PenOutputBackend.VMultiWindowsInk => OutputSetup(PcPenOutput?.WindowsInk, PcPenOutput?.PenPointer),
+        PenOutputBackend.PenPointer => OutputSetup(PcPenOutput?.PenPointer),
+        _ => OutputSetup(null),
+    };
 
-    /// <remarks>An installed plugin is also enabled: the tablet is on its output mode, which is how OTD enables one.</remarks>
-    internal static IReadOnlyList<PenOutputStatusLine> OutputSetup(PenOutputStatus? status)
+    /// <remarks>An installed plugin is also enabled: the tablet is on its output mode, which is how OTD enables one.
+    /// <paramref name="other"/> is the method the tablet isn't on: its plugin is shown as installed or not, never as
+    /// enabled, and never marked as a problem, since this tablet doesn't need it.</remarks>
+    internal static IReadOnlyList<PenOutputStatusLine> OutputSetup(PenOutputStatus? status, PenOutputStatus? other = null)
     {
         var facts = new List<PenOutputStatusLine>();
         if (status?.Plugin is { } plugin)
             facts.Add(plugin.Ok == true ? plugin with { Value = "Installed and enabled" } : plugin);
         if (status?.Driver is { } driver) facts.Add(driver);
         if (status != null) facts.AddRange(status.Lines.Where(l => l.IsProblem));
+        if (other?.Plugin is { } otherPlugin)
+            facts.Add(otherPlugin with
+            {
+                Value = other.Unavailable ? "This Windows can't run it"
+                    : otherPlugin.Ok == true ? "Installed, not enabled"
+                    : otherPlugin.Value,
+                Ok = null,
+            });
         return facts;
     }
 

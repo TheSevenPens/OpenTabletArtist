@@ -28,11 +28,13 @@
                 Text="OpenTabletArtist is an alternative, artist-friendly experience for OpenTabletDriver on Windows. " /><Run
                 Text="{Binding AppVersionSentence}" /></TextBlock>
 
-            <!-- Source code, releases, help and the user manual as one row of links, wrapping when
-                 the card is narrow. Each opens in the default browser; the full URL is on hover. No
-                 heading: they are accent-colored and underlined, which already marks them as a group
-                 and as links — a RESOURCES label above them was naming something the reader can see. -->
-            <WrapPanel Margin="0,14,0,0" ItemSpacing="22" LineSpacing="10">
+            <!-- Help, the supported tablets, source code, releases and the user manual, one under another. They
+                 were one row that wrapped, from when this sat in a narrow card; Home's right column is wide now,
+                 and five links strung across it read as a sentence. Each opens in the default browser, except the
+                 tablets, which open in a dialog; the full URL is on hover. No heading: they are accent-colored and
+                 underlined, which already marks them as a group and as links. A RESOURCES label above them was
+                 naming something the reader can see. -->
+            <StackPanel Margin="0,14,0,0" Spacing="10">
                 <!-- First in the list: the Help card that used to sit above became a manual page, and
                      this is the entry point to it. -->
                 <Button Command="{Binding OpenUrlCommand}" CommandParameter="{Binding HelpUrl}"
@@ -72,7 +74,7 @@
                                Foreground="{DynamicResource AccentBrush}"
                                TextDecorations="Underline" VerticalAlignment="Center" />
                 </Button>
-            </WrapPanel>
+            </StackPanel>
         </StackPanel>
     </c:Section>
 </UserControl>

@@ -245,7 +245,7 @@ public class PageMenuTests
         tab.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("DISPLAY TOGGLE", Word(tab).Text);
-        Assert.All(row.Children, c => Assert.Equal((13d, FontWeight.Bold), (Word(c).FontSize, Word(c).FontWeight)));
+        Assert.All(row.Children, c => Assert.Equal((15d, FontWeight.Bold), (Word(c).FontSize, Word(c).FontWeight)));
         var colors = row.Children.Select(c => Word(c).Foreground!.ToString()).ToArray();
         Assert.Single(colors, c => c == colors[2]);
         Assert.Equal(2, colors.Distinct().Count());

@@ -164,15 +164,15 @@ public class SettingsFooterTests
         var otd = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OtdButton");
 
         Assert.Equal("OTD", otd.Content);
-        // The box with an arrow leaving it, after the word, in the same white: another window opens.
+        // The box with an arrow leaving it, after the word, in the word's color: another window opens.
         var icon = otd.GetVisualDescendants().OfType<PathIcon>().Single();
         Assert.True(icon.IsEffectivelyVisible);
         Assert.Same(Resource("IconOpenInNew"), icon.Data);
-        Assert.Equal(Colors.White, BrushColor(icon.Foreground));
+        Assert.Equal(BrushColor(otd.Foreground), BrushColor(icon.Foreground));
         Assert.True(otd.IsEffectivelyVisible);
         Assert.True(otd.IsEffectivelyEnabled);
-        Assert.Equal(Colors.White, BrushColor(otd.Foreground));
-        Assert.Equal(Color.Parse("#C026D3"), BrushColor(otd.Background));
+        Assert.Equal(ResourceColor(otd, "AccentBrush"), BrushColor(otd.Foreground));
+        Assert.Equal(ResourceColor(otd, "AccentMutedBrush"), BrushColor(otd.Background));
         otd.Command!.Execute(null);
         Assert.Equal(1, state.Daemon.OpenOtd.Ran);
         if (!paused)
@@ -233,21 +233,44 @@ public class SettingsFooterTests
     }
 
     /// <summary>
-    /// With something to save, Save fills with the accent and its icon turns white. Solid, because the
-    /// icon buttons' hover is a light tint, and an unsaved Save must not look merely hovered.
+    /// Save, Revert and OTD share one soft look, a light accent tint behind an accent icon or word, so none of them
+    /// pulls the eye to the corner of the page. Two of them used to be solid.
     /// </summary>
     [AvaloniaFact]
-    public void WithUnsavedChanges_SaveFillsWithTheAccent()
+    public void TheThreeButtons_ShareOneSoftLook()
     {
-        var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
-        var save = Named(buttons, "Save");
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: false);
+        var otd = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OtdButton");
+        var tint = ResourceColor(otd, "AccentMutedBrush");
+        var accent = ResourceColor(otd, "AccentBrush");
 
-        Assert.Equal(ResourceColor(save, "AccentBrush"), BrushColor(save.Background));
-        Assert.Equal(ResourceColor(save, "TextInverseBrush"), BrushColor(save.Foreground));
+        Assert.All(buttons.Append(otd), b =>
+        {
+            Assert.Equal(tint, BrushColor(b.Background));
+            Assert.Equal(accent, BrushColor(b.Foreground));
+        });
         window.Close();
     }
 
-    /// <summary>With nothing to save, Save is as quiet as Revert.</summary>
+    /// <summary>
+    /// With something to save, Save gains an accent outline, and keeps the tint of its neighbours: the outline is the
+    /// signal, and hover, which fills, can't be mistaken for it.
+    /// </summary>
+    [AvaloniaFact]
+    public void WithUnsavedChanges_SaveIsOutlined()
+    {
+        var (window, _, buttons) = Footer(canEdit: true, unsaved: true);
+        var save = Named(buttons, "Save");
+        var revert = Named(buttons, "Revert to saved");
+
+        Assert.Equal(ResourceColor(save, "AccentBrush"), BrushColor(save.BorderBrush));
+        Assert.True(save.BorderThickness.Left > 0);
+        Assert.NotEqual(ResourceColor(save, "AccentBrush"), BrushColor(revert.BorderBrush));
+        Assert.Equal(BrushColor(revert.Background), BrushColor(save.Background));
+        window.Close();
+    }
+
+    /// <summary>With nothing to save, Save looks exactly like Revert.</summary>
     [AvaloniaFact]
     public void WithNothingToSave_SaveLooksLikeItsNeighbours()
     {
@@ -257,26 +280,27 @@ public class SettingsFooterTests
 
         Assert.Equal(BrushColor(revert.Foreground), BrushColor(save.Foreground));
         Assert.Equal(BrushColor(revert.Background), BrushColor(save.Background));
+        Assert.Equal(BrushColor(revert.BorderBrush), BrushColor(save.BorderBrush));
         window.Close();
     }
 
     /// <summary>
-    /// The fill follows the state while the footer is on screen, not only when it is built.
+    /// The outline follows the state while the footer is on screen, not only when it is built.
     /// </summary>
     [AvaloniaFact]
-    public void TheFillAppearsAndGoesAsChangesAreMadeAndSaved()
+    public void TheOutlineAppearsAndGoesAsChangesAreMadeAndSaved()
     {
         var (window, state, buttons) = Footer(canEdit: true, unsaved: false);
         var save = Named(buttons, "Save");
         var accent = ResourceColor(save, "AccentBrush");
 
-        Assert.NotEqual(accent, BrushColor(save.Background));
+        Assert.NotEqual(accent, BrushColor(save.BorderBrush));
         state.SettingsSession.HasUnsavedChanges = true;
         Settle();
-        Assert.Equal(accent, BrushColor(save.Background));
+        Assert.Equal(accent, BrushColor(save.BorderBrush));
         state.SettingsSession.HasUnsavedChanges = false;
         Settle();
-        Assert.NotEqual(accent, BrushColor(save.Background));
+        Assert.NotEqual(accent, BrushColor(save.BorderBrush));
         window.Close();
     }
 

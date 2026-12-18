@@ -62,7 +62,10 @@
                  other and a page can have many tabs on one line. -->
             <sys:Double x:Key="TypeNavSize">34</sys:Double>       <!-- page menu (WordmarkNav) -->
             <sys:Double x:Key="TypeNavNarrowSize">30</sys:Double> <!-- page menu in a narrow window -->
-            <sys:Double x:Key="TypePivotSize">13</sys:Double>     <!-- tabs and subtabs (PivotTab), corner pages (CornerNav) -->
+            <!-- The tabs under the page menu went from 13 to 15: shown to an audience, they read as too small. The
+                 subtabs below them and the corner pages stay at 13, a step down. -->
+            <sys:Double x:Key="TypeTabSize">15</sys:Double>       <!-- tabs (PivotTab) -->
+            <sys:Double x:Key="TypePivotSize">13</sys:Double>     <!-- subtabs (PivotTab in a subtabRow), corner pages (CornerNav) -->
             <sys:Double x:Key="TypeCornerSize">12</sys:Double>    <!-- the scope slot -->
             <!-- Section headings INSIDE a tab (TextBlock.Display.section): under the page menu, over the body. -->
             <sys:Double x:Key="TypeSectionSize">22</sys:Double>   <!-- section headings within a tab -->

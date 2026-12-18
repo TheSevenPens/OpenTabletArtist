@@ -210,21 +210,25 @@ public class TabletBasicsViewTests
     }
 
     /// <summary>The plugin and the driver are rows like the ones above them: the states line up, and one that is wrong is
-    /// marked.</summary>
+    /// marked. On Windows Ink the Pen Pointer plugin follows, since rotation needs it, and is never marked.</summary>
     [AvaloniaFact]
     public void WhatTheMethodRestsOn_IsInRows_InLineWithTheOthers()
     {
         if (!OperatingSystem.IsWindows()) return;
         var vm = Vm(PenOutput.WinInkAbsoluteModePath);
         vm.PcPenOutput = new PenOutputStatusViewModel(new object(), new object(),
-            snapshot: () => new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = false }, vmulti: () => null);
+            snapshot: () => new HealthSnapshot
+            {
+                WinInkInstalled = true, VMultiInstalled = false, PenPointerInstalled = false, PenPointerSupported = true,
+            }, vmulti: () => null);
         var (window, view) = Show(vm);
         var rows = view.FindControl<ItemsControl>("SetupRows")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
 
-        Assert.Equal(["Windows Ink plugin", "VMulti driver"], rows.Where(t => Grid.GetColumn(t) == 0).Select(t => t.Text));
+        Assert.Equal(["Windows Ink plugin", "VMulti driver", "Pen Pointer plugin"],
+            rows.Where(t => Grid.GetColumn(t) == 0).Select(t => t.Text));
         var values = rows.Where(t => t.Name == "Value").ToArray();
-        Assert.Equal(["Installed and enabled", "Not installed"], values.Select(t => t.Text));
-        Assert.Equal([false, true], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
+        Assert.Equal(["Installed and enabled", "Not installed", "Not installed"], values.Select(t => t.Text));
+        Assert.Equal([false, true, false], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
         var pressure = view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>().First(t => Grid.GetColumn(t) == 2);
         Assert.Equal(pressure.TranslatePoint(default, view)!.Value.X, values[0].TranslatePoint(default, view)!.Value.X);
         window.Close();

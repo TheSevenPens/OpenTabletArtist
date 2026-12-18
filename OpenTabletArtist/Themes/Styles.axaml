@@ -502,7 +502,7 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
-            <Setter Property="FontSize" Value="{DynamicResource TypePivotSize}" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeTabSize}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="Margin" Value="0,0,16,0" />
@@ -830,6 +830,10 @@
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="Margin" Value="0,0,-16,8" />
+    </Style>
+    <!-- A step smaller than the tabs above them. -->
+    <Style Selector="StackPanel.subtabRow > RadioButton">
+        <Setter Property="FontSize" Value="{DynamicResource TypePivotSize}" />
     </Style>
 
     <!-- Display — the big heading type on a page with no tabs.

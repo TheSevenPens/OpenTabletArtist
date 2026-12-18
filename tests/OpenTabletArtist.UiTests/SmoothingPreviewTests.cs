@@ -24,9 +24,6 @@ namespace OpenTabletArtist.UiTests;
 /// <summary>The smoothing tab's canvas: each stroke as the pen drew it and as the smoothing leaves it.</summary>
 public class SmoothingPreviewTests
 {
-    private static double Roughness(IReadOnlyList<Point> line) => Enumerable.Range(1, line.Count - 2)
-        .Sum(i => { var d = line[i - 1] + line[i + 1] - line[i] * 2; return d.X * d.X + d.Y * d.Y; });
-
     /// <summary>The line shown has to be the line the driver would draw, so it is held to the filter's processor.</summary>
     [Fact]
     public void TheSmoothedLine_IsTheFiltersOwn()
@@ -36,21 +33,6 @@ public class SmoothingPreviewTests
 
         Assert.Equal(pen.Select(p => filter.ProcessPosition(p.X, p.Y)), SmoothingPreview.Smooth(pen, 0.2).Select(p => (p.X, p.Y)));
         Assert.Equal(pen, SmoothingPreview.Smooth(pen, 0));
-    }
-
-    /// <summary>The sample stroke shows both things the slider does: more of it is steadier, and ends further from
-    /// the pen.</summary>
-    [Fact]
-    public void TheSampleStroke_ShowsTheSteadying_AndTheLag()
-    {
-        var pen = SmoothingPreview.SampleStroke(new Size(650, 300));
-        var light = SmoothingPreview.Smooth(pen, 0.05);
-        var heavy = SmoothingPreview.Smooth(pen, PenSmoothing.MaxPositionSmoothingAmount);
-
-        Assert.True(Roughness(light) < Roughness(pen) && Roughness(heavy) < Roughness(light) / 2);
-        Assert.InRange(Point.Distance(heavy[^1], pen[^1]), 10, 40);
-        Assert.True(Point.Distance(light[^1], pen[^1]) < Point.Distance(heavy[^1], pen[^1]));
-        Assert.All(pen, p => Assert.True(new Rect(0, 0, 650, 300).Contains(p)));
     }
 
     [AvaloniaFact]
@@ -135,7 +117,7 @@ public class SmoothingPreviewTests
     }
 
     [AvaloniaFact]
-    public void TheSlider_ReachesTheCanvas_AndClearBringsTheSampleBack()
+    public void TheSlider_ReachesTheCanvas_AndClearEmptiesIt()
     {
         var (window, view, vm) = Page();
         var canvas = Canvas(view);
@@ -189,7 +171,7 @@ public class SmoothingPreviewTests
         var (window, view, _) = Page(mode);
 
         Assert.Equal(invited, view.GetVisualDescendants().OfType<TextBlock>()
-            .Single(t => t.Text == "Draw here to try your own.").IsEffectivelyVisible);
+            .Single(t => t.Text == "Draw here to see the smoothing.").IsEffectivelyVisible);
         window.Close();
     }
 }

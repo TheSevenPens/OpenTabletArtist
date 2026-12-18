@@ -50,8 +50,9 @@
                         HorizontalAlignment="Left" Theme="{StaticResource GhostButton}" Padding="12,6" />
                 <!-- The pen can be placed on this canvas only when the tablet maps to a screen. -->
                 <StackPanel IsVisible="{Binding !#Preview.HasStrokes}" Orientation="Horizontal" Spacing="4" MinHeight="30">
-                    <TextBlock Text="A sample stroke." Foreground="{DynamicResource TextMutedBrush}" />
-                    <TextBlock Text="Draw here to try your own." IsVisible="{Binding IsAbsoluteOutputMode}"
+                    <TextBlock Text="Draw here to see the smoothing." IsVisible="{Binding IsAbsoluteOutputMode}"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Text="Drawing here needs Normal (Absolute) movement." IsVisible="{Binding !IsAbsoluteOutputMode}"
                                Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
             </Panel>
