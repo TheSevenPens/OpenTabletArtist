@@ -144,9 +144,9 @@ public class OutputChoicesTests
     public void TheSetup_NamesThePluginAndTheDriver_EachWithItsState()
     {
         var pc = new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = true, PenPointerSupported = true };
-        Assert.Equal(["Windows Ink plugin: Installed and enabled", "VMulti driver: Installed"],
+        Assert.Equal(["Windows Ink plugin: Installed, in use", "VMulti driver: Installed"],
             Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver)));
-        Assert.Equal(["Pen Pointer plugin: Installed and enabled"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
+        Assert.Equal(["Pen Pointer plugin: Installed, in use"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
         Assert.Empty(Setup(null));
     }
 
@@ -157,15 +157,15 @@ public class OutputChoicesTests
             Setup(PenOutputStatus.WindowsInk(new HealthSnapshot { WinInkInstalled = false, VMultiInstalled = false })));
         Assert.Equal("! Windows Ink plugin: Wrong version, reinstall it",
             Setup(PenOutputStatus.WindowsInk(new HealthSnapshot { WinInkInstalled = true, WinInkVersionMismatch = true }))[0]);
-        Assert.Equal(["Pen Pointer plugin: Installed and enabled", "! Virtual pen: Couldn't start"],
+        Assert.Equal(["Pen Pointer plugin: Installed, in use", "! Virtual pen: Couldn't start"],
             Setup(PenOutputStatus.PenPointer(new HealthSnapshot { PenPointerInstalled = true, PenPointerSupported = true, PenPointerFailed = true })));
         Assert.Equal(["Windows Ink plugin: Checking...", "VMulti driver: Checking..."], Setup(PenOutputStatus.WindowsInk(null)));
     }
 
     /// <summary>On Windows Ink, the Pen Pointer plugin is shown too, since rotation needs it. The tablet doesn't use
-    /// it, so it is never "enabled", and never marked as a problem.</summary>
+    /// it, so it is never "in use", and never marked as a problem.</summary>
     [Theory]
-    [InlineData(true, true, false, "Pen Pointer plugin: Installed, not enabled")]
+    [InlineData(true, true, false, "Pen Pointer plugin: Installed, not in use")]
     [InlineData(false, true, false, "Pen Pointer plugin: Not installed")]
     [InlineData(true, true, true, "Pen Pointer plugin: Wrong version, reinstall it")]
     [InlineData(false, false, false, "Pen Pointer plugin: This Windows can't run it")]
@@ -177,7 +177,7 @@ public class OutputChoicesTests
             WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = installed,
             PenPointerSupported = supported, PenPointerVersionMismatch = mismatch,
         };
-        Assert.Equal(["Windows Ink plugin: Installed and enabled", "VMulti driver: Installed", expected],
+        Assert.Equal(["Windows Ink plugin: Installed, in use", "VMulti driver: Installed", expected],
             Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver), PenOutputStatus.PenPointer(pc)));
     }
 

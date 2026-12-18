@@ -97,21 +97,21 @@ public partial class TabletDetailViewModel
         _ => OutputSetup(null),
     };
 
-    /// <remarks>An installed plugin is also enabled: the tablet is on its output mode, which is how OTD enables one.
+    /// <remarks>OTD loads every installed plugin; there is no switch to enable one. "In use" means the tablet is on its output mode.
     /// <paramref name="other"/> is the method the tablet isn't on: its plugin is shown as installed or not, never as
-    /// enabled, and never marked as a problem, since this tablet doesn't need it.</remarks>
+    /// in use, and never marked as a problem, since this tablet doesn't need it.</remarks>
     internal static IReadOnlyList<PenOutputStatusLine> OutputSetup(PenOutputStatus? status, PenOutputStatus? other = null)
     {
         var facts = new List<PenOutputStatusLine>();
         if (status?.Plugin is { } plugin)
-            facts.Add(plugin.Ok == true ? plugin with { Value = "Installed and enabled" } : plugin);
+            facts.Add(plugin.Ok == true ? plugin with { Value = "Installed, in use" } : plugin);
         if (status?.Driver is { } driver) facts.Add(driver);
         if (status != null) facts.AddRange(status.Lines.Where(l => l.IsProblem));
         if (other?.Plugin is { } otherPlugin)
             facts.Add(otherPlugin with
             {
                 Value = other.Unavailable ? "This Windows can't run it"
-                    : otherPlugin.Ok == true ? "Installed, not enabled"
+                    : otherPlugin.Ok == true ? "Installed, not in use"
                     : otherPlugin.Value,
                 Ok = null,
             });
