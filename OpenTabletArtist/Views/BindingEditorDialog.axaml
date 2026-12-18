@@ -3,7 +3,7 @@
         xmlns:conv="using:OpenTabletArtist.Converters"
         x:Class="OpenTabletArtist.Views.BindingEditorDialog"
         Title="{Binding Title}"
-        Width="880" Height="620"
+        Width="920" Height="620"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgBaseBrush}">

@@ -29,6 +29,10 @@ public class KeyDialogSizeTests
         {
             var right = key.TranslatePoint(new Point(key.Bounds.Width, key.Bounds.Height), scroller)!.Value;
             Assert.True(right.X <= scroller.Viewport.Width + 0.5, $"cut off: {key.Content}");
+            // The label fits on its key: PrtSc, Home and PgUp were clipped to "PrtS", "Hom" and "PgU".
+            foreach (var label in key.GetVisualDescendants().OfType<TextBlock>())
+                Assert.True(label.TextLayout.Width <= label.Bounds.Width + 0.5,
+                    $"label cut off: {label.Text} needs {label.TextLayout.Width:0.0} in {label.Bounds.Width:0.0}");
         }
         dialog.Close();
     }
