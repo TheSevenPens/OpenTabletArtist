@@ -192,6 +192,34 @@ public class SettingsSessionTests
         old.Dispose();
     }
 
+    /// <summary>
+    /// The daemon builds a tablet's pipeline only when it receives settings, so one built before a plugin it
+    /// needed was loaded stays without it. An apply of unchanged settings sends nothing; a resend sends them.
+    /// </summary>
+    [Fact]
+    public async Task UnchangedSettings_AnApplySendsNothing_AResendSendsThem()
+    {
+        var (session, daemon, _) = await Open();
+
+        Assert.Equal(SettingsApplyStatus.NoChange, (await session.ApplyAsync(Document())).Status);
+        Assert.Empty(daemon.Applied);
+
+        Assert.Equal(SettingsApplyStatus.AppliedLive, (await session.ResendAsync()).Status);
+        var sent = Assert.Single(daemon.Applied);
+        Assert.True(SettingsCodec.Same(Document(), sent));
+    }
+
+    /// <summary>A resend is a write like any other: settings changed outside the app stop it, as they stop an apply.</summary>
+    [Fact]
+    public async Task AResend_IsRefusedWhenTheDaemonChangedElsewhere()
+    {
+        var (session, daemon, _) = await Open();
+        daemon.Settings = Document(150);
+
+        Assert.Equal(SettingsApplyStatus.ChangedElsewhere, (await session.ResendAsync()).Status);
+        Assert.Empty(daemon.Applied);
+    }
+
     private static async Task<(SettingsCoordinator Session, FakeDaemonTransport Daemon, MemorySettingsFileStore Store)>
         Open(TimeSpan? timeout = null)
     {

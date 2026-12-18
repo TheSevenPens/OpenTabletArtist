@@ -89,8 +89,8 @@ public class OutputChoicesTests
     [Fact]
     public void AppsGet_FollowsTheMethod()
     {
-        Assert.Equal(["Yes", "Yes, if your pen has it", "No, needs Windows Pen Pointer"], Gets(Ink));
-        Assert.Equal(["Yes", "Yes, if your pen has it", "Yes, if your pen has it"], Gets(Pointer));
+        Assert.Equal(["Yes", "Yes", "No (needs Windows Pen Pointer)"], Gets(Ink));
+        Assert.Equal(["Yes", "Yes", "Yes"], Gets(Pointer));
         Assert.Equal(["No", "No", "No"], Gets(null));
     }
 
@@ -99,7 +99,7 @@ public class OutputChoicesTests
     public void AppsGet_PromisesNothing_WhileThePcIsNotSetUp()
     {
         const string notYet = "Not yet, needs setting up";
-        Assert.Equal([notYet, notYet, "No, needs Windows Pen Pointer"], Gets(Ink, ready: false));
+        Assert.Equal([notYet, notYet, "No (needs Windows Pen Pointer)"], Gets(Ink, ready: false));
         Assert.Equal([notYet, notYet, notYet], Gets(Pointer, ready: false));
         Assert.Equal("No, turned off on the pen page", Gets(Ink, pressureOff: true, ready: false)[0]);
         Assert.Equal("Yes", Gets(Ink, ready: true)[0]);
@@ -109,12 +109,12 @@ public class OutputChoicesTests
     public void AppsGet_SaysWhichWasTurnedOff_AndOnlyThatOne()
     {
         const string off = "No, turned off on the pen page";
-        Assert.Equal([off, "Yes, if your pen has it", "Yes, if your pen has it"], Gets(Pointer, pressureOff: true));
-        Assert.Equal(["Yes", off, "Yes, if your pen has it"], Gets(Pointer, tiltOff: true));
-        Assert.Equal(["Yes", "Yes, if your pen has it", off], Gets(Pointer, rotationOff: true));
+        Assert.Equal([off, "Yes", "Yes"], Gets(Pointer, pressureOff: true));
+        Assert.Equal(["Yes", off, "Yes"], Gets(Pointer, tiltOff: true));
+        Assert.Equal(["Yes", "Yes", off], Gets(Pointer, rotationOff: true));
         // Not sent at all, so "turned off" would point at a switch that changes nothing.
         Assert.Equal(["No", "No", "No"], Gets(null, true, true, true));
-        Assert.Equal("No, needs Windows Pen Pointer", Gets(Ink, rotationOff: true)[2]);
+        Assert.Equal("No (needs Windows Pen Pointer)", Gets(Ink, rotationOff: true)[2]);
     }
 
     // ── The line under them ────────────────────────────────────────
@@ -137,16 +137,16 @@ public class OutputChoicesTests
     private static readonly VMultiStatus WorkingDriver =
         new(VMultiCheck.Read, true, true, true, "Installed & active", "Installed", "Visible, control channel open");
 
-    private static string[] Setup(PenOutputStatus? status) =>
-        TabletDetailViewModel.OutputSetup(status).Select(f => $"{(f.IsProblem ? "! " : "")}{f.Label}: {f.Value}").ToArray();
+    private static string[] Setup(PenOutputStatus? status, PenOutputStatus? other = null) =>
+        TabletDetailViewModel.OutputSetup(status, other).Select(f => $"{(f.IsProblem ? "! " : "")}{f.Label}: {f.Value}").ToArray();
 
     [Fact]
     public void TheSetup_NamesThePluginAndTheDriver_EachWithItsState()
     {
         var pc = new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = true, PenPointerSupported = true };
-        Assert.Equal(["Windows Ink plugin: Installed and enabled", "VMulti driver: Installed"],
+        Assert.Equal(["Windows Ink plugin: Installed, in use", "VMulti driver: Installed"],
             Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver)));
-        Assert.Equal(["Pen Pointer plugin: Installed and enabled"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
+        Assert.Equal(["Pen Pointer plugin: Installed, in use"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
         Assert.Empty(Setup(null));
     }
 
@@ -157,8 +157,32 @@ public class OutputChoicesTests
             Setup(PenOutputStatus.WindowsInk(new HealthSnapshot { WinInkInstalled = false, VMultiInstalled = false })));
         Assert.Equal("! Windows Ink plugin: Wrong version, reinstall it",
             Setup(PenOutputStatus.WindowsInk(new HealthSnapshot { WinInkInstalled = true, WinInkVersionMismatch = true }))[0]);
-        Assert.Equal(["Pen Pointer plugin: Installed and enabled", "! Virtual pen: Couldn't start"],
+        Assert.Equal(["Pen Pointer plugin: Installed, in use", "! Virtual pen: Couldn't start"],
             Setup(PenOutputStatus.PenPointer(new HealthSnapshot { PenPointerInstalled = true, PenPointerSupported = true, PenPointerFailed = true })));
         Assert.Equal(["Windows Ink plugin: Checking...", "VMulti driver: Checking..."], Setup(PenOutputStatus.WindowsInk(null)));
     }
+
+    /// <summary>On Windows Ink, the Pen Pointer plugin is shown too, since rotation needs it, right after the Windows Ink plugin. The tablet doesn't use
+    /// it, so it is never "in use", and never marked as a problem.</summary>
+    [Theory]
+    [InlineData(true, true, false, "Pen Pointer plugin: Installed, not in use")]
+    [InlineData(false, true, false, "Pen Pointer plugin: Not installed")]
+    [InlineData(true, true, true, "Pen Pointer plugin: Wrong version, reinstall it")]
+    [InlineData(false, false, false, "Pen Pointer plugin: This Windows can't run it")]
+    public void OnWindowsInk_ThePenPointerPluginIsShown_WithoutAWarning(
+        bool installed, bool supported, bool mismatch, string expected)
+    {
+        var pc = new HealthSnapshot
+        {
+            WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = installed,
+            PenPointerSupported = supported, PenPointerVersionMismatch = mismatch,
+        };
+        Assert.Equal(["Windows Ink plugin: Installed, in use", expected, "VMulti driver: Installed"],
+            Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver), PenOutputStatus.PenPointer(pc)));
+    }
+
+    [Fact]
+    public void OnWindowsInk_StillCheckingPenPointer_SaysSo() =>
+        Assert.Equal("Pen Pointer plugin: Checking...",
+            Setup(PenOutputStatus.WindowsInk(null), PenOutputStatus.PenPointer(null))[1]);
 }

@@ -14,18 +14,14 @@ namespace OpenTabletArtist.Controls;
 /// The strokes are kept as the pen's own points and smoothed here, with the code the driver's filter runs
 /// (<see cref="PenDynamicsProcessor"/>), so moving the slider redraws a stroke that is already there.
 ///
-/// Until there is a stroke of the user's it shows a wobbly one of its own, so the slider has something to act on
-/// before anyone picks up the pen.
+/// It starts empty. It used to start with a wobbly stroke of its own, so the slider had something to act on before
+/// anyone picked up the pen, but shown to people it read as odd: a drawing nobody had made.
 /// </summary>
 public sealed class SmoothingPreview : Control
 {
     /// <summary>Points kept, over all strokes. The oldest strokes go first: a stroke is redrawn whole when the slider
     /// moves, so they can't be kept for ever.</summary>
     internal const int MaxPoints = 20_000;
-
-    // The pen travels this far (DIPs) between two reports of the sample stroke: an ordinary stroke on a tablet that
-    // sends a couple of hundred reports a second. The smoothing works per report, so this decides how much it lags.
-    private const double SampleStep = 2.5;
 
     private sealed class Stroke
     {
@@ -53,12 +49,11 @@ public sealed class SmoothingPreview : Control
 
     private bool _hasStrokes;
 
-    /// <summary>Something has been drawn, so there is something to clear and the sample stroke is gone.</summary>
+    /// <summary>Something has been drawn, so there is something to clear.</summary>
     public bool HasStrokes { get => _hasStrokes; private set => SetAndRaise(HasStrokesProperty, ref _hasStrokes, value); }
 
     private readonly List<Stroke> _strokes = [];
-    private Stroke? _current, _sample;
-    private Size _sampleSize;
+    private Stroke? _current;
 
     static SmoothingPreview()
     {
@@ -85,7 +80,7 @@ public sealed class SmoothingPreview : Control
     /// <summary>The pen lifted, or left the canvas.</summary>
     public void EndStroke() => _current = null;
 
-    /// <summary>Back to the sample stroke.</summary>
+    /// <summary>Back to an empty canvas.</summary>
     public void Clear()
     {
         _strokes.Clear();
@@ -102,38 +97,11 @@ public sealed class SmoothingPreview : Control
         return points.Select(p => processor.ProcessPosition(p.X, p.Y)).Select(p => new Point(p.X, p.Y)).ToList();
     }
 
-    /// <summary>A wave across the canvas, drawn by an unsteady hand. The wobble is sums of sines, not random, so it is
-    /// the same line every time.</summary>
-    internal static IReadOnlyList<Point> SampleStroke(Size size)
-    {
-        double left = size.Width * 0.08, width = size.Width * 0.84, height = size.Height * 0.28;
-        Point Wave(double t) => new(left + width * t, size.Height / 2 - height * Math.Sin(t * 3 * Math.PI));
-
-        // Evenly spaced along the wave, as a pen moving at a steady speed is.
-        var points = new List<Point>();
-        double since = SampleStep;
-        var last = Wave(0);
-        for (int i = 0; i <= 8000; i++)
-        {
-            var at = Wave(i / 8000.0);
-            since += Point.Distance(last, at);
-            last = at;
-            if (since < SampleStep) continue;
-            since -= SampleStep;
-            int n = points.Count;
-            points.Add(at + new Vector(
-                1.3 * Math.Sin(n * 0.71) + 0.9 * Math.Sin(n * 1.13 + 2),
-                1.8 * Math.Sin(n * 0.53 + 1) + 1.3 * Math.Sin(n * 0.97)));
-        }
-        return points;
-    }
-
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property != AmountProperty) return;
         foreach (var stroke in _strokes) stroke.Smoothed = null;
-        if (_sample != null) _sample.Smoothed = null;
     }
 
     // The pen draws here through the driver's reports; the press itself must not scroll the page under it.
@@ -144,21 +112,11 @@ public sealed class SmoothingPreview : Control
         context.FillRectangle(Paper, new Rect(Bounds.Size));
         var smoothed = new Pen(SmoothedBrush, 4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
 
-        IReadOnlyList<Stroke> shown = HasStrokes ? _strokes : [Sample()];
-        foreach (var stroke in shown)
+        foreach (var stroke in _strokes)
             context.DrawGeometry(null, smoothed, stroke.Smoothed ??= Line(Smooth(stroke.Points, Amount)));
         // The pen's own line on top and thin, so both can be seen where they run together.
-        foreach (var stroke in shown)
+        foreach (var stroke in _strokes)
             context.DrawGeometry(null, PenLine, stroke.Raw ??= Line(stroke.Points));
-    }
-
-    private Stroke Sample()
-    {
-        if (_sample != null && _sampleSize == Bounds.Size) return _sample;
-        _sampleSize = Bounds.Size;
-        _sample = new Stroke();
-        _sample.Points.AddRange(SampleStroke(Bounds.Size));
-        return _sample;
     }
 
     private static Geometry Line(IReadOnlyList<Point> points)

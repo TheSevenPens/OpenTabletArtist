@@ -62,12 +62,14 @@ public sealed class PenOutputAutoSetup : IDisposable
         _busy = true;
         try
         {
+            var loaded = new List<PenOutputBackend>();
             foreach (var backend in PluginsToInstall(_penPointerSupported()))
             {
-                try { await EnsurePluginInstalledAsync(backend, new PenOutputPluginService(backend)); }
-                catch { /* best-effort: one plugin failing must not stop the other */ }
+                try { if (await EnsurePluginInstalledAsync(backend, new PenOutputPluginService(backend))) loaded.Add(backend); }
+                catch (Exception ex) { AppLog.Warn($"Couldn't install the {PenOutput.PluginName(backend)} plugin.", ex); }
             }
-            await EnsureDefaultPenOutputAsync();
+            var defaulted = await EnsureDefaultPenOutputAsync();
+            if (loaded.Count > 0) await AfterPluginsLoadedAsync(loaded, defaulted);
         }
         catch { /* best-effort — manual controls remain as a fallback */ }
         finally { _busy = false; }
@@ -81,11 +83,41 @@ public sealed class PenOutputAutoSetup : IDisposable
             ? [PenOutputBackend.VMultiWindowsInk]
             : [PenOutputBackend.VMultiWindowsInk, PenOutputBackend.PenPointer];
 
-    private async Task EnsurePluginInstalledAsync(PenOutputBackend backend, PenOutputPluginService plugin)
+    /// <summary>
+    /// After this pass loaded plugins the daemon didn't have: build the output modes that were waiting for them,
+    /// and check health again.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A tablet whose settings already name a mode from one of these plugins was set up with no output mode,
+    /// and loading the plugin doesn't revisit it, so the settings are sent again. Not when setting the
+    /// default mode just applied them: that apply changed them, so it already rebuilt every mode.
+    /// </para>
+    /// <para>
+    /// Health was collected on the data load that started this pass, before the installs, and nothing else
+    /// re-collects it until the next load, up to 30 seconds later. It went on reporting the plugins as
+    /// missing for that long, which looked like the install had failed and sent people to install them by
+    /// hand.
+    /// </para>
+    /// </remarks>
+    private async Task AfterPluginsLoadedAsync(IReadOnlyList<PenOutputBackend> loaded, int defaulted)
     {
-        if (plugin.ReadInstalled(_session.PluginDirectory) != null) return; // already installed
+        if (defaulted == 0)
+        {
+            foreach (var backend in loaded)
+                if (await PluginInstallApplier.ResendIfUsedAsync(_session, backend)) break; // one send builds all
+        }
+        _health.Refresh();
+    }
+
+    /// <summary>Installs the plugin when it's missing. True when the daemon loaded a plugin it didn't have; false
+    /// when it was already there, nothing could be installed, or an update restarted the daemon (a restart
+    /// rebuilds every output mode and re-collects health by itself).</summary>
+    private async Task<bool> EnsurePluginInstalledAsync(PenOutputBackend backend, PenOutputPluginService plugin)
+    {
+        if (plugin.ReadInstalled(_session.PluginDirectory) != null) return false; // already installed
         var attempts = _installAttempts.GetValueOrDefault(backend);
-        if (attempts >= 3) return;                                          // bounded retries (#397)
+        if (attempts >= 3) return false;                                          // bounded retries (#397)
         _installAttempts[backend] = attempts + 1;
 
         // Online first (newest compatible from the plugin repo), then the copy bundled with the app.
@@ -93,20 +125,23 @@ public sealed class PenOutputAutoSetup : IDisposable
         if (latest.Metadata is { } release && await _session.Daemon.DownloadPluginAsync(release))
         {
             await _session.Daemon.LoadPluginsAsync();
-            return;
+            return true;
         }
         var outcome = new BundledPluginInstaller(backend).EnsureInstalled(_session.PluginDirectory);
         await PluginInstallApplier.ApplyAsync(_session, outcome);
+        return outcome == PluginInstallOutcome.Installed;
     }
 
-    private async Task EnsureDefaultPenOutputAsync()
+    /// <summary>Puts detected tablets on no pen mode onto the default method. Returns how many it moved; when
+    /// any, it applied the settings.</summary>
+    private async Task<int> EnsureDefaultPenOutputAsync()
     {
-        if (await DefaultModePathAsync() == null) return;
+        if (await DefaultModePathAsync() == null) return 0;
 
         // Delegate the mode-set to the shared SetupActions path (the same one the manual "enable" button
         // uses), passing a filter so tablets the user deliberately opted out of are skipped (#380/#406).
         // Only tablets on no pen mode are touched: a tablet on either method keeps it.
-        await _setup.SetDetectedTabletsToPenOutputAsync(PenOutput.DefaultBackend, t => !WinInkAutoOptOut.IsOptedOut(t));
+        return await _setup.SetDetectedTabletsToPenOutputAsync(PenOutput.DefaultBackend, t => !WinInkAutoOptOut.IsOptedOut(t));
     }
 
     /// <summary>The output mode a new tablet is given, or null where it wouldn't work.</summary>

@@ -5,20 +5,34 @@
              xmlns:conv="using:OpenTabletArtist.Converters">
 
     <UserControl.Styles>
-        <!-- Save says so when there is something to save: it fills with the accent and its icon turns white,
-             and the tooltip and accessible name say it in words, so the signal is not only a picture. With
-             nothing to save it is as quiet as its neighbours. The fill is solid because the icon buttons'
-             hover is already a light accent tint, which an unsaved Save must not look like. The class is
-             toggled from HasUnsavedChanges on the button below. The tooltip and name live here, not on the
-             button, because a value set directly on the button would beat these style setters. -->
+        <!-- The three buttons on the right (Save, Revert, OTD) share one soft look: a light accent tint behind an
+             accent icon or word, filling solid only under the pointer. They used to be three looks, Save filling
+             solid when there was something to save, Revert a bare icon and OTD always solid fuchsia, and the two
+             solid ones pulled the eye to the corner of every page. OTD is still told apart by its words and its
+             open-in-new-window icon.
+
+             Save says so when there is something to save with an accent outline, and the tooltip and accessible
+             name say it in words, so the signal is not only a picture. The outline can't be mistaken for hover,
+             which fills. The class is toggled from HasUnsavedChanges on the button below. The tooltip and name
+             live here, not on the button, because a value set directly on the button would beat these style
+             setters. -->
+        <Style Selector="c|IconButton.foot, Button.otd">
+            <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="c|IconButton.foot:pointerover, Button.otd:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
+        </Style>
         <Style Selector="c|IconButton.save">
             <Setter Property="ToolTip.Tip"
                     Value="Save: write the settings you are using now to the OTD daemon’s settings file, so they last after it restarts (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save" />
         </Style>
         <Style Selector="c|IconButton.save.unsaved">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextInverseBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             <Setter Property="ToolTip.Tip"
                     Value="You have unsaved changes. They are working now, but will be lost when the OTD daemon restarts. Save writes them to its settings file (Ctrl+S). It saves all your tablets." />
             <Setter Property="AutomationProperties.Name" Value="Save, unsaved changes" />
@@ -48,25 +62,14 @@
             <Setter Property="Background" Value="{DynamicResource ErrorMutedBrush}" />
         </Style>
 
-        <!-- OTD opens another app's window, so it doesn't look like the settings buttons beside it: words on
-             solid fuchsia, the same in every theme. White on these is at least 4.5:1. -->
         <Style Selector="Button.otd">
-            <Setter Property="Background" Value="#C026D3" />
-            <Setter Property="BorderBrush" Value="#C026D3" />
-            <Setter Property="Foreground" Value="White" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="Height" Value="26" />
         </Style>
-        <!-- As tall as OTD, with an icon the size of its icon: Save is filled when there is something to save, and
-             two filled boxes side by side have to match. -->
+        <!-- As tall as OTD, with an icon the size of its icon: three tinted boxes side by side have to match. -->
         <Style Selector="c|IconButton">
             <Setter Property="Height" Value="26" />
             <Setter Property="IconSize" Value="15" />
-        </Style>
-        <Style Selector="Button.otd:pointerover">
-            <Setter Property="Background" Value="#A21CAF" />
-            <Setter Property="BorderBrush" Value="#A21CAF" />
-            <Setter Property="Foreground" Value="White" />
         </Style>
     </UserControl.Styles>
 
@@ -176,9 +179,9 @@
                         IsEnabled="{Binding !SettingsSession.SettingsBusy}">
                 <c:IconButton x:Name="SaveButton" Icon="{StaticResource IconContentSave}"
                               Command="{Binding SaveSettingsCommand}"
-                              Classes="save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
+                              Classes="foot save" Classes.unsaved="{Binding SettingsSession.HasUnsavedChanges}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}" />
-                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}"
+                <c:IconButton x:Name="RevertButton" Icon="{StaticResource IconUndo}" Classes="foot"
                               Command="{Binding RevertSettingsCommand}"
                               IsEnabled="{Binding SettingsSession.CanEditSettings}"
                               ToolTip.Tip="Revert to saved: put the OTD daemon back to the settings in its settings file, undoing every change since you last saved."

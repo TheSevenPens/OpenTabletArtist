@@ -16,6 +16,11 @@ public interface IOtdSettingsSession
     bool IsPaused { get; }
     /// <summary>Check for outside edits, apply live, then verify by reading back. Never saves.</summary>
     Task<SettingsApplyOutcome> ApplyAsync(Settings requested);
+    /// <summary>Send the confirmed live settings to the daemon again, with the same checks as <see cref="ApplyAsync"/>.
+    /// An apply of unchanged settings sends nothing; this sends them anyway, because the daemon builds each tablet's
+    /// pipeline only when it receives settings, and a pipeline built before a plugin it needed was loaded stays
+    /// without it. Never saves.</summary>
+    Task<SettingsApplyOutcome> ResendAsync();
     /// <summary>Persist confirmed live settings after checking for outside changes. Repairs invalid null areas live if needed; never retries automatically.</summary>
     Task<SettingsSaveOutcome> SaveAsync();
     /// <summary>Observe outside edits without replacing a paused workspace.</summary>

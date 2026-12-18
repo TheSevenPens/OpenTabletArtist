@@ -41,12 +41,14 @@ public static class TabletAboutFacts
         return facts;
     }
 
-    // Capabilities — the FEATURES card (everything after the active-area aspect ratio).
-    public static IReadOnlyList<TabletFact> BuildFeatures(TabletAboutInfo a)
+    // Capabilities — the FEATURES card (everything after the active-area aspect ratio). The resolution is in the
+    // units the app is set to, like the area's measurements: lines per millimetre or lines per inch, not both.
+    public static IReadOnlyList<TabletFact> BuildFeatures(TabletAboutInfo a, MeasurementUnits units)
     {
         var facts = new System.Collections.Generic.List<TabletFact>();
-        if (a.LpMm is > 0 && a.Lpi is > 0)
-            facts.Add(new("Digitizer resolution", $"{a.LpMm:N0} LPmm ({a.Lpi:N0} LPI)"));
+        if (units == MeasurementUnits.Imperial ? a.Lpi is > 0 : a.LpMm is > 0)
+            facts.Add(new("Digitizer resolution",
+                units == MeasurementUnits.Imperial ? $"{a.Lpi:N0} LPI" : $"{a.LpMm:N0} LPmm"));
         if (a.MaxPressure is > 0) facts.Add(new("Pressure levels", $"{a.MaxPressure:N0}"));
         if (a.PenButtons is { } pb) facts.Add(new("Pen buttons", pb.ToString()));
         if (a.ExpressKeys is > 0) facts.Add(new("Buttons", a.ExpressKeys!.Value.ToString()));

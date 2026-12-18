@@ -3,9 +3,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using OpenTabletArtist.Controls;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.ViewModels;
 using OpenTabletArtist.Views;
@@ -18,8 +22,8 @@ using Xunit;
 
 namespace OpenTabletArtist.UiTests;
 
-/// <summary>The tablet page's basics tab (#1127) as drawn: three columns of two cards, every choice in view, one lit in
-/// each, and under them what the tablet is and what apps receive as a result.</summary>
+/// <summary>The tablet page's basics tab (#1127) as drawn: three choices, each a dropdown that opens to its cards, one lit
+/// in each; what the tablet is; and what apps receive as a result.</summary>
 public class TabletBasicsViewTests
 {
     private const string NativeAbsolute = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
@@ -43,7 +47,7 @@ public class TabletBasicsViewTests
             PenButtons = 2, ExpressKeys = 8, MouseButtons = 5, WheelCount = 1, StripCount = 2, HasTouch = true,
         };
         vm.TabletFacts = TabletAboutFacts.BuildFacts(info);
-        vm.TabletFeatures = TabletAboutFacts.BuildFeatures(info);
+        vm.TabletFeatures = TabletAboutFacts.BuildFeatures(info, MeasurementUnits.Metric);
         vm.ActiveAreaFacts = TabletAboutFacts.BuildActiveAreaFacts(info, MeasurementUnits.Metric);
         vm.ShowActiveArea(info, MeasurementUnits.Metric);
         return vm;
@@ -62,10 +66,37 @@ public class TabletBasicsViewTests
 
     private static string[] Lit(TabletBasicsView view) => Cards.Where(c => Card(view, c).IsChecked == true).ToArray();
 
+    private static readonly string[] Pickers = ["MovementPicker", "PressingPicker", "PenOutputPicker"];
+
+    private static ChoiceDropdown Picker(TabletBasicsView view, string name) => view.FindControl<ChoiceDropdown>(name)!;
+
+    private static ChoiceDropdown PickerOf(TabletBasicsView view, string card) =>
+        view.GetLogicalDescendants().OfType<ChoiceDropdown>().Single(d => d.Choices.Contains(Card(view, card)));
+
+    /// <summary>As a person does it: click the dropdown, then the card in it. Returns whether the dropdown closed itself;
+    /// one left open (a card that can't be picked) is closed after, so the next pick starts clean.</summary>
+    private static bool Pick(Window window, TabletBasicsView view, string card)
+    {
+        var picker = PickerOf(view, card);
+        PenButtonCardTests.Click(window, picker);
+        Assert.True(picker.IsDropDownOpen);
+        var target = Card(view, card);
+        Assert.NotNull(TopLevel.GetTopLevel(target));
+        var root = TopLevel.GetTopLevel(target)!;
+        var center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), root)!.Value;
+        root.MouseDown(center, MouseButton.Left);
+        root.MouseUp(center, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        bool closed = !picker.IsDropDownOpen;
+        picker.IsDropDownOpen = false;
+        Dispatcher.UIThread.RunJobs();
+        return closed;
+    }
+
     [AvaloniaTheory]
     [InlineData(1232)]
     [InlineData(752)]       // the smallest window
-    public void AllSixChoices_AreInView_InThreeColumns_AndNothingIsCutOff(double width)
+    public void TheThreeChoices_AreDropdowns_InTheirColumns_AndNothingIsCutOff(double width)
     {
         if (!OperatingSystem.IsWindows()) return;       // elsewhere only movement applies
         using var errors = BindingErrors.Capture();
@@ -74,17 +105,45 @@ public class TabletBasicsViewTests
         var (window, view) = Show(vm, width);
         errors.AssertNone(nameof(TabletBasicsView));
 
-        Assert.All(Cards, c => Assert.True(Card(view, c).IsEffectivelyVisible));
-        Assert.Equal(3, Cards.Select(c => Card(view, c).TranslatePoint(default, view)!.Value.X).Distinct().Count());
+        Assert.All(Pickers, p => Assert.True(Picker(view, p).IsEffectivelyVisible));
+        Assert.All(Cards, c => Assert.Null(TopLevel.GetTopLevel(Card(view, c))));      // not on screen until a dropdown opens
+        // Three columns: what the tablet is; movement, pressing and pen output, one under another; what apps get.
+        double X(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.X;
+        double Y(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.Y;
+        Assert.Equal(X("AboutTablet"), X("ActiveArea"));
+        Assert.Equal(X("Movement"), X("Pressing"));
+        Assert.Equal(X("Movement"), X("PenOutput"));
+        Assert.True(X("AboutTablet") < X("Movement") && X("Movement") < X("AppsGet"));
+        Assert.True(Y("AboutTablet") < Y("ActiveArea") && Y("Movement") < Y("Pressing") && Y("Pressing") < Y("PenOutput"));
+        Assert.Equal(X("Movement"), X("MovementPicker"));
+        Assert.Equal(X("PenOutput"), X("PenOutputPicker"));
         foreach (var text in view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
             Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
-        // Bounds say nothing about a neighbour drawn over it, so each lower column must end inside its third.
-        foreach (var name in new[] { "AboutTablet", "ActiveArea", "AppsGet" })
+        // Bounds say nothing about a neighbour drawn over it, so each section must end inside its third.
+        foreach (var name in new[] { "AboutTablet", "ActiveArea", "Movement", "Pressing", "PenOutput", "AppsGet" })
         {
             var column = view.FindControl<StackPanel>(name)!;
             foreach (var part in column.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible))
                 Assert.True(part.TranslatePoint(new Point(part.Bounds.Width, 0), column)!.Value.X <= column.Bounds.Width + 1,
                     $"{name} runs over: {part} {(part as TextBlock)?.Text}");
+        }
+        // Open, each shows its two cards in full, each card at least as wide as the closed box.
+        foreach (var name in Pickers)
+        {
+            var picker = Picker(view, name);
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.All(picker.Choices, c =>
+            {
+                Assert.True(c.IsEffectivelyVisible);
+                // As wide as the closed box, less the panel's padding and border: no wider, or the right-hand column's
+                // panel runs off the window.
+                Assert.InRange(c.Bounds.Width, picker.Bounds.Width - 24, picker.Bounds.Width - 20);
+                foreach (var text in c.GetVisualDescendants().OfType<TextBlock>())
+                    Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
+            });
+            picker.IsDropDownOpen = false;
+            Dispatcher.UIThread.RunJobs();
         }
         window.Close();
     }
@@ -102,7 +161,7 @@ public class TabletBasicsViewTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(notice.IsEffectivelyVisible);
-        Assert.True(notice.TranslatePoint(default, view)!.Value.Y < Card(view, "NormalMovementCard").TranslatePoint(default, view)!.Value.Y);
+        Assert.True(notice.TranslatePoint(default, view)!.Value.Y < Picker(view, "MovementPicker").TranslatePoint(default, view)!.Value.Y);
         window.Close();
     }
 
@@ -124,7 +183,7 @@ public class TabletBasicsViewTests
     public void ATabletThatIsNotConnected_KeepsItsChoices_AndAsksForTheTablet()
     {
         var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath));
-        Assert.True(Card(view, "NormalMovementCard").IsEffectivelyVisible);
+        Assert.True(Picker(view, "MovementPicker").IsEffectivelyVisible);
         Assert.True(view.FindControl<TextBlock>("ConnectHint")!.IsEffectivelyVisible);
         Assert.False(view.FindControl<StackPanel>("ActiveArea")!.IsEffectivelyVisible);
         window.Close();
@@ -143,11 +202,35 @@ public class TabletBasicsViewTests
         var (window, view) = Show(vm);
         Assert.Equal(["NormalMovementCard", "PressNormallyCard", "WindowsInkCard"], Lit(view));
 
-        PenButtonCardTests.Click(window, Card(view, "MouseLikeMovementCard"));
+        Assert.True(Pick(window, view, "MouseLikeMovementCard"));
 
         Assert.False(vm.IsAbsoluteMode);
         Assert.Equal(["MouseLikeMovementCard", "PressNormallyCard", "WindowsInkCard"], Lit(view));
         Assert.False(Card(view, "PenPointerCard").IsEffectivelyEnabled);
+        window.Close();
+    }
+
+    /// <summary>Closed, each dropdown names the lit choice, and follows it when it changes.</summary>
+    [AvaloniaFact]
+    public void ClosedADropdownNamesTheChoice_AndEscapeClosesIt()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var vm = Vm(PenOutput.WinInkAbsoluteModePath);
+        var (window, view) = Show(vm);
+        string[] Shown() => Pickers.Select(p => Picker(view, p).GetVisualDescendants().OfType<TextBlock>()
+            .Single(t => t.IsEffectivelyVisible).Text!).ToArray();
+        Assert.Equal(["Normal (Absolute)", "Presses normally", "Windows Ink (VMulti)"], Shown());
+
+        vm.SelectMovementCommand.Execute("relative");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Mouse-like (Relative)", Shown()[0]);
+
+        var picker = Picker(view, "PressingPicker");
+        PenButtonCardTests.Click(window, picker);
+        Assert.True(picker.IsDropDownOpen);
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(picker.IsDropDownOpen);
         window.Close();
     }
 
@@ -175,8 +258,8 @@ public class TabletBasicsViewTests
         var (window, view) = Show(Vm(NativeAbsolute));
         Assert.Equal(["NormalMovementCard", "PressLikeMouseCard"], Lit(view));
 
-        PenButtonCardTests.Click(window, Card(view, "WindowsInkCard"));         // dimmed
-        PenButtonCardTests.Click(window, Card(view, "PressLikeMouseCard"));     // already lit
+        Assert.False(Pick(window, view, "WindowsInkCard"));     // dimmed, so the dropdown stays open
+        Assert.True(Pick(window, view, "PressLikeMouseCard"));  // already lit
 
         Assert.Equal(["NormalMovementCard", "PressLikeMouseCard"], Lit(view));
         window.Close();
@@ -191,7 +274,7 @@ public class TabletBasicsViewTests
             .Where(t => Grid.GetColumn(t) == 2).Select(t => t.Text!).ToArray();
         Assert.Equal("Yes", Values()[0]);
 
-        PenButtonCardTests.Click(window, Card(view, "PressLikeMouseCard"));
+        Pick(window, view, "PressLikeMouseCard");
 
         Assert.Equal(["No", "No", "No"], Values());
         Assert.Equal("Pen output is off because pressing like a mouse sends clicks only.", view.FindControl<TextBlock>("Status")!.Text);
@@ -210,21 +293,25 @@ public class TabletBasicsViewTests
     }
 
     /// <summary>The plugin and the driver are rows like the ones above them: the states line up, and one that is wrong is
-    /// marked.</summary>
+    /// marked. On Windows Ink the Pen Pointer plugin follows, since rotation needs it, and is never marked.</summary>
     [AvaloniaFact]
     public void WhatTheMethodRestsOn_IsInRows_InLineWithTheOthers()
     {
         if (!OperatingSystem.IsWindows()) return;
         var vm = Vm(PenOutput.WinInkAbsoluteModePath);
         vm.PcPenOutput = new PenOutputStatusViewModel(new object(), new object(),
-            snapshot: () => new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = false }, vmulti: () => null);
+            snapshot: () => new HealthSnapshot
+            {
+                WinInkInstalled = true, VMultiInstalled = false, PenPointerInstalled = false, PenPointerSupported = true,
+            }, vmulti: () => null);
         var (window, view) = Show(vm);
         var rows = view.FindControl<ItemsControl>("SetupRows")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
 
-        Assert.Equal(["Windows Ink plugin", "VMulti driver"], rows.Where(t => Grid.GetColumn(t) == 0).Select(t => t.Text));
+        Assert.Equal(["Windows Ink plugin", "Pen Pointer plugin", "VMulti driver"],
+            rows.Where(t => Grid.GetColumn(t) == 0).Select(t => t.Text));
         var values = rows.Where(t => t.Name == "Value").ToArray();
-        Assert.Equal(["Installed and enabled", "Not installed"], values.Select(t => t.Text));
-        Assert.Equal([false, true], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
+        Assert.Equal(["Installed, in use", "Not installed", "Not installed"], values.Select(t => t.Text));
+        Assert.Equal([false, false, true], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
         var pressure = view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>().First(t => Grid.GetColumn(t) == 2);
         Assert.Equal(pressure.TranslatePoint(default, view)!.Value.X, values[0].TranslatePoint(default, view)!.Value.X);
         window.Close();

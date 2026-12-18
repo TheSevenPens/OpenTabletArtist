@@ -158,7 +158,7 @@
                             <TextBlock Text="Last loaded" />
                         </Border>
                     </WrapPanel>
-                    <TextBlock Text="Built in. Sets up every tablet from scratch on your main display" TextWrapping="Wrap"
+                    <TextBlock Text="Reset all tablets to their default settings" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <!-- The margin is the room the other rows give their "…", so every Load is in one column. -->

@@ -189,6 +189,12 @@ internal sealed class SettingsCoordinator : IOtdSettingsSession, IDisposable
         return RunAsync(() => ApplyCoreAsync(copy), SettingsApplyOutcome.Disconnected);
     }
 
+    public Task<SettingsApplyOutcome> ResendAsync() => RunAsync(() =>
+        Published.Current is { } live
+            ? ApplyCoreAsync(SettingsCodec.Clone(live), resend: true)
+            : Task.FromResult(SettingsApplyOutcome.Disconnected),
+        SettingsApplyOutcome.Disconnected);
+
     public Task<SettingsApplyOutcome> ApplyLoadedAsync(Settings source)
     {
         Settings copy;
@@ -226,7 +232,7 @@ internal sealed class SettingsCoordinator : IOtdSettingsSession, IDisposable
         return loaded;
     }
 
-    private async Task<SettingsApplyOutcome> ApplyCoreAsync(Settings requested)
+    private async Task<SettingsApplyOutcome> ApplyCoreAsync(Settings requested, bool resend = false)
     {
         if (_paused) return SettingsApplyOutcome.ChangedElsewhere;
         if (Published.Current is not { } baseline) return SettingsApplyOutcome.Disconnected;
@@ -245,7 +251,7 @@ internal sealed class SettingsCoordinator : IOtdSettingsSession, IDisposable
             return IsConnected ? SettingsApplyOutcome.CouldNotCheck with { Error = ex }
                 : SettingsApplyOutcome.Disconnected;
         }
-        if (SettingsCodec.Same(requested, baseline))
+        if (!resend && SettingsCodec.Same(requested, baseline))
             return SettingsApplyOutcome.NoChange with { Prepared = GetCurrent() };
         // The write and its verification fail differently, and only one of them is terminal.
         //
