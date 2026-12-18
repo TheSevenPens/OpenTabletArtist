@@ -190,8 +190,8 @@
 
             <!-- OpenTabletDriver's own window, from any page. It was on the Daemon page, but it isn't the daemon,
                  and it is useful anywhere. Outside the panel above, so it stays while settings are paused or
-                 busy: it doesn't touch them. -->
-            <Button Grid.Column="3" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="12,0,0,0"
+                 busy: it doesn't touch them. Set off by the same gap as Save and Revert, so the three read as one row. -->
+            <Button Grid.Column="3" x:Name="OtdButton" Classes="otd" Content="OTD" Margin="4,0,0,0"
                     c:ButtonIcon.Data="{StaticResource IconOpenInNew}"
                     Theme="{StaticResource AccentButton}" VerticalAlignment="Center"
                     Command="{Binding Daemon.OpenOtdUxCommand}"
