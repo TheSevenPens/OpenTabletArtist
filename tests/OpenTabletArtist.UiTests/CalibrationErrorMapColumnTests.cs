@@ -112,31 +112,46 @@ public class CalibrationErrorMapColumnTests
         window.Close();
     }
 
-    /// <summary>"Magnify offsets 8×", on by default, and unticked draws them at their real size; "Show pen tilt",
-    /// off by default, adds the tilt arrows and a line in the key saying what they are.</summary>
+    /// <summary>"Magnify position offsets", on by default at 8×, with 2×, 4× and 8× beside it; unticked draws them at
+    /// their real size and greys the factor. "Show pen tilt", off by default, adds the tilt arrows and a line in the
+    /// key saying what they are.</summary>
     [AvaloniaFact]
     public void TheCheckboxes_ChangeTheDrawing()
     {
         var (window, view, _) = Show(1400);
         var map = Drawing(view);
         var magnify = view.FindControl<CheckBox>("CalibrationMagnify")!;
+        var factor = view.FindControl<ComboBox>("CalibrationMagnification")!;
         var tilt = view.FindControl<CheckBox>("CalibrationShowTilt")!;
         var key = view.FindControl<StackPanel>("CalibrationKey")!;
 
-        Assert.Equal("Magnify offsets 8×", magnify.Content);
+        Assert.Equal("Magnify position offsets", magnify.Content);
+        Assert.Equal([2.0, 4.0, 8.0], factor.Items.Cast<double>());
+        Assert.Equal(8.0, factor.SelectedItem);
+        Assert.Equal("8×", factor.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible).Text);
+        // Beside the checkbox, on its line.
+        Assert.True(factor.TranslatePoint(default, view)!.Value.X > magnify.TranslatePoint(new Point(magnify.Bounds.Width, 0), view)!.Value.X);
+        Assert.Equal(magnify.TranslatePoint(new Point(0, magnify.Bounds.Height / 2), view)!.Value.Y,
+            factor.TranslatePoint(new Point(0, factor.Bounds.Height / 2), view)!.Value.Y, 1);
         Assert.Equal("Show pen tilt", tilt.Content);
         Assert.True(magnify.IsChecked);
         Assert.True(magnify.IsEffectivelyEnabled);
         Assert.Equal(8, map.Exaggeration);
+        Assert.True(factor.IsEffectivelyEnabled);
         Assert.False(map.ShowTilt);
         Assert.True(tilt.IsEffectivelyVisible, "the simulated capture recorded tilt");
         Assert.Equal(["Rings are where you aimed.", "Dots are where your pen landed."], VisibleTexts(key));
+
+        factor.SelectedItem = 2.0;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, map.Exaggeration);
 
         magnify.IsChecked = false;
         tilt.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(1, map.Exaggeration);
+        Assert.False(factor.IsEffectivelyEnabled);
         Assert.True(map.ShowTilt);
         Assert.Equal(3, VisibleTexts(key).Length);
         window.Close();

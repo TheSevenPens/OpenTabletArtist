@@ -237,6 +237,9 @@ public class CalibrationResultsTests
         var (vm, _) = Open("Calibration Results Options", Report());
         Assert.True(vm.CalibrationResults.MagnifyCalibrationOffsets);
         Assert.Equal(CalibrationResults.CalibrationOffsetExaggeration, vm.CalibrationResults.CalibrationOffsetScale);
+        Assert.Equal([2.0, 4.0, 8.0], CalibrationResults.CalibrationMagnificationChoices);
+        vm.CalibrationResults.CalibrationMagnification = 4;
+        Assert.Equal(4, vm.CalibrationResults.CalibrationOffsetScale);
         Assert.False(vm.CalibrationResults.ShowCalibrationTilt);
         vm.CalibrationResults.MagnifyCalibrationOffsets = false;
         Assert.Equal(1, vm.CalibrationResults.CalibrationOffsetScale);

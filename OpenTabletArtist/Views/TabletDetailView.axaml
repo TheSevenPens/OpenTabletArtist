@@ -760,12 +760,26 @@
                                    IsVisible="{Binding CalibrationResults.HasCalibrationFitWarning}"
                                    Text="{Binding CalibrationResults.CalibrationFitWarning}" />
                         <Border Height="1" Background="{DynamicResource DividerBrush}" />
-                        <!-- The magnification is named on its own checkbox, which is on by default: unsaid, a
-                             magnified offset reads as a far worse tablet than you actually have. -->
+                        <!-- The magnification is on by default, and its factor is always shown beside the checkbox:
+                             unsaid, a magnified offset reads as a far worse tablet than you actually have. -->
                         <StackPanel Spacing="6" IsEnabled="{Binding ShowCalibrationDrawing}">
-                            <CheckBox x:Name="CalibrationMagnify" Content="Magnify offsets 8×"
-                                      IsChecked="{Binding CalibrationResults.MagnifyCalibrationOffsets}"
-                                      ToolTip.Tip="Untick to draw the offsets at their real size, to see how small they really are" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <CheckBox x:Name="CalibrationMagnify" Content="Magnify position offsets" VerticalAlignment="Center"
+                                          IsChecked="{Binding CalibrationResults.MagnifyCalibrationOffsets}"
+                                          ToolTip.Tip="Untick to draw the offsets at their real size, to see how small they really are" />
+                                <ComboBox x:Name="CalibrationMagnification" VerticalAlignment="Center" MinWidth="72"
+                                          ItemsSource="{x:Static vm:CalibrationResults.CalibrationMagnificationChoices}"
+                                          SelectedItem="{Binding CalibrationResults.CalibrationMagnification}"
+                                          IsEnabled="{Binding CalibrationResults.MagnifyCalibrationOffsets}"
+                                          AutomationProperties.Name="Magnification"
+                                          ToolTip.Tip="How much to magnify the offsets">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding StringFormat={}{0}×}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
                             <!-- Only for a capture that recorded tilt: on a tablet without it there is nothing to
                                  draw. Shown, disabled, while there are no results at all. -->
                             <CheckBox x:Name="CalibrationShowTilt" Content="Show pen tilt"
