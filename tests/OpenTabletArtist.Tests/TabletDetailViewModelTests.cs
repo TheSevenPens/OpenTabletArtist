@@ -563,7 +563,7 @@ public class TabletDetailViewModelTests
         Assert.Equal(NativeAbsolute, settings.Profiles.First().OutputMode!.Path); // still native
     }
 
-    // "Presses normally" turns pen output back on. A tablet on no pen mode has no method of its own, so it gets the
+    // Normal (Like a pen) pressing turns pen output back on. A tablet on no pen mode has no method of its own, so it gets the
     // default, Windows Ink, whatever this PC supports (docs/design/per-tablet-pen-output.md).
     [Fact]
     public void PickingPressesNormally_OnANativeAbsoluteTablet_TurnsOnWindowsInk()

@@ -23,15 +23,15 @@ public partial class TabletDetailViewModel
         "The pen maps 1:1 to the screen — good for artists.", SelectMovementCommand);
     public ChoiceCardViewModel MouseLikeMovementCard => _mouseLikeMovementCard ??= new("relative", "Mouse-like (Relative)",
         "The pen moves the cursor like a mouse — often used with games.", SelectMovementCommand);
-    public ChoiceCardViewModel PressNormallyCard => _pressNormallyCard ??= new("pen", "Presses normally",
+    public ChoiceCardViewModel PressNormallyCard => _pressNormallyCard ??= new("pen", "Normal (Like a pen)",
         "Works like an artist would expect, with pressure sensitivity and tilt.", SelectPressModeCommand);
-    public ChoiceCardViewModel PressLikeMouseCard => _pressLikeMouseCard ??= new("mouse", "Presses like a mouse",
+    public ChoiceCardViewModel PressLikeMouseCard => _pressLikeMouseCard ??= new("mouse", "Mouse-like",
         "No pressure sensitivity or tilt.", SelectPressModeCommand);
     public ChoiceCardViewModel WindowsInkCard => _windowsInkCard ??= new("winink", PenOutputStatus.WindowsInkName,
-        "The proven method. Requires VMulti.", SelectPenMethodCommand);
+        "The proven method.", SelectPenMethodCommand, ["Requires VMulti: Yes"]);
     public ChoiceCardViewModel PenPointerCard => _penPointerCard ??= new("penpointer", PenOutputStatus.PenPointerName,
-        "The new method. Does not require VMulti.", SelectPenMethodCommand,
-        ["Movement: Normal mode only", "Pen buttons: scroll not supported"]);
+        "The new method.", SelectPenMethodCommand,
+        ["Requires VMulti: No", "Movement: Normal mode only", "Pen buttons: scroll not supported"]);
 
     // Made on first use, because each needs its command, which a field initializer can't reach.
     private ChoiceCardViewModel? _normalMovementCard, _mouseLikeMovementCard, _pressNormallyCard, _pressLikeMouseCard,

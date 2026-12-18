@@ -42,7 +42,7 @@ public class PenTabsViewModelTests
     {
         var vm = Open(NativeAbsolute);
 
-        // "Presses like a mouse" is the Windows-only plain output; elsewhere the native pointer takes pressure.
+        // Mouse-like pressing is the Windows-only plain output; elsewhere the native pointer takes pressure.
         Assert.Equal(OperatingSystem.IsWindows(), vm.PressesLikeMouse);
         Assert.Equal(!OperatingSystem.IsWindows(), vm.PressureAndTiltAvailable);
     }
@@ -60,7 +60,7 @@ public class PenTabsViewModelTests
     [Fact]
     public void SwitchingToMouseLike_RaisesTheFlags()
     {
-        if (!OperatingSystem.IsWindows()) return; // the switch is the Windows-only "Presses like a mouse" choice
+        if (!OperatingSystem.IsWindows()) return; // the switch is the Windows-only Mouse-like pressing choice
         var vm = Open(WinInkAbsolute);
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);

@@ -43,14 +43,14 @@ public class DynamicsStatusTests
     public void PositionSmoothing_OnlyListed()
     {
         var d = PenDynamicsSettings.Default with { PositionSmoothing = 0.5 };
-        Assert.Equal("Affecting your pen: Position smoothing", DynamicsStatus.Describe(true, d));
+        Assert.Equal("Affecting your pen: Anti-jitter", DynamicsStatus.Describe(true, d));
     }
 
     [Fact]
     public void AllActive_ListedInCurvePressurePositionOrder()
     {
         var d = WithCurve with { PressureSmoothing = 0.3, PositionSmoothing = 0.6 };
-        Assert.Equal("Affecting your pen: Pressure curve, Pressure smoothing, Position smoothing",
+        Assert.Equal("Affecting your pen: Pressure curve, Pressure smoothing, Anti-jitter",
             DynamicsStatus.Describe(true, d));
     }
 }

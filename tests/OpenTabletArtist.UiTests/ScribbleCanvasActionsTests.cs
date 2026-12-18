@@ -129,7 +129,7 @@ public class ScribbleCanvasActionsTests
         var brush = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.ItemsSource is System.Collections.Generic.IEnumerable<PenBrushMode>);
         var links = view.GetVisualDescendants().OfType<Button>()
             .Where(b => AutomationProperties.GetName(b)?.StartsWith("Adjust ") == true).ToArray();
-        Assert.Equal(["Adjust pressure", "Adjust smoothing"], links.Select(AutomationProperties.GetName));
+        Assert.Equal(["Adjust pressure", "Adjust anti-jitter"], links.Select(AutomationProperties.GetName));
         var link = links[0];
 
         double Middle(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), view)!.Value.Y;

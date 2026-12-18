@@ -187,10 +187,10 @@ public class TabletBasicsViewTests
         window.Close();
     }
 
-    /// <summary>The Pen Pointer card lists what does and doesn't work with it, as bullets under its line; the Windows Ink
-    /// card has no list.</summary>
+    /// <summary>Each pen output card lists its facts as bullets under its line, starting with whether it needs VMulti, so
+    /// the two compare at a glance. Pen Pointer's list goes on to its limits.</summary>
     [AvaloniaFact]
-    public void ThePenPointerCard_ListsItsLimits()
+    public void ThePenOutputCards_ListTheirFacts()
     {
         if (!OperatingSystem.IsWindows()) return;
         var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath));
@@ -200,9 +200,9 @@ public class TabletBasicsViewTests
         string[] Texts(string card) => Card(view, card).GetVisualDescendants().OfType<TextBlock>()
             .Where(t => t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
 
-        Assert.Equal(["Windows Pen Pointer", "The new method. Does not require VMulti.",
+        Assert.Equal(["Windows Pen Pointer", "The new method.", "\u2022", "Requires VMulti: No",
             "\u2022", "Movement: Normal mode only", "\u2022", "Pen buttons: scroll not supported"], Texts("PenPointerCard"));
-        Assert.Equal(["Windows Ink (VMulti)", "The proven method. Requires VMulti."], Texts("WindowsInkCard"));
+        Assert.Equal(["Windows Ink (VMulti)", "The proven method.", "\u2022", "Requires VMulti: Yes"], Texts("WindowsInkCard"));
         window.Close();
     }
 
@@ -277,7 +277,7 @@ public class TabletBasicsViewTests
         var (window, view) = Show(vm);
         string[] Shown() => Pickers.Select(p => Picker(view, p).GetVisualDescendants().OfType<TextBlock>()
             .Single(t => t.IsEffectivelyVisible).Text!).ToArray();
-        Assert.Equal(["Normal (Absolute)", "Presses normally", "Windows Ink (VMulti)"], Shown());
+        Assert.Equal(["Normal (Absolute)", "Normal (Like a pen)", "Windows Ink (VMulti)"], Shown());
 
         vm.SelectMovementCommand.Execute("relative");
         Dispatcher.UIThread.RunJobs();
