@@ -196,7 +196,7 @@ public class SliderResetTests
         vm.RequestTab(TabletDetailTab.PenSmoothing);
         Dispatcher.UIThread.RunJobs();
 
-        var slider = Named(view, "Position smoothing");
+        var slider = Named(view, "Amount");
         Assert.True(Reset(slider).IsEnabled);
         slider.BringIntoView();
         Dispatcher.UIThread.RunJobs();

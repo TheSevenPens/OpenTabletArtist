@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="OpenTabletArtist.Views.HotkeyCaptureDialog"
         Title="Assign hotkey"
-        Width="600" Height="520"
+        SizeToContent="WidthAndHeight"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgBaseBrush}">

@@ -3,7 +3,7 @@
         xmlns:conv="using:OpenTabletArtist.Converters"
         x:Class="OpenTabletArtist.Views.BindingEditorDialog"
         Title="{Binding Title}"
-        Width="880" Height="580"
+        Width="880" Height="620"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BgBaseBrush}">
@@ -126,7 +126,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsKeyboardTab}">
                 <StackPanel Spacing="14">
                     <!-- Three aligned sections: main block · nav cluster · numpad. -->
-                    <StackPanel Orientation="Horizontal" Spacing="16">
+                    <StackPanel x:Name="Keyboard" Orientation="Horizontal" Spacing="16">
                         <ItemsControl ItemsSource="{Binding MainRows}" ItemTemplate="{StaticResource KeyRowTemplate}"
                                       VerticalAlignment="Top" />
                         <ItemsControl ItemsSource="{Binding NavRows}" ItemTemplate="{StaticResource KeyRowTemplate}"
@@ -135,19 +135,7 @@
                                       VerticalAlignment="Top" />
                     </StackPanel>
 
-                    <!-- Record: press the shortcut on the real keyboard (#1015). -->
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button Content="{Binding RecordButtonText}"
-                                Command="{Binding ToggleRecordingCommand}"
-                                Theme="{StaticResource AccentButton}" Padding="16,6" />
-                        <TextBlock Text="{Binding RecordHint}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
-                    </StackPanel>
-
-                    <TextBlock Text="Ctrl, Shift and Alt are held modifiers — tap to toggle, then pick a key. Leave the key empty to hold a modifier by itself (for example Alt)."
-                               TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
-
-                    <StackPanel Spacing="7">
+                    <StackPanel x:Name="MoreKeys" Spacing="7">
                         <TextBlock Text="MORE KEYS" Classes="caption" />
                         <ItemsControl ItemsSource="{Binding MoreKeys}">
                             <ItemsControl.ItemsPanel>
@@ -164,6 +152,18 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+
+                    <!-- Record: press the shortcut on the real keyboard (#1015). After all the keys, so the two sets of keys read together. -->
+                    <StackPanel x:Name="RecordRow" Orientation="Horizontal" Spacing="12">
+                        <Button Content="{Binding RecordButtonText}"
+                                Command="{Binding ToggleRecordingCommand}"
+                                Theme="{StaticResource AccentButton}" Padding="16,6" />
+                        <TextBlock Text="{Binding RecordHint}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+
+                    <TextBlock Text="Ctrl, Shift and Alt are held modifiers — tap to toggle, then pick a key. Leave the key empty to hold a modifier by itself (for example Alt)."
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
             </ScrollViewer>
 

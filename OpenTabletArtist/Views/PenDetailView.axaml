@@ -33,7 +33,7 @@
                                  Theme="{StaticResource PivotTab}" />
                     <RadioButton Content="pressure" x:Name="PressureTab"
                                  Theme="{StaticResource PivotTab}" />
-                    <RadioButton Content="smoothing" x:Name="SmoothingTab"
+                    <RadioButton Content="anti-jitter" x:Name="SmoothingTab"
                                  Theme="{StaticResource PivotTab}" />
                     <RadioButton Content="orientation" x:Name="OrientationTab"
                                  Theme="{StaticResource PivotTab}" />

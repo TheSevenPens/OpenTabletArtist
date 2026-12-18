@@ -98,7 +98,7 @@
                             <Button Command="{Binding OpenSmoothingCommand}" Background="Transparent" BorderThickness="0"
                                     Padding="0" Margin="16,0,0,0" Cursor="Hand" VerticalAlignment="Center"
                                     AutomationProperties.Name="Adjust smoothing"
-                                    ToolTip.Tip="Open the pen page's smoothing tab: the position smoothing">
+                                    ToolTip.Tip="Open the pen page's anti-jitter tab: the position smoothing">
                                 <TextBlock Text="Adjust smoothing"
                                            Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline"
                                            VerticalAlignment="Center" />
