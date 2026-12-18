@@ -17,7 +17,7 @@
             <Setter Property="Command" Value="{Binding Command}" />
             <Setter Property="CommandParameter" Value="{Binding Key}" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-            <Setter Property="AutomationProperties.HelpText" Value="{Binding Description}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border x:Name="Bd" Padding="16,13,14,14" BorderThickness="1"
@@ -33,6 +33,18 @@
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <!-- What does and doesn't work with this choice, as a short list. -->
+                                <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}" Margin="0,3,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="14,*" Margin="0,1,0,0">
+                                                <TextBlock Text="&#x2022;" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -59,6 +71,12 @@
         <Style Selector="RadioButton.choice:disabled">
             <Setter Property="Opacity" Value="0.5" />
         </Style>
+        <!-- The label over each of the configuration's dropdowns. -->
+        <Style Selector="TextBlock.choiceLabel">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
@@ -77,10 +95,11 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- The tablet's setup and what it is, on one page (#1127), in three columns: what the tablet is on the left, the
-         three choices in the middle (how the pen moves, presses and reaches Windows), and what apps get as a result on
-         the right. Each choice is a dropdown that opens to cards explaining its options. Off Windows only movement
-         applies: the driver's own output is the only one there, and the right column is empty. -->
+    <!-- The tablet's setup and what it is, on one page (#1127), in three columns: what the tablet is on the left, its
+         configuration in the middle (how the pen moves, presses and reaches Windows), and on the right the features
+         apps get as a result, over the plugins and drivers that rests on. Each choice is a dropdown that opens to cards
+         explaining its options. Off Windows only movement applies: the driver's own output is the only one there, and
+         the right column is empty. -->
     <StackPanel Margin="0,6,0,0">
         <!-- #467: mirror the Home "using a custom config" card here, so the use of a config that
              overrides OTD's vetted built-in is obvious right where the tablet is set up. First,
@@ -101,7 +120,7 @@
             </Grid>
         </ctrl:Alert>
 
-        <!-- Three columns: what the tablet is, the three choices, and what apps get as a result. -->
+        <!-- Three columns: what the tablet is, its configuration, and what apps get as a result. -->
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
             <!-- What the tablet is: its specifications, and the area of it that is mapped. -->
             <StackPanel Grid.Column="0">
@@ -141,10 +160,11 @@
                     </Grid>
                 </StackPanel>
             </StackPanel>
-            <!-- How the pen moves, presses and reaches Windows: the three choices, one under another. -->
-            <StackPanel Grid.Column="1">
+            <!-- How the pen moves, presses and reaches Windows: three labelled dropdowns under one heading. -->
+            <StackPanel Grid.Column="1" x:Name="Configuration">
+                <TextBlock Text="configuration" Classes="Display section" Margin="0,0,0,12" />
                 <StackPanel x:Name="Movement">
-                    <TextBlock Text="movement" Classes="Display section" Margin="0,0,0,12" />
+                    <TextBlock x:Name="MovementLabel" Text="Movement" Classes="choiceLabel" />
                     <ctrl:ChoiceDropdown x:Name="MovementPicker">
                         <StackPanel>
                             <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
@@ -152,8 +172,8 @@
                         </StackPanel>
                     </ctrl:ChoiceDropdown>
                 </StackPanel>
-                <StackPanel x:Name="Pressing" Margin="0,22,0,0" IsVisible="{Binding CanDisableWindowsInk}">
-                    <TextBlock Text="pressing" Classes="Display section" Margin="0,0,0,12" />
+                <StackPanel x:Name="Pressing" Margin="0,16,0,0" IsVisible="{Binding CanDisableWindowsInk}">
+                    <TextBlock x:Name="PressingLabel" Text="Pressing" Classes="choiceLabel" />
                     <ctrl:ChoiceDropdown x:Name="PressingPicker">
                         <StackPanel>
                             <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
@@ -161,8 +181,8 @@
                         </StackPanel>
                     </ctrl:ChoiceDropdown>
                 </StackPanel>
-                <StackPanel x:Name="PenOutput" Margin="0,22,0,0" IsVisible="{Binding CanDisableWindowsInk}">
-                    <TextBlock Text="pen output" Classes="Display section" Margin="0,0,0,12" />
+                <StackPanel x:Name="PenOutput" Margin="0,16,0,0" IsVisible="{Binding CanDisableWindowsInk}">
+                    <TextBlock x:Name="PenOutputLabel" Text="Pen output" Classes="choiceLabel" />
                     <ctrl:ChoiceDropdown x:Name="PenOutputPicker">
                         <StackPanel>
                             <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
@@ -171,15 +191,18 @@
                     </ctrl:ChoiceDropdown>
                 </StackPanel>
             </StackPanel>
-            <!-- What apps get as a result of the three choices, with what that rests on. Off Windows it doesn't apply. -->
-            <StackPanel Grid.Column="2" IsVisible="{Binding CanDisableWindowsInk}">
-                <!-- The result of the three choices, and what it rests on. -->
-                <StackPanel x:Name="AppsGet" Grid.IsSharedSizeScope="True"
-                            IsVisible="{Binding CanDisableWindowsInk}">
-                    <TextBlock Text="what your apps get" Classes="Display section" Margin="0,0,0,8" />
+            <!-- What apps get as a result of the configuration, and the plugins and drivers that rests on. The two
+                 share one label width. Off Windows it doesn't apply. -->
+            <StackPanel Grid.Column="2" Grid.IsSharedSizeScope="True" IsVisible="{Binding CanDisableWindowsInk}">
+                <StackPanel x:Name="AppsGet">
+                    <TextBlock Text="features" Classes="Display section" Margin="0,0,0,8" />
                     <ItemsControl x:Name="AppsGetRows" ItemsSource="{Binding AppsGetFacts}" ItemTemplate="{StaticResource FactRow}" />
-                    <!-- What that rests on, in the same rows, a little apart. -->
-                    <ItemsControl x:Name="SetupRows" ItemsSource="{Binding OutputSetupFacts}" Margin="0,10,0,0">
+                    <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
+                </StackPanel>
+                <StackPanel x:Name="PluginsAndDrivers" Margin="0,22,0,0" IsVisible="{Binding HasOutputSetupFacts}">
+                    <TextBlock Text="plugins and drivers" Classes="Display section" Margin="0,0,0,8" />
+                    <ItemsControl x:Name="SetupRows" ItemsSource="{Binding OutputSetupFacts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,0,0,6">
@@ -197,8 +220,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
-                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
                 </StackPanel>
             </StackPanel>
         </Grid>

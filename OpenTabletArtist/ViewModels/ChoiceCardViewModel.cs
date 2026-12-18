@@ -4,15 +4,23 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// One choice drawn as a radio card: a title and the line that explains it, both always in view. The tablet's output
-/// tab is made of these. Display-only: a click runs <see cref="Command"/> with <see cref="Key"/>, and the saved
+/// One choice drawn as a radio card: a title, the line that explains it, and optionally a short list of what does
+/// and doesn't work with it. The tablet's basics page is made of these. Display-only: a click runs <see cref="Command"/> with <see cref="Key"/>, and the saved
 /// setting decides which card is lit. Two-way radio buttons fought each other into an apply and reload loop.
 /// </summary>
-public sealed class ChoiceCardViewModel(string key, string title, string description, ICommand command) : ObservableObject
+public sealed class ChoiceCardViewModel(string key, string title, string description, ICommand command,
+    IReadOnlyList<string>? notes = null) : ObservableObject
 {
     public string Key { get; } = key;
     public string Title { get; } = title;
     public string Description { get; } = description;
+
+    /// <summary>Bullet points under the description; empty for most cards.</summary>
+    public IReadOnlyList<string> Notes { get; } = notes ?? [];
+    public bool HasNotes => Notes.Count > 0;
+
+    /// <summary>What a screen reader hears after the title: the description, then each note.</summary>
+    public string HelpText => string.Join(" ", [Description, .. Notes.Select(n => n.EndsWith('.') ? n : n + ".")]);
     public ICommand Command { get; } = command;
 
     public bool IsSelected { get; private set; }

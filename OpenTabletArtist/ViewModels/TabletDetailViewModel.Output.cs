@@ -30,8 +30,8 @@ public partial class TabletDetailViewModel
     public ChoiceCardViewModel WindowsInkCard => _windowsInkCard ??= new("winink", PenOutputStatus.WindowsInkName,
         "The proven method. Requires VMulti.", SelectPenMethodCommand);
     public ChoiceCardViewModel PenPointerCard => _penPointerCard ??= new("penpointer", PenOutputStatus.PenPointerName,
-        "Needs no driver, but is newer. Absolute only, and pen buttons set to a mouse click or scroll don't work.",
-        SelectPenMethodCommand);
+        "The new method. Does not require VMulti.", SelectPenMethodCommand,
+        ["Movement: Normal mode only", "Pen buttons: scroll not supported"]);
 
     // Made on first use, because each needs its command, which a field initializer can't reach.
     private ChoiceCardViewModel? _normalMovementCard, _mouseLikeMovementCard, _pressNormallyCard, _pressLikeMouseCard,
@@ -59,6 +59,7 @@ public partial class TabletDetailViewModel
         OnPropertyChanged(nameof(HasOutputStatus));
         OnPropertyChanged(nameof(AppsGetFacts));
         OnPropertyChanged(nameof(OutputSetupFacts));
+        OnPropertyChanged(nameof(HasOutputSetupFacts));
     }
 
     /// <summary>Set by the shell; null where there is nowhere to go.</summary>
@@ -97,6 +98,8 @@ public partial class TabletDetailViewModel
         _ => OutputSetup(null),
     };
 
+    public bool HasOutputSetupFacts => OutputSetupFacts.Count > 0;
+
     /// <remarks>OTD loads every installed plugin; there is no switch to enable one. "In use" means the tablet is on its output mode.
     /// <paramref name="other"/> is the method the tablet isn't on: its plugin is shown as installed or not, never as
     /// in use, and never marked as a problem, since this tablet doesn't need it.</remarks>
@@ -119,7 +122,7 @@ public partial class TabletDetailViewModel
         return facts;
     }
 
-    /// <summary>The sentence under "what your apps get": why a choice above is dimmed, or that this PC isn't ready
+    /// <summary>The sentence under "features": why a choice above is dimmed, or that this PC isn't ready
     /// for the method picked. Empty when there is nothing to explain.</summary>
     public string OutputStatus => OutputStatusFor(PenMethod, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported,
         PenMethodReady);

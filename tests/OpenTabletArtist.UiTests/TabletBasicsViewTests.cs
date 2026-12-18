@@ -22,8 +22,9 @@ using Xunit;
 
 namespace OpenTabletArtist.UiTests;
 
-/// <summary>The tablet page's basics tab (#1127) as drawn: three choices, each a dropdown that opens to its cards, one lit
-/// in each; what the tablet is; and what apps receive as a result.</summary>
+/// <summary>The tablet page's basics tab (#1127) as drawn: three choices under one heading, each a labelled dropdown that
+/// opens to its cards, one lit in each; what the tablet is; the features apps receive as a result, and the plugins and
+/// drivers that rests on.</summary>
 public class TabletBasicsViewTests
 {
     private const string NativeAbsolute = "OpenTabletDriver.Desktop.Output.AbsoluteMode";
@@ -50,6 +51,17 @@ public class TabletBasicsViewTests
         vm.TabletFeatures = TabletAboutFacts.BuildFeatures(info, MeasurementUnits.Metric);
         vm.ActiveAreaFacts = TabletAboutFacts.BuildActiveAreaFacts(info, MeasurementUnits.Metric);
         vm.ShowActiveArea(info, MeasurementUnits.Metric);
+        return vm;
+    }
+
+    /// <summary>The PC's pen output status, which the plugins and drivers rows come from.</summary>
+    private static TabletDetailViewModel WithPcStatus(TabletDetailViewModel vm)
+    {
+        vm.PcPenOutput = new PenOutputStatusViewModel(new object(), new object(),
+            snapshot: () => new HealthSnapshot
+            {
+                WinInkInstalled = true, VMultiInstalled = false, PenPointerInstalled = false, PenPointerSupported = true,
+            }, vmulti: () => null);
         return vm;
     }
 
@@ -100,19 +112,22 @@ public class TabletBasicsViewTests
     {
         if (!OperatingSystem.IsWindows()) return;       // elsewhere only movement applies
         using var errors = BindingErrors.Capture();
-        var vm = Connected(PenOutput.WinInkAbsoluteModePath);
+        var vm = WithPcStatus(Connected(PenOutput.WinInkAbsoluteModePath));
         vm.IsConfigOverride = true;     // the notice too
         var (window, view) = Show(vm, width);
         errors.AssertNone(nameof(TabletBasicsView));
 
         Assert.All(Pickers, p => Assert.True(Picker(view, p).IsEffectivelyVisible));
         Assert.All(Cards, c => Assert.Null(TopLevel.GetTopLevel(Card(view, c))));      // not on screen until a dropdown opens
-        // Three columns: what the tablet is; movement, pressing and pen output, one under another; what apps get.
+        // Three columns: what the tablet is; movement, pressing and pen output, one under another; the features, with the
+        // plugins and drivers under them.
         double X(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.X;
         double Y(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.Y;
         Assert.Equal(X("AboutTablet"), X("ActiveArea"));
         Assert.Equal(X("Movement"), X("Pressing"));
         Assert.Equal(X("Movement"), X("PenOutput"));
+        Assert.Equal(X("AppsGet"), X("PluginsAndDrivers"));
+        Assert.True(Y("AppsGet") < Y("PluginsAndDrivers"));
         Assert.True(X("AboutTablet") < X("Movement") && X("Movement") < X("AppsGet"));
         Assert.True(Y("AboutTablet") < Y("ActiveArea") && Y("Movement") < Y("Pressing") && Y("Pressing") < Y("PenOutput"));
         Assert.Equal(X("Movement"), X("MovementPicker"));
@@ -120,7 +135,7 @@ public class TabletBasicsViewTests
         foreach (var text in view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
             Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
         // Bounds say nothing about a neighbour drawn over it, so each section must end inside its third.
-        foreach (var name in new[] { "AboutTablet", "ActiveArea", "Movement", "Pressing", "PenOutput", "AppsGet" })
+        foreach (var name in new[] { "AboutTablet", "ActiveArea", "Movement", "Pressing", "PenOutput", "AppsGet", "PluginsAndDrivers" })
         {
             var column = view.FindControl<StackPanel>(name)!;
             foreach (var part in column.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible))
@@ -148,6 +163,49 @@ public class TabletBasicsViewTests
         window.Close();
     }
 
+    /// <summary>The middle column has one heading; each dropdown under it has a label. The right column's two sections are
+    /// headed "features" and "plugins and drivers".</summary>
+    [AvaloniaFact]
+    public void TheChoicesShareOneHeading_AndEachHasALabel()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var (window, view) = Show(WithPcStatus(Connected(PenOutput.WinInkAbsoluteModePath)));
+        string[] Headings(string panel) => view.FindControl<StackPanel>(panel)!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("section") && t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
+
+        Assert.Equal(["configuration"], Headings("Configuration"));
+        Assert.Equal(["features"], Headings("AppsGet"));
+        Assert.Equal(["plugins and drivers"], Headings("PluginsAndDrivers"));
+        foreach (var (label, picker) in new[] { ("MovementLabel", "MovementPicker"), ("PressingLabel", "PressingPicker"), ("PenOutputLabel", "PenOutputPicker") })
+        {
+            var text = view.FindControl<TextBlock>(label)!;
+            Assert.True(text.IsEffectivelyVisible);
+            Assert.True(text.TranslatePoint(default, view)!.Value.Y < Picker(view, picker).TranslatePoint(default, view)!.Value.Y);
+        }
+        Assert.Equal(["Movement", "Pressing", "Pen output"],
+            new[] { "MovementLabel", "PressingLabel", "PenOutputLabel" }.Select(n => view.FindControl<TextBlock>(n)!.Text));
+        window.Close();
+    }
+
+    /// <summary>The Pen Pointer card lists what does and doesn't work with it, as bullets under its line; the Windows Ink
+    /// card has no list.</summary>
+    [AvaloniaFact]
+    public void ThePenPointerCard_ListsItsLimits()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath));
+        var picker = Picker(view, "PenOutputPicker");
+        picker.IsDropDownOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        string[] Texts(string card) => Card(view, card).GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
+
+        Assert.Equal(["Windows Pen Pointer", "The new method. Does not require VMulti.",
+            "\u2022", "Movement: Normal mode only", "\u2022", "Pen buttons: scroll not supported"], Texts("PenPointerCard"));
+        Assert.Equal(["Windows Ink (VMulti)", "The proven method. Requires VMulti."], Texts("WindowsInkCard"));
+        window.Close();
+    }
+
     /// <summary>The page fills the default window, so a notice under the facts would be out of sight.</summary>
     [AvaloniaFact]
     public void TheCustomConfigNotice_IsAboveTheChoices_AndOnlyThereWhenItApplies()
@@ -171,7 +229,7 @@ public class TabletBasicsViewTests
     public void InTheDefaultWindow_NothingNeedsScrolling()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var vm = Connected(PenOutput.WinInkAbsoluteModePath, height: 205);
+        var vm = WithPcStatus(Connected(PenOutput.WinInkAbsoluteModePath, height: 205));
         vm.TabletFeatures = vm.TabletFeatures.Take(5).ToArray();
         var (window, view) = Show(vm, 1052);
         double height = ((Control)view.Content!).DesiredSize.Height;
@@ -278,6 +336,7 @@ public class TabletBasicsViewTests
 
         Assert.Equal(["No", "No", "No"], Values());
         Assert.Equal("Pen output is off because pressing like a mouse sends clicks only.", view.FindControl<TextBlock>("Status")!.Text);
+        Assert.False(view.FindControl<StackPanel>("PluginsAndDrivers")!.IsEffectivelyVisible);     // no method, nothing it rests on
         window.Close();
     }
 
@@ -298,13 +357,8 @@ public class TabletBasicsViewTests
     public void WhatTheMethodRestsOn_IsInRows_InLineWithTheOthers()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var vm = Vm(PenOutput.WinInkAbsoluteModePath);
-        vm.PcPenOutput = new PenOutputStatusViewModel(new object(), new object(),
-            snapshot: () => new HealthSnapshot
-            {
-                WinInkInstalled = true, VMultiInstalled = false, PenPointerInstalled = false, PenPointerSupported = true,
-            }, vmulti: () => null);
-        var (window, view) = Show(vm);
+        var (window, view) = Show(WithPcStatus(Vm(PenOutput.WinInkAbsoluteModePath)));
+        Assert.True(view.FindControl<StackPanel>("PluginsAndDrivers")!.IsEffectivelyVisible);
         var rows = view.FindControl<ItemsControl>("SetupRows")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
 
         Assert.Equal(["Windows Ink plugin", "Pen Pointer plugin", "VMulti driver"],
