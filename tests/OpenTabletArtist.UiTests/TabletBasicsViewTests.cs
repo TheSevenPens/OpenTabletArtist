@@ -224,11 +224,11 @@ public class TabletBasicsViewTests
         var (window, view) = Show(vm);
         var rows = view.FindControl<ItemsControl>("SetupRows")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
 
-        Assert.Equal(["Windows Ink plugin", "VMulti driver", "Pen Pointer plugin"],
+        Assert.Equal(["Windows Ink plugin", "Pen Pointer plugin", "VMulti driver"],
             rows.Where(t => Grid.GetColumn(t) == 0).Select(t => t.Text));
         var values = rows.Where(t => t.Name == "Value").ToArray();
         Assert.Equal(["Installed, in use", "Not installed", "Not installed"], values.Select(t => t.Text));
-        Assert.Equal([false, true, false], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
+        Assert.Equal([false, false, true], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
         var pressure = view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>().First(t => Grid.GetColumn(t) == 2);
         Assert.Equal(pressure.TranslatePoint(default, view)!.Value.X, values[0].TranslatePoint(default, view)!.Value.X);
         window.Close();

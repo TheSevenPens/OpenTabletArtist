@@ -105,8 +105,7 @@ public partial class TabletDetailViewModel
         var facts = new List<PenOutputStatusLine>();
         if (status?.Plugin is { } plugin)
             facts.Add(plugin.Ok == true ? plugin with { Value = "Installed, in use" } : plugin);
-        if (status?.Driver is { } driver) facts.Add(driver);
-        if (status != null) facts.AddRange(status.Lines.Where(l => l.IsProblem));
+        // The other plugin straight after this one, so the two plugins read together; the driver comes after them.
         if (other?.Plugin is { } otherPlugin)
             facts.Add(otherPlugin with
             {
@@ -115,6 +114,8 @@ public partial class TabletDetailViewModel
                     : otherPlugin.Value,
                 Ok = null,
             });
+        if (status?.Driver is { } driver) facts.Add(driver);
+        if (status != null) facts.AddRange(status.Lines.Where(l => l.IsProblem));
         return facts;
     }
 
