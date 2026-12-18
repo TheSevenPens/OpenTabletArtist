@@ -65,7 +65,7 @@ public class TabletBasicsViewTests
     [AvaloniaTheory]
     [InlineData(1232)]
     [InlineData(752)]       // the smallest window
-    public void AllSixChoices_AreInView_InThreeColumns_AndNothingIsCutOff(double width)
+    public void AllSixChoices_AreInView_InTheirColumns_AndNothingIsCutOff(double width)
     {
         if (!OperatingSystem.IsWindows()) return;       // elsewhere only movement applies
         using var errors = BindingErrors.Capture();
@@ -75,11 +75,19 @@ public class TabletBasicsViewTests
         errors.AssertNone(nameof(TabletBasicsView));
 
         Assert.All(Cards, c => Assert.True(Card(view, c).IsEffectivelyVisible));
-        Assert.Equal(3, Cards.Select(c => Card(view, c).TranslatePoint(default, view)!.Value.X).Distinct().Count());
+        // Three columns: what the tablet is, then movement over pressing, then pen output over what apps get.
+        double X(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.X;
+        double Y(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.Y;
+        Assert.Equal(X("AboutTablet"), X("ActiveArea"));
+        Assert.Equal(X("Movement"), X("Pressing"));
+        Assert.Equal(X("PenOutput"), X("AppsGet"));
+        Assert.True(X("AboutTablet") < X("Movement") && X("Movement") < X("PenOutput"));
+        Assert.True(Y("AboutTablet") < Y("ActiveArea") && Y("Movement") < Y("Pressing") && Y("PenOutput") < Y("AppsGet"));
+        Assert.Equal(2, Cards.Select(c => Card(view, c).TranslatePoint(default, view)!.Value.X).Distinct().Count());
         foreach (var text in view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
             Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
-        // Bounds say nothing about a neighbour drawn over it, so each lower column must end inside its third.
-        foreach (var name in new[] { "AboutTablet", "ActiveArea", "AppsGet" })
+        // Bounds say nothing about a neighbour drawn over it, so each section must end inside its third.
+        foreach (var name in new[] { "AboutTablet", "ActiveArea", "Movement", "Pressing", "PenOutput", "AppsGet" })
         {
             var column = view.FindControl<StackPanel>(name)!;
             foreach (var part in column.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible))
