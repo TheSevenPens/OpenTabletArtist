@@ -46,12 +46,14 @@ public static class TabletAboutFacts
     // units the app is set to, like the area's measurements: lines per millimetre or lines per inch, not both.
     public static IReadOnlyList<TabletFact> BuildFeatures(TabletAboutInfo a, MeasurementUnits units)
     {
+        // Resolution and pressure are written as plain numbers, as tablet makers and artists write them: 5080 LPI
+        // and 8191, not 5,080 and 8,191.
+        static string Plain<T>(T? n) where T : struct, System.IFormattable => n!.Value.ToString(null, CultureInfo.InvariantCulture);
         var facts = new System.Collections.Generic.List<TabletFact>();
         if (units == MeasurementUnits.Imperial ? a.Lpi is > 0 : a.LpMm is > 0)
             facts.Add(new("Digitizer resolution",
-                units == MeasurementUnits.Imperial ? $"{a.Lpi:N0} LPI" : $"{a.LpMm:N0} LPmm"));
-        // Pressure is written as a plain number, as tablet makers and artists write it: 8191, not 8,191.
-        if (a.MaxPressure is > 0) facts.Add(new("Pressure levels", a.MaxPressure.Value.ToString(CultureInfo.InvariantCulture)));
+                units == MeasurementUnits.Imperial ? $"{Plain(a.Lpi)} LPI" : $"{Plain(a.LpMm)} LPmm"));
+        if (a.MaxPressure is > 0) facts.Add(new("Pressure levels", Plain(a.MaxPressure)));
         if (a.PenButtons is { } pb) facts.Add(new("Pen buttons", pb.ToString()));
         if (a.ExpressKeys is > 0) facts.Add(new("Buttons", a.ExpressKeys!.Value.ToString()));
         if (a.MouseButtons is > 0) facts.Add(new("Mouse buttons", a.MouseButtons!.Value.ToString()));
