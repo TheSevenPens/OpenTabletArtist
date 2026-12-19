@@ -111,7 +111,9 @@
                         <Popup x:Name="PART_Popup" PlacementTarget="{Binding #PART_Toggle}" Placement="BottomEdgeAlignedLeft"
                                VerticalOffset="4" IsLightDismissEnabled="True"
                                IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                            <Border Width="{Binding #PART_Toggle.Bounds.Width}" Padding="10,10,10,0"
+                            <!-- As wide as ListWidth asks, and never narrower than the closed box. -->
+                            <Border MinWidth="{Binding #PART_Toggle.Bounds.Width}" Width="{TemplateBinding ListWidth}"
+                                    Padding="10,10,10,0"
                                     BorderThickness="1" BorderBrush="{DynamicResource GlassBorderBrush}"
                                     Background="{DynamicResource BgBaseBrush}" BoxShadow="0 6 18 0 #33000000">
                                 <ContentPresenter Content="{TemplateBinding Content}" />

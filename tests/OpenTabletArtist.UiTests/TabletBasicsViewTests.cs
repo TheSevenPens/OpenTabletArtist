@@ -44,8 +44,18 @@ public class TabletBasicsViewTests
         var vm = Vm(mode);
         var info = new TabletAboutInfo
         {
-            Name = "Wacom PTH-860", WidthMm = 311.5f, HeightMm = height, LpMm = 200, Lpi = 5080, MaxPressure = 8191,
-            PenButtons = 2, ExpressKeys = 8, MouseButtons = 5, WheelCount = 1, StripCount = 2, HasTouch = true,
+            Name = "Wacom PTH-860",
+            WidthMm = 311.5f,
+            HeightMm = height,
+            LpMm = 200,
+            Lpi = 5080,
+            MaxPressure = 8191,
+            PenButtons = 2,
+            ExpressKeys = 8,
+            MouseButtons = 5,
+            WheelCount = 1,
+            StripCount = 2,
+            HasTouch = true,
         };
         vm.TabletFacts = TabletAboutFacts.BuildFacts(info);
         vm.TabletFeatures = TabletAboutFacts.BuildFeatures(info, MeasurementUnits.Metric);
@@ -60,7 +70,10 @@ public class TabletBasicsViewTests
         vm.PcPenOutput = new PenOutputStatusViewModel(new object(), new object(),
             snapshot: () => new HealthSnapshot
             {
-                WinInkInstalled = true, VMultiInstalled = false, PenPointerInstalled = false, PenPointerSupported = true,
+                WinInkInstalled = true,
+                VMultiInstalled = false,
+                PenPointerInstalled = false,
+                PenPointerSupported = true,
             }, vmulti: () => null);
         return vm;
     }
@@ -119,30 +132,34 @@ public class TabletBasicsViewTests
 
         Assert.All(Pickers, p => Assert.True(Picker(view, p).IsEffectivelyVisible));
         Assert.All(Cards, c => Assert.Null(TopLevel.GetTopLevel(Card(view, c))));      // not on screen until a dropdown opens
-        // Three columns: what the tablet is; movement, pressing and pen output, one under another; the features, with the
-        // plugins and drivers under them.
+        // Three columns: what the tablet is; movement, pressing and pen output, one under another, with the plugins and
+        // drivers they rest on under them; and the features.
         double X(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.X;
         double Y(string name) => view.FindControl<Control>(name)!.TranslatePoint(default, view)!.Value.Y;
         Assert.Equal(X("AboutTablet"), X("ActiveArea"));
         Assert.Equal(X("Movement"), X("Pressing"));
         Assert.Equal(X("Movement"), X("PenOutput"));
-        Assert.Equal(X("AppsGet"), X("PluginsAndDrivers"));
-        Assert.True(Y("AppsGet") < Y("PluginsAndDrivers"));
+        Assert.Equal(X("Movement"), X("PluginsAndDrivers"));
+        Assert.True(Y("PenOutput") < Y("PluginsAndDrivers"));
         Assert.True(X("AboutTablet") < X("Movement") && X("Movement") < X("AppsGet"));
         Assert.True(Y("AboutTablet") < Y("ActiveArea") && Y("Movement") < Y("Pressing") && Y("Pressing") < Y("PenOutput"));
-        Assert.Equal(X("Movement"), X("MovementPicker"));
-        Assert.Equal(X("PenOutput"), X("PenOutputPicker"));
+        // Each label sits on its dropdown's left, and the three dropdowns line up at one width.
+        Assert.All(Pickers, p => Assert.Equal(X("MovementPicker"), X(p)));
+        Assert.All(Pickers, p => Assert.Equal(Picker(view, "MovementPicker").Bounds.Width, Picker(view, p).Bounds.Width));
+        Assert.True(X("Movement") < X("MovementPicker"));
         foreach (var text in view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
             Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
         // Bounds say nothing about a neighbour drawn over it, so each section must end inside its third.
         foreach (var name in new[] { "AboutTablet", "ActiveArea", "Movement", "Pressing", "PenOutput", "AppsGet", "PluginsAndDrivers" })
         {
-            var column = view.FindControl<StackPanel>(name)!;
+            var column = view.FindControl<Control>(name)!;
             foreach (var part in column.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible))
                 Assert.True(part.TranslatePoint(new Point(part.Bounds.Width, 0), column)!.Value.X <= column.Bounds.Width + 1,
                     $"{name} runs over: {part} {(part as TextBlock)?.Text}");
         }
-        // Open, each shows its two cards in full, each card at least as wide as the closed box.
+        // Open, each shows its two cards in full, in a list at least as wide as the closed box and wide enough that the
+        // cards read easily: no bullet wraps, and no wrapped line leaves one word on a line of its own.
+        var listWidths = new System.Collections.Generic.HashSet<double>();
         foreach (var name in Pickers)
         {
             var picker = Picker(view, name);
@@ -151,20 +168,28 @@ public class TabletBasicsViewTests
             Assert.All(picker.Choices, c =>
             {
                 Assert.True(c.IsEffectivelyVisible);
-                // As wide as the closed box, less the panel's padding and border: no wider, or the right-hand column's
-                // panel runs off the window.
-                Assert.InRange(c.Bounds.Width, picker.Bounds.Width - 24, picker.Bounds.Width - 20);
+                // At least as wide as the closed box, less the panel's padding and border.
+                Assert.True(c.Bounds.Width >= picker.Bounds.Width - 24, $"{name}: narrower than its box");
                 foreach (var text in c.GetVisualDescendants().OfType<TextBlock>())
+                {
                     Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
+                    var lines = text.TextLayout.TextLines;
+                    if (text.Text is not { } t || lines.Count < 2) continue;
+                    Assert.False(text.FindAncestorOfType<ItemsControl>() != null, $"a bullet wraps: {t}");
+                    var last = t.Substring(lines[^1].FirstTextSourceIndex).Trim();
+                    Assert.True(last.Contains(' '), $"one word on its own line: {t}");
+                }
             });
+            listWidths.Add(picker.Choices[0].Bounds.Width);
             picker.IsDropDownOpen = false;
             Dispatcher.UIThread.RunJobs();
         }
+        Assert.Single(listWidths);      // the three lists open to one width
         window.Close();
     }
 
-    /// <summary>The middle column has one heading; each dropdown under it has a label. The right column's two sections are
-    /// headed "features" and "plugins and drivers".</summary>
+    /// <summary>The middle column has one heading; each dropdown under it has a label on the same row, to its left. Under
+    /// them are the plugins and drivers, and the right column is headed "features".</summary>
     [AvaloniaFact]
     public void TheChoicesShareOneHeading_AndEachHasALabel()
     {
@@ -173,14 +198,18 @@ public class TabletBasicsViewTests
         string[] Headings(string panel) => view.FindControl<StackPanel>(panel)!.GetVisualDescendants().OfType<TextBlock>()
             .Where(t => t.Classes.Contains("section") && t.IsEffectivelyVisible).Select(t => t.Text!).ToArray();
 
-        Assert.Equal(["configuration"], Headings("Configuration"));
+        Assert.Equal(["configuration", "plugins and drivers"], Headings("Configuration"));
         Assert.Equal(["features"], Headings("AppsGet"));
         Assert.Equal(["plugins and drivers"], Headings("PluginsAndDrivers"));
         foreach (var (label, picker) in new[] { ("MovementLabel", "MovementPicker"), ("PressingLabel", "PressingPicker"), ("PenOutputLabel", "PenOutputPicker") })
         {
             var text = view.FindControl<TextBlock>(label)!;
             Assert.True(text.IsEffectivelyVisible);
-            Assert.True(text.TranslatePoint(default, view)!.Value.Y < Picker(view, picker).TranslatePoint(default, view)!.Value.Y);
+            var p = Picker(view, picker);
+            var at = text.TranslatePoint(new Point(text.Bounds.Width, text.Bounds.Height / 2), view)!.Value;
+            var box = p.TranslatePoint(default, view)!.Value;
+            Assert.True(at.X < box.X, $"{label} isn't left of its dropdown");
+            Assert.InRange(at.Y, box.Y, box.Y + p.Bounds.Height);     // on the dropdown's row
         }
         Assert.Equal(["Movement", "Pressing", "Pen output"],
             new[] { "MovementLabel", "PressingLabel", "PenOutputLabel" }.Select(n => view.FindControl<TextBlock>(n)!.Text));
@@ -335,9 +364,13 @@ public class TabletBasicsViewTests
 
         Pick(window, view, "PressLikeMouseCard");
 
-        Assert.Equal(["No", "No", "No"], Values());
+        Assert.Equal(["No", "None", "No", "No", "No", "Mouse clicks only", "Yes", "Yes"], Values());
         Assert.Equal("Pen output is off because pressing like a mouse sends clicks only.", view.FindControl<TextBlock>("Status")!.Text);
         Assert.False(view.FindControl<StackPanel>("PluginsAndDrivers")!.IsEffectivelyVisible);     // no method, nothing it rests on
+
+        Pick(window, view, "MouseLikeMovementCard");
+
+        Assert.Equal("No (needs Normal movement)", Values()[^1]);       // the display mapping
         window.Close();
     }
 
@@ -352,7 +385,7 @@ public class TabletBasicsViewTests
         window.Close();
     }
 
-    /// <summary>The plugin and the driver are rows like the ones above them: the states line up, and one that is wrong is
+    /// <summary>The plugin and the driver are rows under the configuration: their states line up, and one that is wrong is
     /// marked. On Windows Ink the Pen Pointer plugin follows, since rotation needs it, and is never marked.</summary>
     [AvaloniaFact]
     public void WhatTheMethodRestsOn_IsInRows_InLineWithTheOthers()
@@ -367,8 +400,10 @@ public class TabletBasicsViewTests
         var values = rows.Where(t => t.Name == "Value").ToArray();
         Assert.Equal(["Installed, in use", "Not installed", "Not installed"], values.Select(t => t.Text));
         Assert.Equal([false, false, true], rows.Where(t => t.Classes.Contains("warning")).Select(t => t.IsVisible));
-        var pressure = view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>().First(t => Grid.GetColumn(t) == 2);
-        Assert.Equal(pressure.TranslatePoint(default, view)!.Value.X, values[0].TranslatePoint(default, view)!.Value.X);
+        // Every row starts its state at one place: the mark where there is one, otherwise the state itself.
+        var starts = rows.Where(t => Grid.GetColumn(t) > 0 && t.IsVisible).GroupBy(t => t.Parent)
+            .Select(g => g.Min(t => t.TranslatePoint(default, view)!.Value.X));
+        Assert.Single(starts.Distinct());
         window.Close();
     }
 }

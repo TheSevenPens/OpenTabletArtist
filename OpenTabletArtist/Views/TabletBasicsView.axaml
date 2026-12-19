@@ -71,15 +71,18 @@
         <Style Selector="RadioButton.choice:disabled">
             <Setter Property="Opacity" Value="0.5" />
         </Style>
-        <!-- The label over each of the configuration's dropdowns. -->
+        <!-- The label beside each of the configuration's dropdowns. -->
         <Style Selector="TextBlock.choiceLabel">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
+        <!-- The three dropdowns open to one width, wider than their boxes, so every line of a card fits on one line
+             and the three lists match. -->
+        <x:Double x:Key="ChoiceListWidth">500</x:Double>
         <!-- One fact: label, then value, the labels of a list sharing one width. -->
         <DataTemplate x:Key="FactRow">
             <Grid Margin="0,0,0,6">
@@ -96,8 +99,8 @@
     </UserControl.Resources>
 
     <!-- The tablet's setup and what it is, on one page (#1127), in three columns: what the tablet is on the left, its
-         configuration in the middle (how the pen moves, presses and reaches Windows), and on the right the features
-         apps get as a result, over the plugins and drivers that rests on. Each choice is a dropdown that opens to cards
+         configuration in the middle (how the pen moves, presses and reaches Windows) over the plugins and drivers it
+         rests on, and on the right the features apps get as a result. Each choice is a dropdown that opens to cards
          explaining its options. Off Windows only movement applies: the driver's own output is the only one there, and
          the right column is empty. -->
     <StackPanel Margin="0,6,0,0">
@@ -160,47 +163,60 @@
                     </Grid>
                 </StackPanel>
             </StackPanel>
-            <!-- How the pen moves, presses and reaches Windows: three labelled dropdowns under one heading. -->
+            <!-- How the pen moves, presses and reaches Windows: three dropdowns under one heading, each with its label on
+                 its left. The labels share one width, so the three dropdowns line up at the same width. Under them, the
+                 plugins and drivers the configuration rests on. -->
             <StackPanel Grid.Column="1" x:Name="Configuration">
                 <TextBlock Text="configuration" Classes="Display section" Margin="0,0,0,12" />
-                <StackPanel x:Name="Movement">
-                    <TextBlock x:Name="MovementLabel" Text="Movement" Classes="choiceLabel" />
-                    <ctrl:ChoiceDropdown x:Name="MovementPicker">
-                        <StackPanel>
-                            <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
-                            <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
-                        </StackPanel>
-                    </ctrl:ChoiceDropdown>
-                </StackPanel>
-                <StackPanel x:Name="Pressing" Margin="0,16,0,0" IsVisible="{Binding CanDisableWindowsInk}">
-                    <TextBlock x:Name="PressingLabel" Text="Pressing" Classes="choiceLabel" />
-                    <ctrl:ChoiceDropdown x:Name="PressingPicker">
-                        <StackPanel>
-                            <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
-                            <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
-                        </StackPanel>
-                    </ctrl:ChoiceDropdown>
-                </StackPanel>
-                <StackPanel x:Name="PenOutput" Margin="0,16,0,0" IsVisible="{Binding CanDisableWindowsInk}">
-                    <TextBlock x:Name="PenOutputLabel" Text="Pen output" Classes="choiceLabel" />
-                    <ctrl:ChoiceDropdown x:Name="PenOutputPicker">
-                        <StackPanel>
-                            <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
-                            <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
-                        </StackPanel>
-                    </ctrl:ChoiceDropdown>
-                </StackPanel>
-            </StackPanel>
-            <!-- What apps get as a result of the configuration, and the plugins and drivers that rests on. The two
-                 share one label width. Off Windows it doesn't apply. -->
-            <StackPanel Grid.Column="2" Grid.IsSharedSizeScope="True" IsVisible="{Binding CanDisableWindowsInk}">
-                <StackPanel x:Name="AppsGet">
-                    <TextBlock Text="features" Classes="Display section" Margin="0,0,0,8" />
-                    <ItemsControl x:Name="AppsGetRows" ItemsSource="{Binding AppsGetFacts}" ItemTemplate="{StaticResource FactRow}" />
-                    <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
-                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
-                </StackPanel>
-                <StackPanel x:Name="PluginsAndDrivers" Margin="0,22,0,0" IsVisible="{Binding HasOutputSetupFacts}">
+                <Grid Grid.IsSharedSizeScope="True">
+                    <StackPanel Spacing="10">
+                        <Grid x:Name="Movement">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ChoiceLabel" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="MovementLabel" Text="Movement" Classes="choiceLabel" />
+                            <ctrl:ChoiceDropdown x:Name="MovementPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
+                                <StackPanel>
+                                    <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
+                                    <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
+                                </StackPanel>
+                            </ctrl:ChoiceDropdown>
+                        </Grid>
+                        <Grid x:Name="Pressing" IsVisible="{Binding CanDisableWindowsInk}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ChoiceLabel" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="PressingLabel" Text="Pressing" Classes="choiceLabel" />
+                            <ctrl:ChoiceDropdown x:Name="PressingPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
+                                <StackPanel>
+                                    <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
+                                    <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
+                                </StackPanel>
+                            </ctrl:ChoiceDropdown>
+                        </Grid>
+                        <Grid x:Name="PenOutput" IsVisible="{Binding CanDisableWindowsInk}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ChoiceLabel" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="PenOutputLabel" Text="Pen output" Classes="choiceLabel" />
+                            <ctrl:ChoiceDropdown x:Name="PenOutputPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
+                                <StackPanel>
+                                    <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
+                                    <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
+                                </StackPanel>
+                            </ctrl:ChoiceDropdown>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+                <!-- What the configuration rests on. Off Windows there is nothing to show. -->
+                <StackPanel x:Name="PluginsAndDrivers" Margin="0,22,0,0" Grid.IsSharedSizeScope="True"
+                            IsVisible="{Binding HasOutputSetupFacts}">
                     <TextBlock Text="plugins and drivers" Classes="Display section" Margin="0,0,0,8" />
                     <ItemsControl x:Name="SetupRows" ItemsSource="{Binding OutputSetupFacts}">
                         <ItemsControl.ItemTemplate>
@@ -220,6 +236,15 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+            <!-- What apps get as a result of the configuration. Off Windows it doesn't apply. -->
+            <StackPanel Grid.Column="2" Grid.IsSharedSizeScope="True" IsVisible="{Binding CanDisableWindowsInk}">
+                <StackPanel x:Name="AppsGet">
+                    <TextBlock Text="features" Classes="Display section" Margin="0,0,0,8" />
+                    <ItemsControl x:Name="AppsGetRows" ItemsSource="{Binding AppsGetFacts}" ItemTemplate="{StaticResource FactRow}" />
+                    <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
                 </StackPanel>
             </StackPanel>
         </Grid>

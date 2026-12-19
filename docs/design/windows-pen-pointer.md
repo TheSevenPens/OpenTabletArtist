@@ -420,11 +420,11 @@ SetDetectedTabletsToPenOutput(backend, filter: not opted out
 - **Tablet page:**
   - `ModePath(absolute, disable, backend)`. The backend is the tablet's own current pen method if it has
     one, otherwise the PC's. So a tablet on Windows Ink stays on Windows Ink when its direction changes.
-  - In relative mode on a Pen Pointer PC:
-    - the Pressing choice is disabled and the page says "Pressure and tilt are not available in relative
-      mode on this PC";
-    - going back to absolute restores Pen Pointer, even though the relative mode read as "presses like a
-      mouse".
+  - Pen Pointer has no relative mode, so in Mouse-like movement the Windows Pen Pointer choice is dimmed and
+    the page says "Windows Pen Pointer is off because it works with Normal movement only". The Features list
+    says the same from the other side: "Mouse-like movement: No (needs Windows Ink)" while on Pen Pointer.
+    Going back to absolute restores Pen Pointer, even though the relative mode read as "presses like a
+    mouse".
   - The Fix line names the mode it uses: "Pressure and tilt need the … output mode".
 - **Pen buttons:**
   - New hazards `MouseClickUnderPenPointer` and `ScrollUnderPenPointer`. OTD drops these bindings under
@@ -526,8 +526,10 @@ Phase 4 is still wanted before release, so that users can see and change the met
   and `BundleVerification` fails the release if the bundle does not match.
 - **Pen button expectations.** Users with mouse-click bindings lose them if they switch. Mitigation:
   no silent switch (decision 3), and binding hazards shown on the button cards.
-- **0–1024 pressure range.** Not a practical limit for drawing, but the docs and UI should not
-  suggest otherwise.
+- **0–1024 pressure range.** Not a practical limit for drawing. The tablet page's Features list shows
+  the range each method sends ("Pressure range: 0 to 1024", or "0 to 8191" on Windows Ink, both read from
+  the plugins), because people don't always know what range to expect. It is stated as a fact, without
+  calling it a limitation.
 
 ## Open questions
 
