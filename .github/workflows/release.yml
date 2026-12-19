@@ -186,7 +186,7 @@ jobs:
           Write-Host "Bundled the official OpenTabletDriver $otdTag daemon."
 
       # Bundle our pressure-curve OTD plugin so the app can install it into the daemon's plugin dir
-      # at runtime (PressurePluginInstaller looks for BundledPlugins/<folder>/ next to the app first).
+      # at runtime (BundledPluginSync looks for BundledPlugins/<folder>/ next to the app first).
       - name: Bundle the pen-dynamics plugin
         shell: pwsh
         run: |

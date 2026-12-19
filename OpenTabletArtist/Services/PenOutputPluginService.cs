@@ -52,29 +52,6 @@ public class PenOutputPluginService
     public string GetPluginDirectoryPath(string pluginDirectory) =>
         Path.Combine(pluginDirectory, PenOutput.PluginFolder(Backend));
 
-    /// <summary>
-    /// Downloads the official Plugin-Repository and returns the newest release of this plugin compatible
-    /// with the current OTD version. Returns a typed <see cref="PluginLookupResult"/> so callers can tell
-    /// a genuine "reached it, nothing compatible" from a network or parse failure, rather than every case
-    /// collapsing into null (#21).
-    /// </summary>
-    public async Task<PluginLookupResult> GetLatestCompatibleAsync()
-    {
-        try
-        {
-            var all = await PluginMetadataCollection.DownloadAsync();
-            var metadata = WinInkUpdateState.SelectNewestCompatible(all, OtdVersion, PluginName);
-            return metadata != null ? PluginLookupResult.Found(metadata) : PluginLookupResult.NoCompatibleRelease;
-        }
-        catch (Exception ex)
-        {
-            // Distinguish "couldn't reach the repo" from "reached it but couldn't read it" (#21). The typed
-            // result drops the exception detail, so keep it in the log for diagnosing a failing check.
-            AppLog.Warn($"{PluginName} plugin repository lookup failed.", ex);
-            return PluginLookupResult.FromException(ex);
-        }
-    }
-
     /// <summary>True if the installed plugin declares support for the current OTD version.</summary>
     public static bool IsCompatible(PluginMetadata metadata) =>
         metadata.IsSupportedBy(OtdVersion);

@@ -60,6 +60,11 @@ public enum RemediationArea
     /// <summary>One-click fix for the artist-pen-behavior bundle: re-enable Windows Ink + pen tip + pressure
     /// + tilt on the tablet in a single apply (#artist-pen-health).</summary>
     RestorePenBehavior,
+    /// <summary>Put the Windows Ink plugin bundled in the release back, whatever is installed now, and have the
+    /// daemon pick it up (docs/design/bundled-plugins.md). Acts; works offline.</summary>
+    RestoreWindowsInk,
+    /// <summary>The same for the Windows Pen Pointer plugin.</summary>
+    RestorePenPointer,
     /// <summary>Deep-link to a tablet's Pen page › tip &amp; eraser tab (the tip card: Default action or Disabled).</summary>
     TabletPenInputs,
     /// <summary>Deep-link to a tablet's Pen page › pressure tab (the Enabled / Disabled choice).</summary>
@@ -151,8 +156,7 @@ public sealed record TabletHealthInput(
     bool PenTipDisabled = false,     // the pen tip has no binding, so tapping does nothing (#493)
     bool PressureDisabled = false,   // BindingSettings.DisablePressure — flat, pressure-less strokes (#494)
     bool TiltDisabled = false, string? Id = null,      // BindingSettings.DisableTilt — apps receive no tilt
-    // The output mode is Windows Pen Pointer (OutputModeIsWinInk covers only the Windows Ink plugin's modes).
-    bool OutputModeIsPenPointer = false);
+    bool OutputModeIsPenPointer = false);  // the mode is Windows Pen Pointer (OutputModeIsWinInk covers only Windows Ink's)
 
 /// <summary>
 /// Snapshot of everything the health checks read. The Dashboard already holds all of this state, so it
@@ -243,6 +247,16 @@ public sealed record HealthInputs
     public bool? PenPointerInstalled { get; init; }
     /// <summary>The installed Windows Pen Pointer plugin doesn't declare support for the running driver version.</summary>
     public bool PenPointerVersionMismatch { get; init; }
+    /// <summary>The version of the Windows Ink plugin bundled in this release ("" when this build has none, as in a
+    /// development build). With none, there is nothing for a Fix to restore.</summary>
+    public string WinInkBundledVersion { get; init; } = "";
+    /// <summary>The installed Windows Ink plugin's version when it isn't the bundled one, so not the version OTA was
+    /// tested with ("" when it is, or either is unknown) (docs/design/bundled-plugins.md).</summary>
+    public string WinInkUntestedVersion { get; init; } = "";
+    /// <summary>The version of the Windows Pen Pointer plugin bundled in this release ("" when none).</summary>
+    public string PenPointerBundledVersion { get; init; } = "";
+    /// <summary>The installed Windows Pen Pointer plugin's version when it isn't the bundled one ("" otherwise).</summary>
+    public string PenPointerUntestedVersion { get; init; } = "";
     /// <summary>The daemon log says the Windows Pen Pointer device could not be created.</summary>
     public bool PenPointerFailed { get; init; }
     /// <summary>The daemon flagged a conflicting manufacturer tablet driver.</summary>
@@ -404,6 +418,34 @@ public static class HealthEvaluator
                 new Remediation("Clear", RemediationArea.DeveloperInducedWarning)));
         }
 
+        // --- A pen-output plugin that works but isn't the version bundled in this release, so OTA was never tested
+        //     with it (docs/design/bundled-plugins.md). Only when it is installed and supports the driver: a missing
+        //     or incompatible plugin already has a finding of its own. ---
+        if (i.IsWindows && i.DaemonConnected)
+        {
+            if (i.WinInkInstalled == true && !i.WinInkVersionMismatch && i.WinInkUntestedVersion.Length > 0)
+                issues.Add(UntestedPlugin("winink.untestedVersion", "Windows Ink",
+                    i.WinInkUntestedVersion, i.WinInkBundledVersion, RemediationArea.RestoreWindowsInk));
+            if (i.PenPointerInstalled == true && !i.PenPointerVersionMismatch && i.PenPointerUntestedVersion.Length > 0)
+                issues.Add(UntestedPlugin("penpointer.untestedVersion", "Windows Pen Pointer",
+                    i.PenPointerUntestedVersion, i.PenPointerBundledVersion, RemediationArea.RestorePenPointer));
+        }
+
+        // A plugin Fix puts the bundled version back, which only OTA's own daemon allows and only a build with a
+        // bundle can do. Otherwise the card offers Review, which opens the plugins page.
+        for (int n = 0; n < issues.Count; n++)
+        {
+            if (issues[n].Remediation is not { Area: RemediationArea.RestoreWindowsInk or RemediationArea.RestorePenPointer } fix)
+                continue;
+            bool ink = fix.Area == RemediationArea.RestoreWindowsInk;
+            bool canRestore = !i.ForeignDaemon && (ink ? i.WinInkBundledVersion : i.PenPointerBundledVersion).Length > 0;
+            if (!canRestore)
+                issues[n] = issues[n] with
+                {
+                    Remediation = new Remediation("Review", ink ? RemediationArea.WindowsInk : RemediationArea.PenPointer),
+                };
+        }
+
         issues.Sort((a, b) =>
         {
             int bySeverity = b.Severity.CompareTo(a.Severity);
@@ -411,6 +453,13 @@ public static class HealthEvaluator
         });
         return issues;
     }
+
+    private static HealthIssue UntestedPlugin(string id, string name, string installed, string bundled,
+        RemediationArea restore) => new(id, HealthSeverity.Recommendation,
+        $"{name} plugin isn't the version OpenTabletArtist was tested with",
+        $"OpenTabletDriver has the {name} plugin v{installed}. This version of OpenTabletArtist was tested with " +
+        $"v{bundled}.",
+        new Remediation("Fix", restore));
 
     private static OtdHealth.HealthSnapshot ToSnapshot(HealthInputs i) => new()
     {

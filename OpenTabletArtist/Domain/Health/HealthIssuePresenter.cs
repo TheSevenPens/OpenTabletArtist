@@ -44,11 +44,11 @@ internal static class HealthIssuePresenter
         HealthCheckCodes.WinInkNotInstalled => new HealthIssue("winink.notInstalled", Severity(f.Severity),
                 "Windows Ink plugin not installed",
                 "Tablets on Windows Ink need it for pressure and tilt",
-                new Remediation("Fix", RemediationArea.WindowsInk)),
+                new Remediation("Fix", RemediationArea.RestoreWindowsInk)),
         HealthCheckCodes.WinInkVersionMismatch => new HealthIssue("winink.versionMismatch", Severity(f.Severity),
                 "Windows Ink plugin may be incompatible",
                 "Not the plugin version OTA expected",
-                new Remediation("Fix", RemediationArea.WindowsInk)),
+                new Remediation("Fix", RemediationArea.RestoreWindowsInk)),
         // Never optional (docs/design/per-tablet-pen-output.md, question B): Broken when a tablet is on Windows
         // Ink, Misconfigured otherwise, and the copy says why it matters either way.
         HealthCheckCodes.VMultiNotInstalled => new HealthIssue("vmulti.notInstalled", Severity(f.Severity),
@@ -62,11 +62,11 @@ internal static class HealthIssuePresenter
         HealthCheckCodes.PenPointerNotInstalled => new HealthIssue("penpointer.notInstalled", Severity(f.Severity),
                 "Windows Pen Pointer plugin not installed",
                 "Tablets on Windows Pen Pointer need it for pressure and tilt",
-                new Remediation("Fix", RemediationArea.PenPointer)),
+                new Remediation("Fix", RemediationArea.RestorePenPointer)),
         HealthCheckCodes.PenPointerVersionMismatch => new HealthIssue("penpointer.versionMismatch", Severity(f.Severity),
                 "Windows Pen Pointer plugin may be incompatible",
                 "Not the plugin version OTA expected",
-                new Remediation("Fix", RemediationArea.PenPointer)),
+                new Remediation("Fix", RemediationArea.RestorePenPointer)),
         HealthCheckCodes.PenPointerFailed => new HealthIssue("penpointer.failed", Severity(f.Severity),
                 "Windows Pen Pointer couldn't start",
                 "Windows didn't create the pen device that Windows Pen Pointer needs, so the pen won't work" +

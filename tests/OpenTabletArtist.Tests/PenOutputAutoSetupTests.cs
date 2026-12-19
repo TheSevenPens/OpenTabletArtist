@@ -26,17 +26,21 @@ public class PenOutputAutoSetupTests
     public void NeedsSwitch(string? mode, bool expected) =>
         Assert.Equal(expected, SetupActions.NeedsSwitch(mode));
 
-    // --- PenOutputAutoSetup.PluginsToInstall: both, unless this Windows can't run Pen Pointer ---
+    // --- BundledPluginSync.PenPlugins: both, unless this Windows can't run Pen Pointer; none off Windows ---
 
     [Theory]
     [InlineData(true)]
     [InlineData(null)]    // unknown: the plugin is harmless, and the user may pick it
     public void BothPluginsAreInstalled(bool? supported) =>
-        Assert.Equal([VMulti, PenPointer], PenOutputAutoSetup.PluginsToInstall(supported));
+        Assert.Equal([VMulti, PenPointer], BundledPluginSync.PenPlugins(isWindows: true, supported));
 
     [Fact]
     public void OnAWindowsThatCantRunPenPointer_OnlyWindowsInkIsInstalled() =>
-        Assert.Equal([VMulti], PenOutputAutoSetup.PluginsToInstall(false));
+        Assert.Equal([VMulti], BundledPluginSync.PenPlugins(isWindows: true, false));
+
+    [Fact]
+    public void OffWindows_NoPenOutputPluginIsInstalled() =>
+        Assert.Empty(BundledPluginSync.PenPlugins(isWindows: false, true));
 
     // --- PenOutputPluginService: each method reads its own plugin folder ---
 

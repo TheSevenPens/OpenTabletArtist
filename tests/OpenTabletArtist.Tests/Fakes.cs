@@ -241,6 +241,14 @@ internal sealed class FakeConnectionState : IConnectionState
         set => Set(ref _isDaemonRefused, value, nameof(IsDaemonRefused));
     }
 
+    // True by default: most tests are about what Health says once the connect step has put the plugins in place.
+    private bool _bundledPluginsChecked = true;
+    public bool BundledPluginsChecked
+    {
+        get => _bundledPluginsChecked;
+        set => Set(ref _bundledPluginsChecked, value, nameof(BundledPluginsChecked));
+    }
+
     private string _daemonRefusalReason = "";
     public string DaemonRefusalReason
     {

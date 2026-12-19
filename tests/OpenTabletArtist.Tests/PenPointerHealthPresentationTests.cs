@@ -15,8 +15,11 @@ public class PenPointerHealthPresentationTests
             version == null ? null : new HealthEvidence { WindowsVersion = version }, tablet)]));
 
     [Theory]
-    [InlineData(HealthCheckCodes.PenPointerNotInstalled, RemediationArea.PenPointer)]
-    [InlineData(HealthCheckCodes.PenPointerVersionMismatch, RemediationArea.PenPointer)]
+    // A missing or incompatible plugin's Fix puts the bundled one back (docs/design/bundled-plugins.md).
+    [InlineData(HealthCheckCodes.PenPointerNotInstalled, RemediationArea.RestorePenPointer)]
+    [InlineData(HealthCheckCodes.PenPointerVersionMismatch, RemediationArea.RestorePenPointer)]
+    [InlineData(HealthCheckCodes.WinInkNotInstalled, RemediationArea.RestoreWindowsInk)]
+    [InlineData(HealthCheckCodes.WinInkVersionMismatch, RemediationArea.RestoreWindowsInk)]
     [InlineData(HealthCheckCodes.PenPointerFailed, RemediationArea.PenPointer)]
     [InlineData(HealthCheckCodes.VMultiNotInstalled, RemediationArea.VMulti)]
     public void SystemCards_LeadToTheRightPlace(string code, RemediationArea area) =>

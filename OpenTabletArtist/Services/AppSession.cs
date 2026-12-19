@@ -46,6 +46,10 @@ public interface IConnectionState : INotifyPropertyChanged
     /// <see cref="IsConnected"/>: nothing is loaded from it and nothing is written to it. The pipe is
     /// held open, so the daemon can still be stopped from here, and that is the way out.</summary>
     bool IsDaemonRefused { get; }
+    /// <summary>The connect step has put the bundled plugins in place for this connection
+    /// (docs/design/bundled-plugins.md). Until then Health says nothing about the plugins, so it never reports
+    /// one as missing that OTA is about to install.</summary>
+    bool BundledPluginsChecked { get; }
     /// <summary>Why, in a sentence ending with what to do about it; empty unless
     /// <see cref="IsDaemonRefused"/>.</summary>
     string DaemonRefusalReason { get; }
@@ -248,6 +252,7 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
 
     [ObservableProperty] private string _connectionStatus = "Disconnected";
     [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private bool _bundledPluginsChecked;
     [ObservableProperty] private bool _isDaemonRunning;
     /// <summary>
     /// Whose daemon this is (#742). The single source of truth; <see cref="IsAppOwnedDaemon"/> and
@@ -797,7 +802,8 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             TabletName = "";
             DetectedTablets = [];
             ActiveTabletName = null;
-            _pluginEnsured = false;
+            _pluginsEnsured = false;
+            BundledPluginsChecked = false;
             UpdateSettingsState();
             Disconnected?.Invoke();
         });
@@ -1260,9 +1266,9 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
             else
                 _unlistedLoads = 0;
 
-            // Make sure our pressure-curve plugin is installed in the app-owned daemon (once per
-            // connection). Fire-and-forget so it can't stall the load.
-            _ = EnsurePressurePluginAsync();
+            // Put the bundled plugins in place in the app-owned daemon, once per connection
+            // (docs/design/bundled-plugins.md). Fire-and-forget so it can't stall the load.
+            _ = EnsureBundledPluginsAsync();
         }
         catch (Exception ex)
         {
@@ -1291,16 +1297,28 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     /// daemon name) and read (by profile name) match case-insensitively, like detection does (#138).</summary>
     private static string LastSeenKey(string tabletName) => $"LastSeen:{tabletName.ToLowerInvariant()}";
 
-    private readonly PressurePluginInstaller _pluginInstaller = new();
-    private bool _pluginEnsured;
+    private bool _pluginsEnsured;
 
-    private async Task EnsurePressurePluginAsync()
+    /// <summary>The connect step: install any missing bundled plugin and replace any the version policy says to,
+    /// then let Health report on the plugins. On a daemon OTA didn't start, nothing is installed and Health
+    /// reports at once. A replace restarts the daemon, and the reconnect runs this again and finds them current.</summary>
+    private async Task EnsureBundledPluginsAsync()
     {
         var connectionId = _session.ConnectionId;
-        if (_pluginEnsured || !IsAppOwnedDaemon || string.IsNullOrEmpty(PluginDirectory)) return;
-        _pluginEnsured = true;
-        var dir = PluginDirectory;
-        var outcome = await Task.Run(() => _pluginInstaller.EnsureInstalled(dir));
+        if (_pluginsEnsured) return;
+        _pluginsEnsured = true;
+        if (!IsAppOwnedDaemon || string.IsNullOrEmpty(PluginDirectory))
+        {
+            BundledPluginsChecked = true;
+            return;
+        }
+        BundledPluginSyncResult result;
+        try { result = await BundledPluginSync.SyncAsync(PluginDirectory); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Couldn't put the bundled plugins in place.", ex);
+            result = BundledPluginSyncResult.Nothing;
+        }
 
         // Narrowly: stops the installer's RESULT being applied to a daemon this application is leaving.
         // Applying reaches the daemon, and this is fire-and-forget, so nothing would observe it failing
@@ -1313,7 +1331,13 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         // neither of which the test harness has. Said here rather than left to look covered.
         if (Abandoned || connectionId != _session.ConnectionId) return;
 
-        await PluginInstallApplier.ApplyAsync(this, outcome);
+        await BundledPluginSync.ApplyAsync(this, result);
+        // A replace restarted the daemon: the reconnect runs this step again, and reports then.
+        if (result.Replaced || Abandoned || connectionId != _session.ConnectionId) return;
+        BundledPluginsChecked = true;
+        // Refresh once more, so Health and the default pen output run with the plugins in place rather than on
+        // the next refresh, up to 30 seconds away.
+        if (result.Installed && IsConnected) await LoadDataAsync();
     }
 
     /// <summary>Low-frequency fallback reconciliation. Detection itself is event-driven (#170); this
