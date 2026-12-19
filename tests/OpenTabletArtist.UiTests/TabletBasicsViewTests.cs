@@ -157,7 +157,9 @@ public class TabletBasicsViewTests
                 Assert.True(part.TranslatePoint(new Point(part.Bounds.Width, 0), column)!.Value.X <= column.Bounds.Width + 1,
                     $"{name} runs over: {part} {(part as TextBlock)?.Text}");
         }
-        // Open, each shows its two cards in full, each card at least as wide as the closed box.
+        // Open, each shows its two cards in full, in a list at least as wide as the closed box and wide enough that the
+        // cards read easily: no bullet wraps, and no wrapped line leaves one word on a line of its own.
+        var listWidths = new System.Collections.Generic.HashSet<double>();
         foreach (var name in Pickers)
         {
             var picker = Picker(view, name);
@@ -166,15 +168,23 @@ public class TabletBasicsViewTests
             Assert.All(picker.Choices, c =>
             {
                 Assert.True(c.IsEffectivelyVisible);
-                // As wide as the closed box, less the panel's padding and border: no wider, or the right-hand column's
-                // panel runs off the window.
-                Assert.InRange(c.Bounds.Width, picker.Bounds.Width - 24, picker.Bounds.Width - 20);
+                // At least as wide as the closed box, less the panel's padding and border.
+                Assert.True(c.Bounds.Width >= picker.Bounds.Width - 24, $"{name}: narrower than its box");
                 foreach (var text in c.GetVisualDescendants().OfType<TextBlock>())
+                {
                     Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"cut off: {text.Text}");
+                    var lines = text.TextLayout.TextLines;
+                    if (text.Text is not { } t || lines.Count < 2) continue;
+                    Assert.False(text.FindAncestorOfType<ItemsControl>() != null, $"a bullet wraps: {t}");
+                    var last = t.Substring(lines[^1].FirstTextSourceIndex).Trim();
+                    Assert.True(last.Contains(' '), $"one word on its own line: {t}");
+                }
             });
+            listWidths.Add(picker.Choices[0].Bounds.Width);
             picker.IsDropDownOpen = false;
             Dispatcher.UIThread.RunJobs();
         }
+        Assert.Single(listWidths);      // the three lists open to one width
         window.Close();
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using OpenTabletArtist.Domain;
 
 namespace OpenTabletArtist.ViewModels;
@@ -49,7 +50,8 @@ public static class TabletAboutFacts
         if (units == MeasurementUnits.Imperial ? a.Lpi is > 0 : a.LpMm is > 0)
             facts.Add(new("Digitizer resolution",
                 units == MeasurementUnits.Imperial ? $"{a.Lpi:N0} LPI" : $"{a.LpMm:N0} LPmm"));
-        if (a.MaxPressure is > 0) facts.Add(new("Pressure levels", $"{a.MaxPressure:N0}"));
+        // Pressure is written as a plain number, as tablet makers and artists write it: 8191, not 8,191.
+        if (a.MaxPressure is > 0) facts.Add(new("Pressure levels", a.MaxPressure.Value.ToString(CultureInfo.InvariantCulture)));
         if (a.PenButtons is { } pb) facts.Add(new("Pen buttons", pb.ToString()));
         if (a.ExpressKeys is > 0) facts.Add(new("Buttons", a.ExpressKeys!.Value.ToString()));
         if (a.MouseButtons is > 0) facts.Add(new("Mouse buttons", a.MouseButtons!.Value.ToString()));

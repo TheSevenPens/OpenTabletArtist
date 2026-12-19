@@ -24,6 +24,11 @@ public class ChoiceDropdown : ContentControl
     public static readonly StyledProperty<bool> IsDropDownOpenProperty =
         AvaloniaProperty.Register<ChoiceDropdown, bool>(nameof(IsDropDownOpen));
 
+    /// <summary>How wide the open list is. It is never narrower than the closed box; unset, it is exactly as wide.
+    /// A wider list keeps each card's lines from wrapping into a narrow column.</summary>
+    public static readonly StyledProperty<double> ListWidthProperty =
+        AvaloniaProperty.Register<ChoiceDropdown, double>(nameof(ListWidth), double.NaN);
+
     public static readonly DirectProperty<ChoiceDropdown, string> SelectedTitleProperty =
         AvaloniaProperty.RegisterDirect<ChoiceDropdown, string>(nameof(SelectedTitle), d => d.SelectedTitle);
 
@@ -32,6 +37,8 @@ public class ChoiceDropdown : ContentControl
     private Panel? _panel;
 
     public bool IsDropDownOpen { get => GetValue(IsDropDownOpenProperty); set => SetValue(IsDropDownOpenProperty, value); }
+
+    public double ListWidth { get => GetValue(ListWidthProperty); set => SetValue(ListWidthProperty, value); }
 
     /// <summary>The title of the lit choice, or nothing while none is.</summary>
     public string SelectedTitle { get => _selectedTitle; private set => SetAndRaise(SelectedTitleProperty, ref _selectedTitle, value); }

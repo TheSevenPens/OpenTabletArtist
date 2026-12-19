@@ -99,7 +99,7 @@ public partial class TabletDetailViewModel
         return
         [
             new("Pressure", method == null ? "No" : pressureOff ? off : yes),
-            new("Pressure range", method is not { } sent || pressureOff ? "None" : $"0 to {MaxPressureSent(sent):N0}"),
+            new("Pressure range", method is not { } sent || pressureOff ? "None" : $"0 to {MaxPressureSent(sent)}"),
             new("Tilt", method == null ? "No" : tiltOff ? off : yes),
             new("Rotation", method is not { } m ? "No"
                 : !PenOutput.SendsRotation(m) ? "No (needs Windows Pen Pointer)"

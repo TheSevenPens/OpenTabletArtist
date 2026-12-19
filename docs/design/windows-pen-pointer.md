@@ -527,7 +527,7 @@ Phase 4 is still wanted before release, so that users can see and change the met
 - **Pen button expectations.** Users with mouse-click bindings lose them if they switch. Mitigation:
   no silent switch (decision 3), and binding hazards shown on the button cards.
 - **0–1024 pressure range.** Not a practical limit for drawing. The tablet page's Features list shows
-  the range each method sends ("Pressure range: 0 to 1,024", or "0 to 8,191" on Windows Ink, both read from
+  the range each method sends ("Pressure range: 0 to 1024", or "0 to 8191" on Windows Ink, both read from
   the plugins), because people don't always know what range to expect. It is stated as a fact, without
   calling it a limitation.
 

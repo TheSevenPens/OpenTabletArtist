@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Linq;
 using OpenTabletArtist.Domain;
 using OpenTabletArtist.Services;
 using OpenTabletArtist.ViewModels;
@@ -70,6 +72,23 @@ public class MeasurementFormatTests
     {
         var info = new TabletAboutInfo { Name = "T", LpMm = 200, Lpi = 5080 };
         Assert.Equal(new TabletFact("Digitizer resolution", expected), TabletAboutFacts.BuildFeatures(info, units)[0]);
+    }
+
+    /// <summary>Pressure levels are a plain number, never grouped with a comma, whatever the culture.</summary>
+    [Theory]
+    [InlineData(8191, "8191")]
+    [InlineData(16383, "16383")]
+    [InlineData(1023, "1023")]
+    public void PressureLevels_AreAPlainNumber(int levels, string expected)
+    {
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("en-US");
+        try
+        {
+            var info = new TabletAboutInfo { Name = "T", MaxPressure = (uint)levels };
+            Assert.Equal(expected, TabletAboutFacts.BuildFeatures(info, MeasurementUnits.Metric).Single(f => f.Label == "Pressure levels").Value);
+        }
+        finally { CultureInfo.CurrentCulture = before; }
     }
 }
 

@@ -101,8 +101,8 @@ public class OutputChoicesTests
     [Fact]
     public void PressureRange_IsWhatTheMethodSends()
     {
-        Assert.Equal($"0 to {8191:N0}", Row("Pressure range", Ink));
-        Assert.Equal($"0 to {1024:N0}", Row("Pressure range", Pointer));
+        Assert.Equal("0 to 8191", Row("Pressure range", Ink));
+        Assert.Equal("0 to 1024", Row("Pressure range", Pointer));
         Assert.Equal("None", Row("Pressure range", null));
         Assert.Equal("None", Row("Pressure range", Pointer, pressureOff: true));
     }

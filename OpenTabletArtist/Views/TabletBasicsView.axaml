@@ -80,6 +80,9 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
+        <!-- The three dropdowns open to one width, wider than their boxes, so every line of a card fits on one line
+             and the three lists match. -->
+        <x:Double x:Key="ChoiceListWidth">500</x:Double>
         <!-- One fact: label, then value, the labels of a list sharing one width. -->
         <DataTemplate x:Key="FactRow">
             <Grid Margin="0,0,0,6">
@@ -174,7 +177,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="MovementLabel" Text="Movement" Classes="choiceLabel" />
-                            <ctrl:ChoiceDropdown x:Name="MovementPicker" Grid.Column="2">
+                            <ctrl:ChoiceDropdown x:Name="MovementPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
                                 <StackPanel>
                                     <RadioButton x:Name="NormalMovementCard" Classes="choice" DataContext="{Binding NormalMovementCard}" />
                                     <RadioButton x:Name="MouseLikeMovementCard" Classes="choice" DataContext="{Binding MouseLikeMovementCard}" />
@@ -188,7 +191,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="PressingLabel" Text="Pressing" Classes="choiceLabel" />
-                            <ctrl:ChoiceDropdown x:Name="PressingPicker" Grid.Column="2">
+                            <ctrl:ChoiceDropdown x:Name="PressingPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
                                 <StackPanel>
                                     <RadioButton x:Name="PressNormallyCard" Classes="choice" DataContext="{Binding PressNormallyCard}" />
                                     <RadioButton x:Name="PressLikeMouseCard" Classes="choice" DataContext="{Binding PressLikeMouseCard}" />
@@ -202,7 +205,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="PenOutputLabel" Text="Pen output" Classes="choiceLabel" />
-                            <ctrl:ChoiceDropdown x:Name="PenOutputPicker" Grid.Column="2">
+                            <ctrl:ChoiceDropdown x:Name="PenOutputPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
                                 <StackPanel>
                                     <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
                                     <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
