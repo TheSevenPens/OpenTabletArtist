@@ -5,7 +5,7 @@ for building and running from source.
 
 ## Prerequisites
 
-- **.NET 10 SDK** — the app, the bundled OpenTabletDriver daemon (from 0.6.8) and our pen-dynamics plugin all target `net10.0`.
+- **.NET 10 SDK** — the app, the bundled OpenTabletDriver daemon (from 0.6.8) and our pen-dynamics plugin all target `net10.0`. OTA always matches OpenTabletDriver's .NET version; see the [.NET version policy](DOTNET-VERSION.md).
 - **Git** — OpenTabletDriver is a submodule, so clone recursively.
 - **Windows** for the full experience (the pen output methods, Windows Pen Pointer and VMulti + Windows Ink,
   are Windows-only). The app builds and runs on
