@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -162,16 +163,24 @@ public class SmoothingPreviewTests
         window.Close();
     }
 
-    /// <summary>A mouse-like tablet has no place on the screen to draw at, so the page doesn't invite it to.</summary>
+    /// <summary>The page has no heading (the tab names it), its slider is "Amount", and the key over the canvas names the
+    /// actual path and the path with anti-jitter. Under the canvas there is a line only when the pen can't draw on it:
+    /// a mouse-like tablet has no place on the screen to draw at.</summary>
     [AvaloniaTheory]
-    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", true)]
-    [InlineData("OpenTabletDriver.Desktop.Output.RelativeMode", false)]
-    public void TheInvitationToDraw_IsThereOnlyWhenThePenCan(string mode, bool invited)
+    [InlineData("OpenTabletDriver.Desktop.Output.AbsoluteMode", false)]
+    [InlineData("OpenTabletDriver.Desktop.Output.RelativeMode", true)]
+    public void TheWords_SayAntiJitter_AndExplainOnlyWhenThePenCannotDraw(string mode, bool explained)
     {
         var (window, view, _) = Page(mode);
+        var shown = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
+            .Select(t => t.Text).ToArray();
 
-        Assert.Equal(invited, view.GetVisualDescendants().OfType<TextBlock>()
-            .Single(t => t.Text == "Draw here to see the smoothing.").IsEffectivelyVisible);
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("Display") && t.IsEffectivelyVisible);
+        Assert.Contains("Amount", shown);
+        Assert.Contains("Actual path", shown);
+        Assert.Contains("Path with anti-jitter", shown);
+        Assert.DoesNotContain(shown, t => t != null && t.StartsWith("Draw here", StringComparison.Ordinal));
+        Assert.Equal(explained, shown.Contains("Drawing here needs Normal (Absolute) movement."));
         window.Close();
     }
 }

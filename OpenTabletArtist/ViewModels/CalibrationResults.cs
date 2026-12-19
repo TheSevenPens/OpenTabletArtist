@@ -51,19 +51,28 @@ public partial class CalibrationResults : ObservableObject
     /// <summary>There are points to draw — gates the whole map block.</summary>
     [ObservableProperty] private bool _hasCalibrationErrorMap;
 
-    /// <summary>How much the calibration drawing magnifies each offset so it can be seen at all.</summary>
+    /// <summary>How much the calibration drawing magnifies each offset by default, so it can be seen at all.</summary>
     public const double CalibrationOffsetExaggeration = 8;
 
+    /// <summary>The factors offered beside the magnify checkbox.</summary>
+    public static IReadOnlyList<double> CalibrationMagnificationChoices { get; } = [2, 4, 8];
+
     /// <summary>Magnify the offsets so they can be seen (on by default). Off, they are drawn at their real size, to
-    /// see how small they really are. The checkbox names the factor, so the magnification is never unsaid.</summary>
+    /// see how small they really are. The factor is shown beside the checkbox, so the magnification is never unsaid.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
     private bool _magnifyCalibrationOffsets = true;
 
+    /// <summary>How much to magnify the offsets while <see cref="MagnifyCalibrationOffsets"/> is on: one of
+    /// <see cref="CalibrationMagnificationChoices"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CalibrationOffsetScale))]
+    private double _calibrationMagnification = CalibrationOffsetExaggeration;
+
     /// <summary>Draw each tap's pen tilt as an arrow on the calibration drawing.</summary>
     [ObservableProperty] private bool _showCalibrationTilt;
 
-    public double CalibrationOffsetScale => MagnifyCalibrationOffsets ? CalibrationOffsetExaggeration : 1;
+    public double CalibrationOffsetScale => MagnifyCalibrationOffsets ? CalibrationMagnification : 1;
 
     /// <summary>The figures under the calibration results, all in one form: how far off the pen was, then how it
     /// was held.</summary>

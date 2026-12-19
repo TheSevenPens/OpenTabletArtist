@@ -65,7 +65,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     private const string NativeRelativeModePath = "OpenTabletDriver.Desktop.Output.RelativeMode";
 
     // The OTD mode path for a movement direction + pen-output choice. A pen mode (pressure/tilt) is the
-    // default on Windows; the "Presses like a mouse" choice (#549) — and any non-Windows host, where
+    // default on Windows; the Mouse-like pressing choice (#549) — and any non-Windows host, where
     // neither pen plugin exists — selects OTD's native output instead.
     //
     // Which pen mode depends on the method (docs/design/windows-pen-pointer.md): VMulti + Windows Ink has

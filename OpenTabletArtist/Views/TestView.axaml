@@ -82,7 +82,7 @@
                                 <TextBlock Text="Pressure smoothing" />
                             </Border>
                             <Border Classes="DynChip" IsVisible="{Binding PositionSmoothingActive}">
-                                <TextBlock Text="Position smoothing" />
+                                <TextBlock Text="Anti-jitter" />
                             </Border>
                             <!-- The ways to the settings the chips name (#1044). Always there, unlike the chips, which are
                                  only drawn for what is active: a straight curve with no smoothing has no chip, and is exactly
@@ -97,9 +97,9 @@
                             </Button>
                             <Button Command="{Binding OpenSmoothingCommand}" Background="Transparent" BorderThickness="0"
                                     Padding="0" Margin="16,0,0,0" Cursor="Hand" VerticalAlignment="Center"
-                                    AutomationProperties.Name="Adjust smoothing"
-                                    ToolTip.Tip="Open the pen page's smoothing tab: the position smoothing">
-                                <TextBlock Text="Adjust smoothing"
+                                    AutomationProperties.Name="Adjust anti-jitter"
+                                    ToolTip.Tip="Open the pen page's anti-jitter tab">
+                                <TextBlock Text="Adjust anti-jitter"
                                            Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline"
                                            VerticalAlignment="Center" />
                             </Button>

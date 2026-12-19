@@ -69,7 +69,7 @@ public class PenTabsTests
     {
         var (window, view) = Page(Vm(WinInkAbsolute));
 
-        Assert.Equal(new[] { "tip & eraser", "buttons", "pressure", "smoothing", "orientation" }, TabNames(view));
+        Assert.Equal(new[] { "tip & eraser", "buttons", "pressure", "anti-jitter", "orientation" }, TabNames(view));
         Assert.True(view.FindControl<RadioButton>("EndsTab")!.IsChecked);
         window.Close();
     }
@@ -98,7 +98,7 @@ public class PenTabsTests
         vm.PenButtonRows = [];
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(new[] { "tip & eraser", "pressure", "smoothing", "orientation" }, TabNames(view));
+        Assert.Equal(new[] { "tip & eraser", "pressure", "anti-jitter", "orientation" }, TabNames(view));
         Assert.True(view.FindControl<RadioButton>("EndsTab")!.IsChecked);
         Assert.NotEmpty(Visible<PenSwitchCard>(view));
         window.Close();
@@ -755,7 +755,7 @@ public class PenTabsTests
         }
 
         Assert.Equal(["Softness", "Deadzone", "Pressure smoothing"], Sliders("PressureTab"));
-        Assert.Equal(["Position smoothing"], Sliders("SmoothingTab"));
+        Assert.Equal(["Amount"], Sliders("SmoothingTab"));
         Assert.True(Visible<LabeledSlider>(view).Single().IsEffectivelyEnabled);
         window.Close();
     }

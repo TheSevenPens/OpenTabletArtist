@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctrl="using:OpenTabletArtist.Controls">
 
-    <!-- The pen page's "smoothing" tab: how much the line is steadied, and beside it the same stroke with and without.
+    <!-- The pen page's "anti-jitter" tab (OTD's position smoothing): how much the line is steadied, and beside it the same stroke with and without.
          DataContext is a TabletDetailViewModel, inherited from the host.
 
          It has nothing to do with pressure, and stays usable when pressure is off. Pressure smoothing is on the pressure
@@ -13,11 +13,11 @@
          code. -->
     <WrapPanel ItemSpacing="40" LineSpacing="8">
         <StackPanel Width="360" VerticalAlignment="Top" Margin="0,2,0,10">
-            <TextBlock Text="position" Classes="Display section" />
+            <!-- No heading: the tab's name says what the whole page is about. -->
             <TextBlock Text="Steadies a wobbly line. The more you use, the further the line trails behind the pen."
-                       TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextMutedBrush}" />
+                       TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
             <ctrl:LabeledSlider x:Name="PositionSmoothing" IsEnabled="{Binding Dynamics.CanEditPressure}"
-                                Label="Position smoothing" LabelWidth="130" Margin="0,14,0,0"
+                                Label="Amount" LabelWidth="70" Margin="0,14,0,0"
                                 Minimum="0" Maximum="{Binding Dynamics.PositionSmoothingMax}"
                                 Ticks="0,0.05,0.1,0.15,0.2,0.25" TickPlacement="BottomRight"
                                 Value="{Binding Dynamics.PositionSmoothing}"
@@ -32,29 +32,26 @@
                 <Border Width="34" Height="16" Background="#F5F5F0" VerticalAlignment="Center">
                     <Border Width="22" Height="1.5" CornerRadius="0" Background="#222222" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="Your pen" VerticalAlignment="Center" />
+                <TextBlock Text="Actual path" VerticalAlignment="Center" />
                 <Border Width="34" Height="16" Background="#F5F5F0" VerticalAlignment="Center" Margin="12,0,0,0">
                     <Border Width="22" Height="4" CornerRadius="2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="Smoothed" VerticalAlignment="Center" />
+                <TextBlock Text="Path with anti-jitter" VerticalAlignment="Center" />
             </StackPanel>
 
             <ctrl:Canvas CornerRadius="0" Padding="0" ClipToBounds="True" Height="300">
                 <ctrl:SmoothingPreview x:Name="Preview" Amount="{Binding Dynamics.PositionSmoothing}"
                                        SmoothedBrush="{DynamicResource AccentBrush}"
-                                       AutomationProperties.Name="A stroke as the pen drew it, and as it is after smoothing" />
+                                       AutomationProperties.Name="A stroke's actual path, and its path with anti-jitter" />
             </ctrl:Canvas>
 
             <Panel>
                 <Button Content="Clear" Click="OnClear" IsVisible="{Binding #Preview.HasStrokes}"
                         HorizontalAlignment="Left" Theme="{StaticResource GhostButton}" Padding="12,6" />
-                <!-- The pen can be placed on this canvas only when the tablet maps to a screen. -->
-                <StackPanel IsVisible="{Binding !#Preview.HasStrokes}" Orientation="Horizontal" Spacing="4" MinHeight="30">
-                    <TextBlock Text="Draw here to see the smoothing." IsVisible="{Binding IsAbsoluteOutputMode}"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <TextBlock Text="Drawing here needs Normal (Absolute) movement." IsVisible="{Binding !IsAbsoluteOutputMode}"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                </StackPanel>
+                <!-- The pen can be placed on this canvas only when the tablet maps to a screen. An empty canvas is
+                     invitation enough when it can, so there is a line only when it can't. -->
+                <TextBlock x:Name="NeedsAbsolute" Text="Drawing here needs Normal (Absolute) movement." MinHeight="30"
+                           IsVisible="{Binding !IsAbsoluteOutputMode}" Foreground="{DynamicResource TextMutedBrush}" />
             </Panel>
         </StackPanel>
     </WrapPanel>

@@ -372,24 +372,29 @@ public partial class BindingEditorViewModel : ObservableObject
                    Mod("Alt Gr","Alt",1.5), Key("Menu","Application",1.5), Mod("Ctrl","Ctrl",2) },
         };
 
+        // A little wider than a letter key, so PrtSc, Home and PgUp fit on their caps. The arrows keep the same
+        // width, so the cluster stays a grid.
+        const double nav = 1.35;
         NavRows = new List<IReadOnlyList<KeyCap>>
         {
-            new[]{ Key("PrtSc","PrintScreen"), Key("ScrLk","ScrollLock"), Key("Pause","Pause") },
-            new[]{ Key("Ins","Insert"), Key("Home","Home"), Key("PgUp","PageUp") },
-            new[]{ Key("Del","Delete"), Key("End","End"), Key("PgDn","PageDown") },
-            new[]{ Sp(3) },
-            new[]{ Sp(1), Key("↑","Up"), Sp(1) },
-            new[]{ Key("←","Left"), Key("↓","Down"), Key("→","Right") },
+            new[]{ Key("PrtSc","PrintScreen",nav), Key("ScrLk","ScrollLock",nav), Key("Pause","Pause",nav) },
+            new[]{ Key("Ins","Insert",nav), Key("Home","Home",nav), Key("PgUp","PageUp",nav) },
+            new[]{ Key("Del","Delete",nav), Key("End","End",nav), Key("PgDn","PageDown",nav) },
+            new[]{ Sp(3 * nav) },
+            new[]{ Sp(nav), Key("↑","Up",nav), Sp(nav) },
+            new[]{ Key("←","Left",nav), Key("↓","Down",nav), Key("→","Right",nav) },
         };
 
+        // Wide enough for "Num"; every numpad key the same, so it stays a grid.
+        const double pad = 1.15;
         NumpadRows = new List<IReadOnlyList<KeyCap>>
         {
-            new[]{ Sp(4) },
-            new[]{ Key("Num","NumberLock"), Key("/","Divide"), Key("*","Multiply"), Key("-","Subtract") },
-            new[]{ Key("7","Keypad7"), Key("8","Keypad8"), Key("9","Keypad9"), Key("+","Add") },
-            new[]{ Key("4","Keypad4"), Key("5","Keypad5"), Key("6","Keypad6"), Sp(1) },
-            new[]{ Key("1","Keypad1"), Key("2","Keypad2"), Key("3","Keypad3"), Sp(1) },
-            new[]{ Key("0","Keypad0",2), Key(".","Decimal"), Key("=","KeypadEqual") },
+            new[]{ Sp(4 * pad) },
+            new[]{ Key("Num","NumberLock",pad), Key("/","Divide",pad), Key("*","Multiply",pad), Key("-","Subtract",pad) },
+            new[]{ Key("7","Keypad7",pad), Key("8","Keypad8",pad), Key("9","Keypad9",pad), Key("+","Add",pad) },
+            new[]{ Key("4","Keypad4",pad), Key("5","Keypad5",pad), Key("6","Keypad6",pad), Sp(pad) },
+            new[]{ Key("1","Keypad1",pad), Key("2","Keypad2",pad), Key("3","Keypad3",pad), Sp(pad) },
+            new[]{ Key("0","Keypad0",2 * pad), Key(".","Decimal",pad), Key("=","KeypadEqual",pad) },
         };
 
         var modifiers = new HashSet<string>

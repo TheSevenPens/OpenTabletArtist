@@ -26,7 +26,7 @@ public static class DynamicsStatus
         var parts = new List<string>(3);
         if (dynamics.CurveShapesPressure) parts.Add("Pressure curve");
         if (dynamics.HasPressureSmoothing) parts.Add("Pressure smoothing");
-        if (dynamics.HasPositionSmoothing) parts.Add("Position smoothing");
+        if (dynamics.HasPositionSmoothing) parts.Add("Anti-jitter");
         return "Affecting your pen: " + string.Join(", ", parts);
     }
 }

@@ -404,6 +404,20 @@ public class SettingsFooterTests
             b.GetVisualDescendants().OfType<PathIcon>().Single().Bounds.Size);
     }
 
+    /// <summary>Save, Revert and OTD read as one row: the gap before OTD is the same as the one between Save and Revert.</summary>
+    [AvaloniaFact]
+    public void TheThreeButtons_AreEvenlySpaced()
+    {
+        var (window, _, _) = Footer(canEdit: true, unsaved: true);
+        Button Named(string name) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
+        double Left(Button b) => b.TranslatePoint(default, window)!.Value.X;
+        double Right(Button b) => Left(b) + b.Bounds.Width;
+        var (save, revert, otd) = (Named("SaveButton"), Named("RevertButton"), Named("OtdButton"));
+
+        Assert.Equal(Left(revert) - Right(save), Left(otd) - Right(revert), 0.5);
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void OnAPageWithNothingToSave_TheActionsGiveWayToALineThatSaysSo()
     {
