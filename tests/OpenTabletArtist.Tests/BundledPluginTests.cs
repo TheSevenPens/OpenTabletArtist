@@ -311,6 +311,62 @@ public class BundledPluginTests : IDisposable
         Assert.Contains(health.Issues, x => x.Id == "winink.notInstalled");
     }
 
+    /// <summary>
+    /// The button table in docs/design/bundled-plugins.md: for both pen plugins and all three of their cards, Fix
+    /// appears only where OTA can restore the bundled version, and Review appears on every card, beside Fix or
+    /// alone. Review is there so someone can see what Fix would change before letting it act.
+    /// </summary>
+    [Theory]
+    [InlineData("owned", true)]
+    [InlineData("foreign", false)]
+    [InlineData("no bundle", false)]
+    public void Health_PluginCards_AlwaysOfferReview_AndFixOnlyWhereOtaCanRestore(string situation, bool fixShown)
+    {
+        bool foreign = situation == "foreign";
+        string bundled = situation == "no bundle" ? "" : "2.0.0";
+        HealthInputs Card(bool? installed, bool mismatch, string untested) => new()
+        {
+            IsWindows = true,
+            DaemonConnected = true,
+            ForeignDaemon = foreign,
+            VMultiInstalled = true,
+            PenPointerSupported = true,
+            WinInkInstalled = installed,
+            WinInkVersionMismatch = mismatch,
+            WinInkUntestedVersion = untested,
+            WinInkBundledVersion = bundled,
+            PenPointerInstalled = installed,
+            PenPointerVersionMismatch = mismatch,
+            PenPointerUntestedVersion = untested,
+            PenPointerBundledVersion = bundled,
+        };
+        var cases = new (HealthInputs Inputs, string Id, RemediationArea Restore, RemediationArea Page)[]
+        {
+            (Card(false, false, ""), "winink.notInstalled", RemediationArea.RestoreWindowsInk, RemediationArea.WindowsInk),
+            (Card(true, true, ""), "winink.versionMismatch", RemediationArea.RestoreWindowsInk, RemediationArea.WindowsInk),
+            (Card(true, false, "2.1.0"), "winink.untestedVersion", RemediationArea.RestoreWindowsInk, RemediationArea.WindowsInk),
+            (Card(false, false, ""), "penpointer.notInstalled", RemediationArea.RestorePenPointer, RemediationArea.PenPointer),
+            (Card(true, true, ""), "penpointer.versionMismatch", RemediationArea.RestorePenPointer, RemediationArea.PenPointer),
+            (Card(true, false, "2.1.0"), "penpointer.untestedVersion", RemediationArea.RestorePenPointer, RemediationArea.PenPointer),
+        };
+        foreach (var (inputs, id, restore, page) in cases)
+        {
+            var issue = Find(inputs, id);
+            Assert.True(issue != null, $"{id} ({situation}) is missing");
+            var review = new Remediation("Review", page);
+            if (fixShown)
+            {
+                Assert.Equal(new Remediation("Fix", restore), issue!.Remediation);
+                Assert.Equal(review, issue.Secondary);
+            }
+            else
+            {
+                Assert.Equal(review, issue!.Remediation);
+                Assert.Null(issue.Secondary);   // never two Reviews
+            }
+        }
+    }
+
     [Fact]
     public void Health_WithNoBundleToRestore_OffersReview() =>
         Assert.Equal(new Remediation("Review", RemediationArea.WindowsInk),

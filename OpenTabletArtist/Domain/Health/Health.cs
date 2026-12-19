@@ -432,18 +432,20 @@ public static class HealthEvaluator
         }
 
         // A plugin Fix puts the bundled version back, which only OTA's own daemon allows and only a build with a
-        // bundle can do. Otherwise the card offers Review, which opens the plugins page.
+        // bundle can do. Where it can, the card offers Review beside Fix: Review opens the plugins page, where the
+        // installed version, the tested one and the same Install or Restore are shown, for someone who wants to
+        // see what Fix would change before letting it act. Where it can't, Review is the only button
+        // (docs/design/bundled-plugins.md).
         for (int n = 0; n < issues.Count; n++)
         {
             if (issues[n].Remediation is not { Area: RemediationArea.RestoreWindowsInk or RemediationArea.RestorePenPointer } fix)
                 continue;
             bool ink = fix.Area == RemediationArea.RestoreWindowsInk;
+            var review = new Remediation("Review", ink ? RemediationArea.WindowsInk : RemediationArea.PenPointer);
             bool canRestore = !i.ForeignDaemon && (ink ? i.WinInkBundledVersion : i.PenPointerBundledVersion).Length > 0;
-            if (!canRestore)
-                issues[n] = issues[n] with
-                {
-                    Remediation = new Remediation("Review", ink ? RemediationArea.WindowsInk : RemediationArea.PenPointer),
-                };
+            issues[n] = canRestore
+                ? issues[n] with { Secondary = review }
+                : issues[n] with { Remediation = review, Secondary = null };
         }
 
         issues.Sort((a, b) =>

@@ -104,8 +104,27 @@ and Windows Pen Pointer are removed, because they would install a version OTA wa
 Its Install button installs the bundled version.
 
 The Fix button on a plugin warning restores the bundled version, then restarts the daemon so it takes
-effect. It works offline, because the copy is in the release. On a daemon OTA didn't start, OTA
-installs nothing, so that warning offers Review instead of Fix.
+effect. It works offline, because the copy is in the release.
+
+### Fix and Review on the plugin warnings
+
+Every Windows Ink and Windows Pen Pointer warning offers Review, and offers Fix as well wherever OTA can
+restore the bundled version. This covers all three warnings: "not installed", "may be incompatible" and
+"isn't the version OpenTabletArtist was tested with".
+
+| Situation | Fix shown? | Review shown? |
+| --- | --- | --- |
+| OTA's own daemon, in a release build | Yes | Yes |
+| A daemon OTA didn't start | No: OTA installs nothing into it | Yes |
+| A build with no bundled copy, such as a development build | No: there is nothing to restore | Yes |
+
+**Why Review sits beside Fix.** Fix acts straight away: it replaces the plugin and restarts the daemon.
+Some people want to know exactly what a fix will do before letting OTA do it. Review opens the plugins
+page, which shows the installed version, the version OTA was tested with, and the same Install or Restore
+action that Fix would run. From there they can understand the change and make it themselves, or come back
+and press Fix.
+
+The Dynamics plugin has no such warning: OTA restores it silently on every connection.
 
 A user who wants a newer plugin gets it in a new OTA release. If users report a problem fixed by a
 newer plugin, the answer is a new release that bundles it.
