@@ -129,6 +129,12 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                 // The plugins page holds both pen-output plugins.
                 _openWindowsInk?.Invoke();
                 break;
+            case RemediationArea.RestoreWindowsInk:
+                _ = RestorePluginAsync(OtdHealth.PenOutputBackend.VMultiWindowsInk);
+                break;
+            case RemediationArea.RestorePenPointer:
+                _ = RestorePluginAsync(OtdHealth.PenOutputBackend.PenPointer);
+                break;
             case RemediationArea.VMulti:
                 _openVMulti?.Invoke();
                 break;
@@ -194,6 +200,22 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                 Services.DeveloperSettings.Instance.ClearInduced(issue.Severity);
                 break;
         }
+    }
+
+    /// <summary>A plugin card's Fix: put the version bundled in the release back, offline, and look again
+    /// (docs/design/bundled-plugins.md). A replace restarts the daemon, and the reconnect re-runs Health by itself.</summary>
+    private async Task RestorePluginAsync(OtdHealth.PenOutputBackend backend)
+    {
+        try
+        {
+            if (!await Services.BundledPluginSync.RestoreAsync(_session, backend))
+                Services.AppLog.Warn($"Couldn't restore the bundled {OtdHealth.PenOutput.PluginName(backend)} plugin.");
+        }
+        catch (Exception ex)
+        {
+            Services.AppLog.Warn($"Couldn't restore the bundled {OtdHealth.PenOutput.PluginName(backend)} plugin.", ex);
+        }
+        Health.Refresh();
     }
 
     /// <summary>Privacy &amp; Security > Input Monitoring. macOS-only; a no-op elsewhere.</summary>

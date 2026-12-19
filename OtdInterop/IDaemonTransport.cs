@@ -6,7 +6,7 @@ namespace OtdInterop;
 
 /// <summary>
 /// Installing and unloading daemon plugins. Reached today through <c>AppSession.Daemon</c> by the
-/// Windows Ink install flows and the shared <c>PluginInstallApplier</c>.
+/// bundled-plugin step (<c>BundledPluginSync</c>) and the plugins page.
 /// </summary>
 public interface IDaemonPluginService
 {

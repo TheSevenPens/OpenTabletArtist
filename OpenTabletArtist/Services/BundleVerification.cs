@@ -11,7 +11,7 @@ namespace OpenTabletArtist.Services;
 /// Checks that a published build can actually find the things it ships with (#741).
 ///
 /// This deliberately goes through the app's own resolution logic — <see cref="DaemonExePaths"/>,
-/// <see cref="BundledPluginInstaller"/>, <see cref="PressurePluginInstaller"/> — rather than
+/// <see cref="BundledPluginInstaller"/>, <see cref="PressurePluginPaths"/> — rather than
 /// re-listing expected paths. A release can contain every file and still be broken if the app looks
 /// somewhere else for them, and a check that re-implements the lookup would agree with itself while the
 /// product failed. The release workflow runs this against the packaged output, under an isolated

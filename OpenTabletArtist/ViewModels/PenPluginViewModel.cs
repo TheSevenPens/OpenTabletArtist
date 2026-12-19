@@ -15,9 +15,10 @@ using OtdHealth;
 namespace OpenTabletArtist.ViewModels;
 
 /// <summary>
-/// What one pen-output plugin's card on driver › plugins can do: install / update / uninstall
+/// What one pen-output plugin's card on driver › plugins can do: install / restore / uninstall
 /// Kuuube's "Windows Pen Pointer" or "Windows Ink" plugin and show whether it's installed, compatible with
-/// the running driver, and actually in use by a profile. Moved off the Home page (#317) so Home just flags
+/// the running driver, the version OTA was tested with, and actually in use by a profile. Every install uses the
+/// copy bundled in the release; nothing is downloaded (docs/design/bundled-plugins.md). Moved off the Home page (#317) so Home just flags
 /// the issue and directs here. The Plugins tab shows one card per method (docs/design/windows-pen-pointer.md).
 /// </summary>
 public partial class PenPluginViewModel : ObservableObject, IDisposable
@@ -26,7 +27,6 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogs;
     private readonly HealthService _health;
     private readonly PenOutputPluginService _plugin;
-    private readonly BundledPluginInstaller _bundled;
     private readonly SetupActions _setup;
 
     /// <summary>The pen-output method whose plugin this card manages.</summary>
@@ -48,10 +48,6 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
 
     private string DialogTitle => $"{PluginName} Plugin";
 
-    private PluginMetadata? _latest;
-    // The last repository lookup's typed outcome, so the update check can report an honest reason (up to
-    // date vs. couldn't reach vs. couldn't read) instead of guessing from a null (#21).
-    private PluginLookupResult? _lookup;
     private string _pluginDirectory = "";
 
     public PenPluginViewModel(AppSession session, IDialogService dialogs, HealthService health,
@@ -59,7 +55,6 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
     {
         Backend = backend;
         _plugin = new PenOutputPluginService(backend);
-        _bundled = new BundledPluginInstaller(backend);
         _session = session;
         _dialogs = dialogs;
         _health = health;
@@ -104,36 +99,36 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPluginInstall))]
     [NotifyPropertyChangedFor(nameof(ShowPluginUninstall))]
-    [NotifyPropertyChangedFor(nameof(ShowPluginCheckUpdate))]
-    [NotifyPropertyChangedFor(nameof(ShowPluginInstallUpdate))]
+    [NotifyPropertyChangedFor(nameof(ShowPluginRestore))]
     private bool _pluginInstalled;
     [ObservableProperty] private string _pluginInstallStatusText = "Checking...";
     [ObservableProperty] private string _pluginVersion = "";
     [ObservableProperty] private string _pluginSupportedDriverVersion = "";
     [ObservableProperty] private bool _pluginVersionMismatch;
+    /// <summary>The version bundled in this release, the one OTA was tested with ("" when this build has none).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowPluginCheckUpdate))]
-    [NotifyPropertyChangedFor(nameof(ShowPluginInstallUpdate))]
-    private bool _pluginUpdateAvailable;
-    [ObservableProperty] private string _pluginLatestVersion = "";
+    [NotifyPropertyChangedFor(nameof(ShowPluginInstall))]
+    [NotifyPropertyChangedFor(nameof(ShowPluginRestore))]
+    private string _bundledVersion = "";
+    /// <summary>The installed plugin is a version other than the bundled one.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPluginUpdateCheckStatus))]
-    private string _pluginUpdateCheckStatus = "";
+    [NotifyPropertyChangedFor(nameof(ShowPluginRestore))]
+    private bool _isUntestedVersion;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPluginInstall))]
     [NotifyPropertyChangedFor(nameof(ShowPluginUninstall))]
-    [NotifyPropertyChangedFor(nameof(ShowPluginCheckUpdate))]
-    [NotifyPropertyChangedFor(nameof(ShowPluginInstallUpdate))]
+    [NotifyPropertyChangedFor(nameof(ShowPluginRestore))]
     [NotifyPropertyChangedFor(nameof(ShowPluginRefresh))]
     private bool _pluginBusy;
     [ObservableProperty] private string _pluginBusyStatus = "";
 
-    public bool ShowPluginInstall => !PluginInstalled && !PluginBusy;
+    /// <summary>Install needs the bundled copy: a build without one (a development build) has nothing to install.</summary>
+    public bool ShowPluginInstall => !PluginInstalled && BundledVersion.Length > 0 && !PluginBusy;
     public bool ShowPluginUninstall => PluginInstalled && !PluginBusy;
-    public bool ShowPluginCheckUpdate => PluginInstalled && !PluginUpdateAvailable && !PluginBusy;
-    public bool ShowPluginInstallUpdate => PluginInstalled && PluginUpdateAvailable && !PluginBusy;
+    /// <summary>Put the tested version back over a different one, or over one that doesn't support the driver.</summary>
+    public bool ShowPluginRestore => PluginInstalled && BundledVersion.Length > 0
+        && (IsUntestedVersion || PluginVersionMismatch) && !PluginBusy;
     public bool ShowPluginRefresh => !PluginBusy;
-    public bool HasPluginUpdateCheckStatus => !string.IsNullOrEmpty(PluginUpdateCheckStatus);
 
     private string? PluginParentDirectory =>
         string.IsNullOrEmpty(_pluginDirectory) ? null : Path.GetDirectoryName(_pluginDirectory);
@@ -143,6 +138,11 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
 
     private void RefreshInstalledStatus()
     {
+        var bundleDir = BundledPluginInstaller.BundlePath(AppContext.BaseDirectory, Backend);
+        var bundled = File.Exists(Path.Combine(bundleDir, "metadata.json"))
+            ? BundledPluginInstaller.ReadBundleMetadata(bundleDir)?.PluginVersion : null;
+        BundledVersion = bundled?.ToString() ?? "";
+
         var installed = _plugin.ReadInstalled(PluginParentDirectory);
 
         if (installed == null)
@@ -152,8 +152,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
             PluginVersion = "";
             PluginSupportedDriverVersion = "";
             PluginVersionMismatch = false;
-            PluginUpdateAvailable = false;
-            PluginUpdateCheckStatus = "";
+            IsUntestedVersion = false;
             return;
         }
 
@@ -162,8 +161,7 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         PluginInstallStatusText = $"v{PluginVersion} installed";
         PluginSupportedDriverVersion = installed.SupportedDriverVersion?.ToString() ?? "?";
         PluginVersionMismatch = !PenOutputPluginService.IsCompatible(installed);
-
-        RecomputeUpdate();
+        IsUntestedVersion = BundledPluginPolicy.IsUntested(installed.PluginVersion, bundled);
     }
 
     /// <summary>Read the installed plugin and have health look again, so an install or removal shows at once and not
@@ -175,79 +173,13 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         _health.Refresh();
     }
 
-    private async Task FetchLatestAsync()
-    {
-        _lookup = await _plugin.GetLatestCompatibleAsync();
-        _latest = _lookup.Metadata;
-        PluginLatestVersion = _latest?.PluginVersion?.ToString() ?? "";
-        RecomputeUpdate();
-    }
-
-    private void RecomputeUpdate()
-    {
-        if (!PluginInstalled)
-        {
-            PluginUpdateAvailable = false;
-            return;
-        }
-
-        var installed = _plugin.ReadInstalled(PluginParentDirectory);
-        PluginUpdateAvailable = WinInkUpdateState.IsUpdateAvailable(
-            installed?.PluginVersion, _latest?.PluginVersion);
-    }
-
     [RelayCommand]
-    private async Task CheckForUpdate()
-    {
-        if (PluginBusy) return;
-        PluginBusy = true;
-        PluginBusyStatus = "Checking for updates...";
-        PluginUpdateCheckStatus = "";
-        try
-        {
-            await FetchLatestAsync();
-            // Honest status from the typed lookup (#21). An update available → clear. A genuine network/parse
-            // failure, or the repo having nothing compatible for this build, shows that reason precisely
-            // (never the old "couldn't reach the repository" guess). Otherwise it's simply up to date.
-            PluginUpdateCheckStatus = PluginUpdateAvailable
-                ? ""
-                : _lookup is { } lookup && lookup.Status != PluginLookupStatus.Success
-                    ? lookup.StatusMessage
-                    : $"Up to date (v{PluginVersion})";
-        }
-        finally
-        {
-            PluginBusy = false;
-            PluginBusyStatus = "";
-        }
-    }
+    private void RefreshPlugin() => RefreshInstalledStatusAndHealth();
 
+    /// <summary>Install the bundled version, or put it back over a different one. Offline: the copy is in the
+    /// release. Replacing a plugin the daemon has loaded restarts the daemon.</summary>
     [RelayCommand]
-    private async Task RefreshPlugin()
-    {
-        if (PluginBusy) return;
-        PluginBusy = true;
-        PluginBusyStatus = "Refreshing...";
-        PluginUpdateCheckStatus = "";
-        try
-        {
-            RefreshInstalledStatusAndHealth();
-            await FetchLatestAsync();
-        }
-        finally
-        {
-            PluginBusy = false;
-            PluginBusyStatus = "";
-        }
-    }
-
-    [RelayCommand]
-    private async Task Install() => await InstallOrUpgradeAsync(isUpgrade: false);
-
-    [RelayCommand]
-    private async Task InstallUpdate() => await InstallOrUpgradeAsync(isUpgrade: true);
-
-    private async Task InstallOrUpgradeAsync(bool isUpgrade)
+    private async Task Install()
     {
         if (PluginBusy) return;
         if (!_session.IsConnected)
@@ -258,60 +190,17 @@ public partial class PenPluginViewModel : ObservableObject, IDisposable
         }
 
         PluginBusy = true;
-        PluginBusyStatus = isUpgrade ? "Finding latest version..." : "Finding plugin...";
-        PluginUpdateCheckStatus = "";
+        PluginBusyStatus = $"Installing v{BundledVersion}...";
         try
         {
-            if (_latest == null)
-            {
-                _lookup = await _plugin.GetLatestCompatibleAsync();
-                _latest = _lookup.Metadata;
-            }
-
-            PluginBusyStatus = _latest != null
-                ? (isUpgrade ? $"Installing update v{_latest.PluginVersion}..."
-                             : $"Installing v{_latest.PluginVersion}...")
-                : "Installing bundled plugin...";
-
-            // Online first: the daemon downloads the newest compatible release from the plugin repo.
-            bool ok = _latest != null && await _session.Daemon.DownloadPluginAsync(_latest);
-            bool bundleIncompatible = false;
-            bool loadedNew = false;
-            if (ok)
-            {
-                if (isUpgrade) await _session.RestartDaemonCommand.ExecuteAsync(null);
-                else { await _session.Daemon.LoadPluginsAsync(); loadedNew = true; }
-            }
-
-            // Offline fallback (#364): if the repo was unreachable or the download failed, install the
-            // copy bundled with the app so setup still works without internet.
-            if (!ok)
-            {
-                var outcome = _bundled.EnsureInstalled(_session.PluginDirectory);
-                await PluginInstallApplier.ApplyAsync(_session, outcome);
-                // Only a real install counts. Incompatible means the bundle was deliberately refused
-                // (#739) — treating that as success would report a working plugin that isn't there.
-                ok = outcome is PluginInstallOutcome.Installed or PluginInstallOutcome.Updated;
-                bundleIncompatible = outcome == PluginInstallOutcome.Incompatible;
-                if (outcome == PluginInstallOutcome.Installed) loadedNew = true;
-            }
-
-            // A tablet already set to this plugin's mode was left with no output mode while the plugin was
-            // missing; sending the settings again builds it (an update restarts the daemon, which does that itself).
-            if (loadedNew) await PluginInstallApplier.ResendIfUsedAsync(_session, Backend);
-
+            var ok = await BundledPluginSync.RestoreAsync(_session, Backend);
             RefreshInstalledStatusAndHealth();
-            await FetchLatestAsync();
 
             if (!ok)
             {
-                // The two failures need different advice: a bundle we refused won't be fixed by
-                // reconnecting, and the artist should know the offline copy exists but doesn't fit (#739).
-                await _dialogs.ShowMessageAsync(DialogTitle, bundleIncompatible
-                    ? $"Couldn't install the {PluginName} plugin. The copy bundled with this build doesn't "
-                      + "support its version of OpenTabletDriver, so it wasn't installed. Connect to the "
-                      + "internet to fetch a matching version, or update OpenTabletArtist."
-                    : $"Couldn't install the {PluginName} plugin. Check your internet connection and try again.");
+                await _dialogs.ShowMessageAsync(DialogTitle,
+                    $"Couldn't install the {PluginName} plugin. The copy bundled with OpenTabletArtist is missing " +
+                    "or doesn't support its version of OpenTabletDriver. Reinstalling OpenTabletArtist puts it back.");
             }
             else
             {

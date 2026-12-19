@@ -95,9 +95,10 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
-                                    <!-- The driver version the installed plugin was built for, then an update check's
-                                         result or an install's progress. Those two are status, not actions: the menu they
-                                         would otherwise live in is closed while the work runs. -->
+                                    <!-- The driver version the installed plugin was built for, the version OTA was tested
+                                         with when a different one is installed, then an install's progress. Those are
+                                         status, not actions: the menu they would otherwise live in is closed while the
+                                         work runs. -->
                                     <ContentControl Content="{Binding Actions}"
                                                     IsVisible="{Binding Actions, Converter={x:Static bconv:ObjectConverters.IsNotNull}}">
                                         <ContentControl.ContentTemplate>
@@ -113,9 +114,9 @@
                                                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    Text="{Binding CurrentOtdVersion, StringFormat='May be incompatible with OpenTabletDriver v{0}'}" />
                                                     </Grid>
-                                                    <TextBlock Text="{Binding PluginUpdateCheckStatus}" FontStyle="Italic"
+                                                    <TextBlock Text="{Binding BundledVersion, StringFormat='OpenTabletArtist was tested with v{0}'}"
                                                                Foreground="{DynamicResource TextMutedBrush}"
-                                                               TextWrapping="Wrap" IsVisible="{Binding HasPluginUpdateCheckStatus}" />
+                                                               TextWrapping="Wrap" IsVisible="{Binding IsUntestedVersion}" />
                                                     <TextBlock Text="{Binding PluginBusyStatus}"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap" IsVisible="{Binding PluginBusy}" />
@@ -129,9 +130,9 @@
                                                IsVisible="{Binding UsedBy, Converter={StaticResource NonEmptyToBool}}" />
                                 </StackPanel>
 
-                                <!-- The plugin's actions, behind one "…" as on the daemon cards. The items are mutually
-                                     exclusive in pairs (Install XOR Uninstall, Check-for-update XOR Install-update), so
-                                     the menu is never longer than three. -->
+                                <!-- The plugin's actions, behind one "…" as on the daemon cards. Install and Uninstall
+                                     are exclusive, and both installs use the copy bundled in the release: OTA never
+                                     downloads a plugin version it wasn't tested with (docs/design/bundled-plugins.md). -->
                                 <ContentControl Grid.Column="1" VerticalAlignment="Top" Content="{Binding Actions}"
                                                 IsVisible="{Binding Actions, Converter={x:Static bconv:ObjectConverters.IsNotNull}}">
                                     <ContentControl.ContentTemplate>
@@ -148,12 +149,9 @@
                                                         <MenuItem Header="Install plugin"
                                                                   Command="{Binding InstallCommand}"
                                                                   IsVisible="{Binding ShowPluginInstall}" />
-                                                        <MenuItem Header="Check for plugin update"
-                                                                  Command="{Binding CheckForUpdateCommand}"
-                                                                  IsVisible="{Binding ShowPluginCheckUpdate}" />
-                                                        <MenuItem Header="{Binding PluginLatestVersion, StringFormat='Install plugin update (v{0})'}"
-                                                                  Command="{Binding InstallUpdateCommand}"
-                                                                  IsVisible="{Binding ShowPluginInstallUpdate}" />
+                                                        <MenuItem Header="{Binding BundledVersion, StringFormat='Restore the tested version (v{0})'}"
+                                                                  Command="{Binding InstallCommand}"
+                                                                  IsVisible="{Binding ShowPluginRestore}" />
                                                         <MenuItem Header="Uninstall plugin"
                                                                   Command="{Binding UninstallCommand}"
                                                                   IsVisible="{Binding ShowPluginUninstall}"

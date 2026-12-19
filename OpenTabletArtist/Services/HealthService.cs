@@ -55,6 +55,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
     private CancellationTokenSource? _collectionCancellation;
     private bool _disposed;
     private bool _dataLoaded;
+    private PluginVersions _pluginVersions = PluginVersions.Unknown;
 
     /// <summary>How long the daemon has to keep reporting no tablet before the health page says so. A daemon
     /// this app has just started reports none until it finishes detecting, a second or two on, so without the
@@ -142,7 +143,9 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             // Which of two sentences the driver card prints (#882), and it is not implied by ownership:
             // an External -> External change moves this and not that, so without it the card would keep
             // the previous wording until some later refresh happened to correct it.
-            or nameof(IConnectionState.DaemonIsManagedButNotSelected))
+            or nameof(IConnectionState.DaemonIsManagedButNotSelected)
+            // The connect step has put the plugins in place, so what Health reads about them is now the answer.
+            or nameof(IConnectionState.BundledPluginsChecked))
             Reevaluate();
     }
 
@@ -262,7 +265,10 @@ public sealed partial class HealthService : ObservableObject, IDisposable
                 else
                 {
                     var (sources, policy) = HealthCollectionAdapter.Capture(_connection, _device, _dataLoaded, _conflicts);
+                    var pluginDir = _device.PluginDirectory;
                     report = await HealthCollector.CollectAsync(sources, policy, cancellationToken: cancellation.Token);
+                    var versions = await Task.Run(() => PluginVersions.Read(AppContext.BaseDirectory, pluginDir), cancellation.Token);
+                    if (!_disposed && !cancellation.IsCancellationRequested) _pluginVersions = versions;
                 }
                 if (_disposed || cancellation.IsCancellationRequested) return;
                 Analysis = report;
@@ -340,7 +346,24 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             SettingsBackupName = AppSettings.LoadOutcome.BackupName,
             // Already merged into EffectiveSnapshot; said again for the moment before the first report.
             PenPointerFailed = collected.PenPointerFailed || _penPointerFailures?.HasFailed == true,
+            WinInkBundledVersion = _pluginVersions.WinInkBundled,
+            WinInkUntestedVersion = _pluginVersions.WinInkUntested,
+            PenPointerBundledVersion = _pluginVersions.PenPointerBundled,
+            PenPointerUntestedVersion = _pluginVersions.PenPointerUntested,
         };
+        // Until the connect step has run on OTA's own daemon, say nothing about the plugins: it is about to install
+        // or replace them, and a "not installed" card shown now would flash on every start
+        // (docs/design/bundled-plugins.md).
+        if (_connection.IsAppOwnedDaemon && !_connection.BundledPluginsChecked)
+            inputs = inputs with
+            {
+                WinInkInstalled = null,
+                WinInkVersionMismatch = false,
+                WinInkUntestedVersion = "",
+                PenPointerInstalled = null,
+                PenPointerVersionMismatch = false,
+                PenPointerUntestedVersion = "",
+            };
         if (!applyDeveloper) return inputs;
 
         var dev = DeveloperSettings.Instance;
