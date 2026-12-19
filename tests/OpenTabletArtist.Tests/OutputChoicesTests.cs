@@ -78,12 +78,81 @@ public class OutputChoicesTests
 
     // ── What your apps get ─────────────────────────────────────────
 
+    /// <summary>The pressure, tilt and rotation rows' values, in that order.</summary>
     private static string[] Gets(PenOutputBackend? method, bool pressureOff = false, bool tiltOff = false, bool rotationOff = false,
         bool? ready = null)
     {
         var rows = TabletDetailViewModel.AppsGet(method, pressureOff, tiltOff, rotationOff, ready);
-        Assert.Equal(["Pressure", "Tilt", "Rotation"], rows.Select(r => r.Label));
-        return rows.Select(r => r.Value).ToArray();
+        return new[] { "Pressure", "Tilt", "Rotation" }.Select(l => rows.Single(r => r.Label == l).Value).ToArray();
+    }
+
+    /// <summary>One row's value.</summary>
+    private static string Row(string label, PenOutputBackend? method, bool relative = false, bool pressureOff = false,
+        bool? ready = null) =>
+        TabletDetailViewModel.AppsGet(method, pressureOff, false, false, ready, relative).Single(r => r.Label == label).Value;
+
+    [Fact]
+    public void AppsGet_ListsEachThingTheConfigurationChanges_InOrder() =>
+        Assert.Equal(["Pressure", "Pressure range", "Tilt", "Rotation", "Eraser", "Pen buttons", "Mouse-like movement", "Display mapping"],
+            TabletDetailViewModel.AppsGet(Ink, false, false, false).Select(r => r.Label));
+
+    /// <summary>The range each method sends, read from the plugins: VMulti's Windows Ink 0 to 8191, Windows' pointer
+    /// pen 0 to 1024. None when no pressure is sent.</summary>
+    [Fact]
+    public void PressureRange_IsWhatTheMethodSends()
+    {
+        Assert.Equal($"0 to {8191:N0}", Row("Pressure range", Ink));
+        Assert.Equal($"0 to {1024:N0}", Row("Pressure range", Pointer));
+        Assert.Equal("None", Row("Pressure range", null));
+        Assert.Equal("None", Row("Pressure range", Pointer, pressureOff: true));
+    }
+
+    [Fact]
+    public void Eraser_NeedsAPenMethod()
+    {
+        Assert.Equal("Yes", Row("Eraser", Ink));
+        Assert.Equal("Yes", Row("Eraser", Pointer));
+        Assert.Equal("No", Row("Eraser", null));
+        Assert.Equal("Not yet, needs setting up", Row("Eraser", Pointer, ready: false));
+    }
+
+    /// <summary>Only Windows Ink also turns a pen button into a mouse click (BindingSafety); pressing like a mouse
+    /// makes them nothing but clicks.</summary>
+    [Fact]
+    public void PenButtons_SayWhetherTheyCanBeMouseClicks()
+    {
+        Assert.Equal("Yes, and as mouse clicks", Row("Pen buttons", Ink));
+        Assert.Equal("Yes, but not as mouse clicks", Row("Pen buttons", Pointer));
+        Assert.Equal("Mouse clicks only", Row("Pen buttons", null));
+        Assert.Equal("Not yet, needs setting up", Row("Pen buttons", Ink, ready: false));
+    }
+
+    [Fact]
+    public void MouseLikeMovement_IsNotAvailableOnPenPointer()
+    {
+        Assert.Equal("Yes", Row("Mouse-like movement", Ink));
+        Assert.Equal("Yes", Row("Mouse-like movement", Ink, relative: true));
+        Assert.Equal("No (needs Windows Ink)", Row("Mouse-like movement", Pointer));
+        Assert.Equal("Yes", Row("Mouse-like movement", null));
+    }
+
+    [Fact]
+    public void DisplayMapping_AppliesToNormalMovementOnly()
+    {
+        Assert.Equal("Yes", Row("Display mapping", Ink));
+        Assert.Equal("No (needs Normal movement)", Row("Display mapping", Ink, relative: true));
+        Assert.Equal("No (needs Normal movement)", Row("Display mapping", null, relative: true));
+        Assert.Equal("Yes", Row("Display mapping", Pointer));
+    }
+
+    /// <summary>The view model reads movement from the tablet's own output mode.</summary>
+    [Fact]
+    public void TheFeatures_FollowTheTabletsMovement()
+    {
+        if (!System.OperatingSystem.IsWindows()) return;
+        string Mapping(TabletDetailViewModel vm) => vm.AppsGetFacts.Single(r => r.Label == "Display mapping").Value;
+        Assert.Equal("Yes", Mapping(Open(PenOutput.WinInkAbsoluteModePath)));
+        Assert.Equal("No (needs Normal movement)", Mapping(Open(PenOutput.WinInkRelativeModePath)));
     }
 
     [Fact]
@@ -174,8 +243,11 @@ public class OutputChoicesTests
     {
         var pc = new HealthSnapshot
         {
-            WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = installed,
-            PenPointerSupported = supported, PenPointerVersionMismatch = mismatch,
+            WinInkInstalled = true,
+            VMultiInstalled = true,
+            PenPointerInstalled = installed,
+            PenPointerSupported = supported,
+            PenPointerVersionMismatch = mismatch,
         };
         Assert.Equal(["Windows Ink plugin: Installed, in use", expected, "VMulti driver: Installed"],
             Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver), PenOutputStatus.PenPointer(pc)));

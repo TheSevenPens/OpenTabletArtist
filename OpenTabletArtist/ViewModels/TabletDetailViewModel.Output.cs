@@ -68,24 +68,52 @@ public partial class TabletDetailViewModel
 
     [RelayCommand] private void OpenHotkeys() => Links?.OpenHotkeys();
 
-    /// <summary>The "what your apps get" rows: pressure, tilt and rotation, and what stands in the way of each.</summary>
-    public IReadOnlyList<TabletFact> AppsGetFacts => AppsGet(PenMethod, DisablePressure, DisableTilt, DisableRotation, PenMethodReady);
+    /// <summary>The "features" rows: what apps get from the configuration, and what stands in the way of each.</summary>
+    public IReadOnlyList<TabletFact> AppsGetFacts =>
+        AppsGet(PenMethod, DisablePressure, DisableTilt, DisableRotation, PenMethodReady, IsRelativeOutputMode);
 
-    /// <remarks>Tilt and rotation also depend on the pen, which the app can't see, but a plain yes reads better than
-    /// one hedged on every row: it says what the method sends.</remarks>
+    /// <summary>The highest pressure each method sends to Windows, read from the plugins themselves: Windows Ink sends
+    /// 0 to 8191 through VMulti, and Windows Pen Pointer 0 to 1024, the range of Windows' pointer pen pressure
+    /// (docs/design/windows-pen-pointer.md). Either way the tablet's own levels are scaled onto it.</summary>
+    internal static int MaxPressureSent(PenOutputBackend method) => method == PenOutputBackend.PenPointer ? 1024 : 8191;
+
+    /// <remarks>
+    /// Each row says what one configuration choice changes, so someone can see what the choices cost:
+    /// <list type="bullet">
+    /// <item>pressure, its range, tilt, rotation and the eraser come only with a pen output method;</item>
+    /// <item>pen buttons reach apps as the pen's own buttons under either method, but only Windows Ink can also send
+    /// mouse clicks from them (BindingSafety); pressing like a mouse makes them plain clicks;</item>
+    /// <item>Mouse-like movement isn't available on Windows Pen Pointer (CanSwitchPenMethod);</item>
+    /// <item>the display mapping, and calibration with it, applies to Normal movement only.</item>
+    /// </list>
+    /// Tilt and rotation also depend on the pen, which the app can't see, but a plain yes reads better than one
+    /// hedged on every row: it says what the method sends.
+    /// </remarks>
     internal static IReadOnlyList<TabletFact> AppsGet(PenOutputBackend? method, bool pressureOff, bool tiltOff, bool rotationOff,
-        bool? ready = null)
+        bool? ready = null, bool relative = false)
     {
         const string off = "No, turned off on the pen page";
         // The sentence beside these rows says the PC isn't ready, so a yes here would contradict it.
-        string yes = ready == false ? "Not yet, needs setting up" : "Yes";
+        bool notReady = ready == false;
+        string yes = notReady ? "Not yet, needs setting up" : "Yes";
         return
         [
             new("Pressure", method == null ? "No" : pressureOff ? off : yes),
+            new("Pressure range", method is not { } sent || pressureOff ? "None" : $"0 to {MaxPressureSent(sent):N0}"),
             new("Tilt", method == null ? "No" : tiltOff ? off : yes),
             new("Rotation", method is not { } m ? "No"
                 : !PenOutput.SendsRotation(m) ? "No (needs Windows Pen Pointer)"
                 : rotationOff ? off : yes),
+            new("Eraser", method == null ? "No" : yes),
+            new("Pen buttons", method switch
+            {
+                null => "Mouse clicks only",
+                _ when notReady => yes,
+                PenOutputBackend.PenPointer => "Yes, but not as mouse clicks",
+                _ => "Yes, and as mouse clicks",
+            }),
+            new("Mouse-like movement", method == PenOutputBackend.PenPointer ? "No (needs Windows Ink)" : "Yes"),
+            new("Display mapping", relative ? "No (needs Normal movement)" : "Yes"),
         ];
     }
 

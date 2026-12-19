@@ -354,9 +354,13 @@ public class TabletBasicsViewTests
 
         Pick(window, view, "PressLikeMouseCard");
 
-        Assert.Equal(["No", "No", "No"], Values());
+        Assert.Equal(["No", "None", "No", "No", "No", "Mouse clicks only", "Yes", "Yes"], Values());
         Assert.Equal("Pen output is off because pressing like a mouse sends clicks only.", view.FindControl<TextBlock>("Status")!.Text);
         Assert.False(view.FindControl<StackPanel>("PluginsAndDrivers")!.IsEffectivelyVisible);     // no method, nothing it rests on
+
+        Pick(window, view, "MouseLikeMovementCard");
+
+        Assert.Equal("No (needs Normal movement)", Values()[^1]);       // the display mapping
         window.Close();
     }
 
