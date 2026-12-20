@@ -118,13 +118,14 @@ public partial class TabletDetailViewModel
     }
 
     /// <summary>What the picked method rests on, each with its state: its plugin, its driver if it needs one, and
-    /// anything else that is wrong. On Windows Ink, also the Pen Pointer plugin, the method rotation needs. Empty
-    /// when the tablet is on no method.</summary>
+    /// anything else that is wrong. On Windows Ink, also the Pen Pointer plugin, the method rotation needs. On no
+    /// method, both plugins and the driver, none of them in use: the section stays put when Pressing changes, where
+    /// it used to vanish and look like a fault.</summary>
     public IReadOnlyList<PenOutputStatusLine> OutputSetupFacts => PenMethod switch
     {
         PenOutputBackend.VMultiWindowsInk => OutputSetup(PcPenOutput?.WindowsInk, PcPenOutput?.PenPointer),
         PenOutputBackend.PenPointer => OutputSetup(PcPenOutput?.PenPointer),
-        _ => OutputSetup(null),
+        _ => OutputSetupUnused(PcPenOutput?.WindowsInk, PcPenOutput?.PenPointer),
     };
 
     public bool HasOutputSetupFacts => OutputSetupFacts.Count > 0;
@@ -138,20 +139,35 @@ public partial class TabletDetailViewModel
         if (status?.Plugin is { } plugin)
             facts.Add(plugin.Ok == true ? plugin with { Value = "Installed, in use" } : plugin);
         // The other plugin straight after this one, so the two plugins read together; the driver comes after them.
-        if (other?.Plugin is { } otherPlugin)
-            facts.Add(otherPlugin with
-            {
-                Value = other.Unavailable ? "This Windows can't run it"
-                    : otherPlugin.Ok == true ? "Installed, not in use"
-                    : otherPlugin.Value,
-                Ok = null,
-            });
+        if (other != null && UnusedPlugin(other) is { } otherPlugin) facts.Add(otherPlugin);
         if (status?.Driver is { } driver) facts.Add(driver);
         if (status != null) facts.AddRange(status.Lines.Where(l => l.IsProblem));
         return facts;
     }
 
-    /// <summary>The sentence under "features": why a choice above is dimmed, or that this PC isn't ready
+    /// <summary>The same rows for a tablet on no method (Pressing set to Mouse-like): both plugins, then the driver.
+    /// Nothing is in use and nothing is marked as a problem, since this tablet needs none of it.</summary>
+    internal static IReadOnlyList<PenOutputStatusLine> OutputSetupUnused(PenOutputStatus? windowsInk, PenOutputStatus? penPointer)
+    {
+        var facts = new List<PenOutputStatusLine>();
+        if (windowsInk != null && UnusedPlugin(windowsInk) is { } ink) facts.Add(ink);
+        if (penPointer != null && UnusedPlugin(penPointer) is { } pointer) facts.Add(pointer);
+        if (windowsInk?.Driver is { } driver)
+            facts.Add(driver with { Value = driver.Ok == true ? driver.Value + ", not in use" : driver.Value, Ok = null });
+        return facts;
+    }
+
+    /// <summary>A method's plugin as a tablet that isn't on that method sees it: installed or not, never a problem.</summary>
+    private static PenOutputStatusLine? UnusedPlugin(PenOutputStatus status) => status.Plugin is not { } plugin ? null
+        : plugin with
+        {
+            Value = status.Unavailable ? "This Windows can't run it"
+                : plugin.Ok == true ? "Installed, not in use"
+                : plugin.Value,
+            Ok = null,
+        };
+
+    /// <summary>The sentence under the configuration's dropdowns: why one of them is off or dimmed, or that this PC isn't ready
     /// for the method picked. Empty when there is nothing to explain.</summary>
     public string OutputStatus => OutputStatusFor(PenMethod, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported,
         PenMethodReady);
@@ -170,7 +186,7 @@ public partial class TabletDetailViewModel
     /// <param name="ready">Whether the PC has what the method needs; null when it isn't known.</param>
     internal static string OutputStatusFor(PenOutputBackend? method, bool relative, bool? penPointerSupported, bool? ready)
     {
-        if (method == null) return "Pen output is off because pressing like a mouse sends clicks only.";
+        if (method == null) return "Pen output is off because Pressing is set to Mouse-like (Click).";
         bool windowsInk = method == PenOutputBackend.VMultiWindowsInk;
         // What is broken comes before what is dimmed.
         if (ready == false)

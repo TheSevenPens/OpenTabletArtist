@@ -189,7 +189,7 @@ public class OutputChoicesTests
     // ── The line under them ────────────────────────────────────────
 
     [Theory]
-    [InlineData(null, false, true, null, "Pen output is off because pressing like a mouse sends clicks only.")]
+    [InlineData(null, false, true, null, "Pen output is off because Pressing is set to Mouse-like (Click).")]
     [InlineData(Ink, true, false, false, "Windows Ink isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.")]
     [InlineData(Pointer, false, true, false, "Windows Pen Pointer isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.")]
     [InlineData(Ink, true, false, true, "This version of Windows can't run Windows Pen Pointer.")]
@@ -217,6 +217,24 @@ public class OutputChoicesTests
             Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver)));
         Assert.Equal(["Pen Pointer plugin: Installed, in use"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
         Assert.Empty(Setup(null));
+    }
+
+    /// <summary>On no method (Pressing set to Mouse-like) the rows stay: both plugins and the driver, none in use and
+    /// none a problem, since the tablet needs none of them. The section used to vanish.</summary>
+    [Fact]
+    public void OnNoMethod_TheSetupStillListsEverything_NoneInUse()
+    {
+        string[] Unused(HealthSnapshot? pc, VMultiStatus? vmulti = null) => TabletDetailViewModel
+            .OutputSetupUnused(PenOutputStatus.WindowsInk(pc, vmulti), PenOutputStatus.PenPointer(pc))
+            .Select(f => $"{(f.IsProblem ? "! " : "")}{f.Label}: {f.Value}").ToArray();
+
+        var pc = new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = true, PenPointerSupported = true };
+        Assert.Equal(["Windows Ink plugin: Installed, not in use", "Pen Pointer plugin: Installed, not in use",
+            "VMulti driver: Installed, not in use"], Unused(pc, WorkingDriver));
+        Assert.Equal(["Windows Ink plugin: Not installed", "Pen Pointer plugin: This Windows can't run it", "VMulti driver: Not installed"],
+            Unused(new HealthSnapshot { WinInkInstalled = false, VMultiInstalled = false, PenPointerSupported = false }));
+        Assert.Equal(["Windows Ink plugin: Checking...", "Pen Pointer plugin: Checking...", "VMulti driver: Checking..."], Unused(null));
+        Assert.Empty(TabletDetailViewModel.OutputSetupUnused(null, null));     // no PC status, as in a dialog
     }
 
     [Fact]
