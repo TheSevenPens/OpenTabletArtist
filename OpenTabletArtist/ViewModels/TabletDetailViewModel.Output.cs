@@ -23,10 +23,10 @@ public partial class TabletDetailViewModel
         "The pen maps 1:1 to the screen — good for artists.", SelectMovementCommand);
     public ChoiceCardViewModel MouseLikeMovementCard => _mouseLikeMovementCard ??= new("relative", "Mouse-like (Relative)",
         "The pen moves the cursor like a mouse — often used with games.", SelectMovementCommand);
-    public ChoiceCardViewModel PressNormallyCard => _pressNormallyCard ??= new("pen", "Normal (Like a pen)",
+    public ChoiceCardViewModel PressNormallyCard => _pressNormallyCard ??= new("pen", "Normal (Pressure)",
         "Works like an artist would expect, with pressure sensitivity and tilt.", SelectPressModeCommand);
-    public ChoiceCardViewModel PressLikeMouseCard => _pressLikeMouseCard ??= new("mouse", "Mouse-like",
-        "No pressure sensitivity or tilt.", SelectPressModeCommand);
+    public ChoiceCardViewModel PressLikeMouseCard => _pressLikeMouseCard ??= new("mouse", "Mouse-like (Click)",
+        "A press is a plain mouse click, with no pressure or tilt.", SelectPressModeCommand);
     public ChoiceCardViewModel WindowsInkCard => _windowsInkCard ??= new("winink", PenOutputStatus.WindowsInkName,
         "The proven method.", SelectPenMethodCommand,
         ["Requires VMulti: Yes", "Movement: Normal and Mouse-like", "Rotation: No"]);

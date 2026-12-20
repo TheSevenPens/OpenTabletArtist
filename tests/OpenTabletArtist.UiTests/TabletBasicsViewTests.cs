@@ -307,7 +307,7 @@ public class TabletBasicsViewTests
         var (window, view) = Show(vm);
         string[] Shown() => Pickers.Select(p => Picker(view, p).GetVisualDescendants().OfType<TextBlock>()
             .Single(t => t.IsEffectivelyVisible).Text!).ToArray();
-        Assert.Equal(["Normal (Absolute)", "Normal (Like a pen)", "Windows Ink (VMulti)"], Shown());
+        Assert.Equal(["Normal (Absolute)", "Normal (Pressure)", "Windows Ink (VMulti)"], Shown());
 
         vm.SelectMovementCommand.Execute("relative");
         Dispatcher.UIThread.RunJobs();
