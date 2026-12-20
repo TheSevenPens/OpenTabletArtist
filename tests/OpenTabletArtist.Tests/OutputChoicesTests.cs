@@ -201,6 +201,24 @@ public class OutputChoicesTests
         PenOutputBackend? method, bool relative, bool? supported, bool? ready, string expected) =>
         Assert.Equal(expected, TabletDetailViewModel.OutputStatusFor(method, relative, supported, ready));
 
+    /// <summary>Windows 10: Windows Pen Pointer works without high-resolution positions. The tablet on it is told
+    /// so under the dropdowns, and the choice itself says so before it is picked. A PC that isn't ready is the
+    /// more urgent thing to say.</summary>
+    [Fact]
+    public void LowResolutionPenPointer_IsSaidUnderTheDropdowns_AndOnTheChoice()
+    {
+        var note = TabletDetailViewModel.OutputStatusFor(Pointer, false, true, true, lowResolution: true);
+        Assert.StartsWith(PenOutputStatus.LowResolutionNote(), note);
+        Assert.Contains("high-resolution pen positions", note);
+        Assert.Contains("Windows 11", note);
+
+        Assert.Equal("", TabletDetailViewModel.OutputStatusFor(Ink, false, true, true, lowResolution: true));   // not on it
+        Assert.Contains("isn't ready", TabletDetailViewModel.OutputStatusFor(Pointer, false, true, false, lowResolution: true));
+
+        Assert.Contains("High-resolution positions: No (needs Windows 11)", TabletDetailViewModel.PenPointerNotes(true));
+        Assert.Equal(["Requires VMulti: No", "Movement: Normal only", "Rotation: Yes"], TabletDetailViewModel.PenPointerNotes(false));
+    }
+
     // ── What it rests on ───────────────────────────────────────────
 
     private static readonly VMultiStatus WorkingDriver =

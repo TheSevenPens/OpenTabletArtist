@@ -93,6 +93,7 @@ public sealed partial class DeveloperSettings : ObservableObject
     // checks expect, never which method a Fix sets a tablet to.
     [ObservableProperty] private bool _forcePenPointerSupported;
     [ObservableProperty] private bool _forcePenPointerUnsupported;
+    [ObservableProperty] private bool _forcePenPointerLowResolution;
     [ObservableProperty] private bool _forcePenPointerNotInstalled;
     [ObservableProperty] private bool _forcePenPointerVersionMismatch;
     [ObservableProperty] private bool _forcePenPointerFailed;
@@ -133,7 +134,8 @@ public sealed partial class DeveloperSettings : ObservableObject
         || ForceTabletNoPenMode || ForceTabletMappingOffScreen || ForceTabletMappingCustom
         || ForceTabletConfigOverride || ForceArtistPenBehavior
         || ForcePenPointerSupported || ForcePenPointerUnsupported || ForcePenPointerNotInstalled
-        || ForcePenPointerVersionMismatch || ForcePenPointerFailed || ForceTabletPenPointerUnavailable;
+        || ForcePenPointerVersionMismatch || ForcePenPointerFailed || ForceTabletPenPointerUnavailable
+        || ForcePenPointerLowResolution;
 
     partial void OnShowFiltersTabChanged(bool value)
     {
@@ -202,6 +204,7 @@ public sealed partial class DeveloperSettings : ObservableObject
             case "penpointer.versionMismatch": ForcePenPointerVersionMismatch = false; break;
             case "penpointer.failed": ForcePenPointerFailed = false; break;
             case "windows.penPointerUnsupported": ForcePenPointerUnsupported = false; break;
+            case "windows.penPointerLowResolution": ForcePenPointerLowResolution = false; break;
             default:
                 if (issue.Id.StartsWith("tablet.noPenMode:", System.StringComparison.Ordinal))
                     ForceTabletNoPenMode = false;

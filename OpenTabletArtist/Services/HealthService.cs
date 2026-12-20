@@ -404,9 +404,10 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             WinInkVersionMismatch = inputs.WinInkVersionMismatch || dev.ForceWinInkVersionMismatch,
             VMultiInstalled = dev.ForceVMultiNotInstalled ? false : inputs.VMultiInstalled,
             // Display-only: these change what the checks expect, never what a Fix does.
-            PenPointerSupported = dev.ForcePenPointerSupported ? true
+            PenPointerSupported = dev.ForcePenPointerSupported || dev.ForcePenPointerLowResolution ? true
                 : dev.ForcePenPointerUnsupported || dev.ForceTabletPenPointerUnavailable ? false
                 : inputs.PenPointerSupported,
+            PenPointerLowResolution = inputs.PenPointerLowResolution || dev.ForcePenPointerLowResolution,
             PenPointerInstalled = dev.ForcePenPointerNotInstalled ? false
                 : (dev.ForcePenPointerSupported && inputs.PenPointerInstalled == null) ? true : inputs.PenPointerInstalled,
             PenPointerVersionMismatch = inputs.PenPointerVersionMismatch || dev.ForcePenPointerVersionMismatch,

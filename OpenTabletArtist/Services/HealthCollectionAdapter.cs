@@ -87,6 +87,7 @@ internal static class HealthCollectionAdapter
         WinInkVersionMismatch = s.WinInkVersionMismatch,
         VMultiInstalled = s.VMultiInstalled,
         PenPointerSupported = s.PenPointerSupported,
+        PenPointerLowResolution = s.PenPointerLowResolution,
         WindowsVersion = s.WindowsVersion,
         PenPointerInstalled = s.PenPointerInstalled,
         PenPointerVersionMismatch = s.PenPointerVersionMismatch,

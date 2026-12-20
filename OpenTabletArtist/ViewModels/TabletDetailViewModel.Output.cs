@@ -31,8 +31,15 @@ public partial class TabletDetailViewModel
         "The proven method.", SelectPenMethodCommand,
         ["Requires VMulti: Yes", "Movement: Normal and Mouse-like", "Rotation: No"]);
     public ChoiceCardViewModel PenPointerCard => _penPointerCard ??= new("penpointer", PenOutputStatus.PenPointerName,
-        "The new method.", SelectPenMethodCommand,
-        ["Requires VMulti: No", "Movement: Normal only", "Rotation: Yes"]);
+        "The new method.", SelectPenMethodCommand, PenPointerNotes(PenOutputMethod.PenPointerLowResolution));
+
+    /// <summary>The card's bullet points. On a Windows where the method has no high-resolution positions it says
+    /// so, so the cost is in view before the method is picked.</summary>
+    internal static IReadOnlyList<string> PenPointerNotes(bool lowResolution) =>
+    [
+        "Requires VMulti: No", "Movement: Normal only", "Rotation: Yes",
+        .. lowResolution ? new[] { "High-resolution positions: No (needs Windows 11)" } : [],
+    ];
 
     // Made on first use, because each needs its command, which a field initializer can't reach.
     private ChoiceCardViewModel? _normalMovementCard, _mouseLikeMovementCard, _pressNormallyCard, _pressLikeMouseCard,
@@ -170,7 +177,7 @@ public partial class TabletDetailViewModel
     /// <summary>The sentence under the configuration's dropdowns: why one of them is off or dimmed, or that this PC isn't ready
     /// for the method picked. Empty when there is nothing to explain.</summary>
     public string OutputStatus => OutputStatusFor(PenMethod, IsRelativeOutputMode, PenOutputMethod.PenPointerSupported,
-        PenMethodReady);
+        PenMethodReady, PenOutputMethod.PenPointerLowResolution);
 
     /// <summary>Whether this PC has what the picked method needs; null when off or not checked yet.</summary>
     private bool? PenMethodReady => PenMethod switch
@@ -184,7 +191,9 @@ public partial class TabletDetailViewModel
 
     /// <summary>The rule behind <see cref="OutputStatus"/>, pure so it can be tested.</summary>
     /// <param name="ready">Whether the PC has what the method needs; null when it isn't known.</param>
-    internal static string OutputStatusFor(PenOutputBackend? method, bool relative, bool? penPointerSupported, bool? ready)
+    /// <param name="lowResolution">Windows Pen Pointer works on this Windows without high-resolution positions.</param>
+    internal static string OutputStatusFor(PenOutputBackend? method, bool relative, bool? penPointerSupported, bool? ready,
+        bool lowResolution = false)
     {
         if (method == null) return "Pen output is off because Pressing is set to Mouse-like (Click).";
         bool windowsInk = method == PenOutputBackend.VMultiWindowsInk;
@@ -193,6 +202,8 @@ public partial class TabletDetailViewModel
             return windowsInk
                 ? "Windows Ink isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page."
                 : "Windows Pen Pointer isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.";
+        // The same words as the Health card, where the choice is made.
+        if (!windowsInk && lowResolution) return PenOutputStatus.LowResolutionNote() + " Windows 11 doesn't have this limit.";
         if (windowsInk && penPointerSupported == false) return "This version of Windows can't run Windows Pen Pointer.";
         if (windowsInk && relative) return "Windows Pen Pointer is off because it works with Normal movement only.";
         return "";

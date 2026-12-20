@@ -49,6 +49,10 @@ public static class PenOutputMethod
     /// <summary>Whether this PC can run Windows Pen Pointer; null when unknown.</summary>
     public static bool? PenPointerSupported => Capability?.PenPointerSupported;
 
+    /// <summary>Windows Pen Pointer works on this PC, but only through Windows' older pointer call (Windows 10),
+    /// which has no high-resolution pen positions (docs/dev/WINDOWS-PEN-POINTER.md).</summary>
+    public static bool PenPointerLowResolution => Capability?.PenPointerLowResolution == true;
+
     private static WindowsPointerCapability? LiveProbe() =>
         OperatingSystem.IsWindows() ? WindowsPointerCapabilityProbe.Observe() : null;
 }

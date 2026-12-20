@@ -19,6 +19,9 @@ public static class HealthCheckCodes
     public const string PenPointerFailed = "penpointer.failed";
     /// <summary>The windows.penPointerUnsupported diagnostic: this Windows cannot run Windows Pen Pointer.</summary>
     public const string WindowsPenPointerUnsupported = "windows.penPointerUnsupported";
+    /// <summary>The windows.penPointerLowResolution diagnostic: this Windows runs Windows Pen Pointer only
+    /// through the older pointer call, without high-resolution pen positions.</summary>
+    public const string WindowsPenPointerLowResolution = "windows.penPointerLowResolution";
     /// <summary>The driver.conflict diagnostic.</summary>
     public const string DriverConflict = "driver.conflict";
     /// <summary>The process.elevated diagnostic.</summary>

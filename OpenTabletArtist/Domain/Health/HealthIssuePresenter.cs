@@ -76,8 +76,14 @@ internal static class HealthIssuePresenter
         HealthCheckCodes.WindowsPenPointerUnsupported => new HealthIssue("windows.penPointerUnsupported", Severity(f.Severity),
                 "Windows Pen Pointer isn't available on this PC",
                 "This version of Windows" + WindowsVersionSuffix(f) + " can't run Windows Pen Pointer, so tablets " +
-                "use Windows Ink with the VMulti driver. Windows 11 version 24H2 or later, with recent updates, " +
-                "can run it.",
+                "use Windows Ink with the VMulti driver. Windows 10 version 1809 or later can run it, and so can " +
+                "Windows 11 version 24H2 or later with recent updates.",
+                Remediation: null),
+        // It works, so there is nothing to fix: the card says what it costs and what would avoid it.
+        HealthCheckCodes.WindowsPenPointerLowResolution => new HealthIssue("windows.penPointerLowResolution", Severity(f.Severity),
+                "Windows Pen Pointer may draw rougher strokes on this Windows",
+                PenOutputStatus.LowResolutionNote(WindowsVersionSuffix(f)) + " For the best strokes, use Windows 11 " +
+                "version 24H2 or later with recent updates, or set the tablet to Windows Ink under tablet, basics.",
                 Remediation: null),
         HealthCheckCodes.DriverConflict => new HealthIssue("driver.conflict",
             Severity(f.Severity),

@@ -72,7 +72,8 @@ public sealed partial class DeveloperViewModel : ObservableObject
         new("Pen Pointer", [
             nameof(DeveloperSettings.ForcePenPointerSupported), nameof(DeveloperSettings.ForcePenPointerUnsupported),
             nameof(DeveloperSettings.ForcePenPointerNotInstalled), nameof(DeveloperSettings.ForcePenPointerVersionMismatch),
-            nameof(DeveloperSettings.ForcePenPointerFailed), nameof(DeveloperSettings.ForceTabletPenPointerUnavailable)]),
+            nameof(DeveloperSettings.ForcePenPointerFailed), nameof(DeveloperSettings.ForceTabletPenPointerUnavailable),
+            nameof(DeveloperSettings.ForcePenPointerLowResolution)]),
         new("Tablet Setup", [
             nameof(DeveloperSettings.ForceTabletMappingOffScreen), nameof(DeveloperSettings.ForceTabletMappingCustom),
             nameof(DeveloperSettings.ForceTabletConfigOverride), nameof(DeveloperSettings.ForceArtistPenBehavior)]),

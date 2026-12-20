@@ -114,6 +114,26 @@ public class PenPointerHealthTests
         Assert.Equal((HealthSeverity.Broken, "Pointer"), (f.Severity, f.TabletName));
     }
 
+    // --- A Windows that runs it without high-resolution positions (Windows 10) ---
+
+    [Fact]
+    public void LowResolution_IsASuggestionToATabletOnIt_AndOtherwiseANote()
+    {
+        var pc = Healthy() with { PenPointerLowResolution = true, WindowsVersion = "22H2 (build 19045.7807)" };
+
+        var used = Only(pc with { Tablets = [OnPointer()] });
+        Assert.Equal(("windows.penPointerLowResolution", HealthSeverity.Recommendation), (used.Code, used.Severity));
+        Assert.Equal("22H2 (build 19045.7807)", used.Evidence?.WindowsVersion);
+
+        var unused = Only(pc with { Tablets = [OnInk()] });
+        Assert.Equal(("windows.penPointerLowResolution", HealthSeverity.Information), (unused.Code, unused.Severity));
+    }
+
+    [Fact]
+    public void LowResolution_SaysNothing_WhereThisWindowsCantRunItAtAll() =>
+        Assert.Equal(["windows.penPointerUnsupported"],
+            Codes(Healthy() with { PenPointerSupported = false, PenPointerLowResolution = true, Tablets = [OnInk()] }));
+
     [Fact]
     public void UnknownSupport_RaisesNothingAboutIt() =>
         Assert.Empty(Codes(Healthy() with { PenPointerSupported = null }));

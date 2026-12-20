@@ -84,6 +84,7 @@ more severely when a detected tablet relies on one:
 | `winink.versionMismatch` | Misconfigured if a tablet is on Windows Ink, else Recommendation | plugin installed, `WinInkVersionMismatch` |
 | `vmulti.notInstalled` | Broken if a tablet is on Windows Ink, else **Misconfigured** | `VMultiInstalled` is false. Never optional: VMulti is the proven fallback. |
 | `windows.penPointerUnsupported` | Information | `PenPointerSupported` is false; evidence carries `WindowsVersion`. The Pen Pointer plugin checks are skipped. |
+| `windows.penPointerLowResolution` | Recommendation if a tablet is on Windows Pen Pointer, else Information | `PenPointerSupported` is true and `PenPointerLowResolution`: Windows 10, where the plugin has no high-resolution positions. Evidence carries `WindowsVersion`. |
 | `penpointer.notInstalled` | Broken if a tablet is on Windows Pen Pointer, else Recommendation | `PenPointerInstalled` is false |
 | `penpointer.versionMismatch` | Misconfigured if a tablet is on Pen Pointer, else Recommendation | plugin installed, `PenPointerVersionMismatch` |
 | `penpointer.failed` | Broken | `PenPointerFailed` and a tablet is on Pen Pointer; evidence carries `WindowsVersion` |

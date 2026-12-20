@@ -32,7 +32,22 @@ public class PenPointerHealthPresentationTests
         Assert.Null(card.Remediation);
         Assert.Contains("(23H2 (build 22631.4890))", card.Detail);
         Assert.Contains("24H2", card.Detail);
+        Assert.Contains("Windows 10 version 1809", card.Detail);
         Assert.DoesNotContain("()", Card(HealthCheckCodes.WindowsPenPointerUnsupported).Detail);
+    }
+
+    /// <summary>Windows 10: it works, so there is no button, and the card says the one thing that differs.</summary>
+    [Fact]
+    public void LowResolution_NamesTheCostAndWhatAvoidsIt_WithNoButton()
+    {
+        var card = Card(HealthCheckCodes.WindowsPenPointerLowResolution, version: "22H2 (build 19045.7807)");
+        Assert.Equal("windows.penPointerLowResolution", card.Id);
+        Assert.Null(card.Remediation);
+        Assert.Contains("(22H2 (build 19045.7807))", card.Detail);
+        Assert.Contains("high-resolution pen positions", card.Detail);
+        Assert.Contains("Windows 11", card.Detail);
+        Assert.Contains("Windows Ink", card.Detail);
+        Assert.DoesNotContain("()", Card(HealthCheckCodes.WindowsPenPointerLowResolution).Detail);
     }
 
     [Fact]
