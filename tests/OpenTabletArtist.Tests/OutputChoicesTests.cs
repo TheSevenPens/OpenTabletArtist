@@ -189,7 +189,7 @@ public class OutputChoicesTests
     // ── The line under them ────────────────────────────────────────
 
     [Theory]
-    [InlineData(null, false, true, null, "Pen output is off because pressing like a mouse sends clicks only.")]
+    [InlineData(null, false, true, null, "Pen output is off because Pressing is set to Mouse-like (Click).")]
     [InlineData(Ink, true, false, false, "Windows Ink isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.")]
     [InlineData(Pointer, false, true, false, "Windows Pen Pointer isn't ready on this PC, so your apps may get no pressure or tilt. Set it up on the driver page.")]
     [InlineData(Ink, true, false, true, "This version of Windows can't run Windows Pen Pointer.")]
@@ -200,6 +200,24 @@ public class OutputChoicesTests
     public void TheStatus_SaysWhatIsBroken_ThenWhatIsDimmed(
         PenOutputBackend? method, bool relative, bool? supported, bool? ready, string expected) =>
         Assert.Equal(expected, TabletDetailViewModel.OutputStatusFor(method, relative, supported, ready));
+
+    /// <summary>Windows 10: Windows Pen Pointer works without high-resolution positions. The tablet on it is told
+    /// so under the dropdowns, and the choice itself says so before it is picked. A PC that isn't ready is the
+    /// more urgent thing to say.</summary>
+    [Fact]
+    public void LowResolutionPenPointer_IsSaidUnderTheDropdowns_AndOnTheChoice()
+    {
+        var note = TabletDetailViewModel.OutputStatusFor(Pointer, false, true, true, lowResolution: true);
+        Assert.StartsWith(PenOutputStatus.LowResolutionNote(), note);
+        Assert.Contains("high-resolution pen positions", note);
+        Assert.Contains("Windows 11", note);
+
+        Assert.Equal("", TabletDetailViewModel.OutputStatusFor(Ink, false, true, true, lowResolution: true));   // not on it
+        Assert.Contains("isn't ready", TabletDetailViewModel.OutputStatusFor(Pointer, false, true, false, lowResolution: true));
+
+        Assert.Contains("High-resolution positions: No (needs Windows 11)", TabletDetailViewModel.PenPointerNotes(true));
+        Assert.Equal(["Requires VMulti: No", "Movement: Normal only", "Rotation: Yes"], TabletDetailViewModel.PenPointerNotes(false));
+    }
 
     // ── What it rests on ───────────────────────────────────────────
 
@@ -217,6 +235,24 @@ public class OutputChoicesTests
             Setup(PenOutputStatus.WindowsInk(pc, WorkingDriver)));
         Assert.Equal(["Pen Pointer plugin: Installed, in use"], Setup(PenOutputStatus.PenPointer(pc)));     // needs no driver
         Assert.Empty(Setup(null));
+    }
+
+    /// <summary>On no method (Pressing set to Mouse-like) the rows stay: both plugins and the driver, none in use and
+    /// none a problem, since the tablet needs none of them. The section used to vanish.</summary>
+    [Fact]
+    public void OnNoMethod_TheSetupStillListsEverything_NoneInUse()
+    {
+        string[] Unused(HealthSnapshot? pc, VMultiStatus? vmulti = null) => TabletDetailViewModel
+            .OutputSetupUnused(PenOutputStatus.WindowsInk(pc, vmulti), PenOutputStatus.PenPointer(pc))
+            .Select(f => $"{(f.IsProblem ? "! " : "")}{f.Label}: {f.Value}").ToArray();
+
+        var pc = new HealthSnapshot { WinInkInstalled = true, VMultiInstalled = true, PenPointerInstalled = true, PenPointerSupported = true };
+        Assert.Equal(["Windows Ink plugin: Installed, not in use", "Pen Pointer plugin: Installed, not in use",
+            "VMulti driver: Installed, not in use"], Unused(pc, WorkingDriver));
+        Assert.Equal(["Windows Ink plugin: Not installed", "Pen Pointer plugin: This Windows can't run it", "VMulti driver: Not installed"],
+            Unused(new HealthSnapshot { WinInkInstalled = false, VMultiInstalled = false, PenPointerSupported = false }));
+        Assert.Equal(["Windows Ink plugin: Checking...", "Pen Pointer plugin: Checking...", "VMulti driver: Checking..."], Unused(null));
+        Assert.Empty(TabletDetailViewModel.OutputSetupUnused(null, null));     // no PC status, as in a dialog
     }
 
     [Fact]

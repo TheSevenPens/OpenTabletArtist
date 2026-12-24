@@ -205,7 +205,8 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="PenOutputLabel" Text="Pen output" Classes="choiceLabel" />
-                            <ctrl:ChoiceDropdown x:Name="PenOutputPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}">
+                            <ctrl:ChoiceDropdown x:Name="PenOutputPicker" Grid.Column="2" ListWidth="{StaticResource ChoiceListWidth}"
+                                                 EmptyText="Off">
                                 <StackPanel>
                                     <RadioButton x:Name="WindowsInkCard" Classes="choice" DataContext="{Binding WindowsInkCard}" />
                                     <RadioButton x:Name="PenPointerCard" Classes="choice" DataContext="{Binding PenPointerCard}" />
@@ -214,6 +215,9 @@
                         </Grid>
                     </StackPanel>
                 </Grid>
+                <!-- Why a choice above is off or dimmed, or that this PC isn't ready for the method picked. -->
+                <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,10,0,0"
+                           Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
                 <!-- What the configuration rests on. Off Windows there is nothing to show. -->
                 <StackPanel x:Name="PluginsAndDrivers" Margin="0,22,0,0" Grid.IsSharedSizeScope="True"
                             IsVisible="{Binding HasOutputSetupFacts}">
@@ -243,8 +247,6 @@
                 <StackPanel x:Name="AppsGet">
                     <TextBlock Text="features" Classes="Display section" Margin="0,0,0,8" />
                     <ItemsControl x:Name="AppsGetRows" ItemsSource="{Binding AppsGetFacts}" ItemTemplate="{StaticResource FactRow}" />
-                    <TextBlock x:Name="Status" Text="{Binding OutputStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
-                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding HasOutputStatus}" />
                 </StackPanel>
             </StackPanel>
         </Grid>

@@ -174,7 +174,7 @@ which supersedes the PC-wide method in `docs/design/windows-pen-pointer.md`):
 | Method | Works on | Needs | Modes |
 | --- | --- | --- | --- |
 | **Windows Ink (VMulti)** — the default | Every Windows version | The VMulti driver and the Windows Ink plugin | Absolute and relative |
-| **Windows Pen Pointer** | Windows that exports `CreateSyntheticPointerDevice2` (recent Windows 11) | The Windows Pen Pointer plugin only. No driver, no admin, no reboot. | Absolute only |
+| **Windows Pen Pointer** | Windows 10 version 1809 or later (without high-resolution positions), and Windows 11 that exports `CreateSyntheticPointerDevice2` (24H2 or later with recent updates). See the [support policy](WINDOWS-PEN-POINTER.md). | The Windows Pen Pointer plugin only. No driver, no admin, no reboot. | Absolute only |
 
 - **The method is per tablet.** It is read from the tablet's output mode; there is no stored setting. The
   tablet page's basics tab picks it. A tablet with no pen mode yet gets Windows Ink

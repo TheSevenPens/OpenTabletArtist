@@ -32,6 +32,10 @@ public class ChoiceDropdown : ContentControl
     public static readonly DirectProperty<ChoiceDropdown, string> SelectedTitleProperty =
         AvaloniaProperty.RegisterDirect<ChoiceDropdown, string>(nameof(SelectedTitle), d => d.SelectedTitle);
 
+    /// <summary>What the closed box says while no choice is lit, so it never looks like it failed to draw.</summary>
+    public static readonly StyledProperty<string> EmptyTextProperty =
+        AvaloniaProperty.Register<ChoiceDropdown, string>(nameof(EmptyText), "");
+
     private string _selectedTitle = "";
     private readonly List<RadioButton> _choices = [];
     private Panel? _panel;
@@ -40,7 +44,9 @@ public class ChoiceDropdown : ContentControl
 
     public double ListWidth { get => GetValue(ListWidthProperty); set => SetValue(ListWidthProperty, value); }
 
-    /// <summary>The title of the lit choice, or nothing while none is.</summary>
+    public string EmptyText { get => GetValue(EmptyTextProperty); set => SetValue(EmptyTextProperty, value); }
+
+    /// <summary>The title of the lit choice, or <see cref="EmptyText"/> while none is.</summary>
     public string SelectedTitle { get => _selectedTitle; private set => SetAndRaise(SelectedTitleProperty, ref _selectedTitle, value); }
 
     /// <summary>The choices it holds, in order.</summary>
@@ -49,6 +55,7 @@ public class ChoiceDropdown : ContentControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == EmptyTextProperty) ShowSelected();
         if (change.Property != ContentProperty) return;
         if (_panel != null) _panel.Children.CollectionChanged -= OnChildrenChanged;
         _panel = change.NewValue as Panel;
@@ -84,7 +91,7 @@ public class ChoiceDropdown : ContentControl
     private void OnChoiceClicked(object? sender, RoutedEventArgs e) => IsDropDownOpen = false;
 
     private void ShowSelected() => SelectedTitle =
-        (_choices.FirstOrDefault(c => c.IsChecked == true)?.DataContext as ChoiceCardViewModel)?.Title ?? "";
+        (_choices.FirstOrDefault(c => c.IsChecked == true)?.DataContext as ChoiceCardViewModel)?.Title ?? EmptyText;
 
     protected override void OnKeyDown(KeyEventArgs e)
     {

@@ -241,6 +241,8 @@ public sealed record HealthInputs
     /// <summary>This Windows can run Windows Pen Pointer. Null = unknown. There is no PC-wide pen-output
     /// method: each tablet's mode says which it uses (docs/design/per-tablet-pen-output.md).</summary>
     public bool? PenPointerSupported { get; init; }
+    /// <summary>Windows Pen Pointer works here only without high-resolution pen positions (Windows 10).</summary>
+    public bool PenPointerLowResolution { get; init; }
     /// <summary>The Windows version, for explanations ("" when unknown).</summary>
     public string WindowsVersion { get; init; } = "";
     /// <summary>The Windows Pen Pointer plugin is installed. Null = not yet known.</summary>
@@ -480,6 +482,7 @@ public static class HealthEvaluator
         WinInkVersionMismatch = i.WinInkVersionMismatch,
         VMultiInstalled = i.VMultiInstalled,
         PenPointerSupported = i.PenPointerSupported,
+        PenPointerLowResolution = i.PenPointerLowResolution,
         WindowsVersion = i.WindowsVersion,
         PenPointerInstalled = i.PenPointerInstalled,
         PenPointerVersionMismatch = i.PenPointerVersionMismatch,

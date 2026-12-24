@@ -46,6 +46,14 @@ public sealed record PenOutputStatus(string Name, bool? Ready, string Summary,
 
     private const string Checking = "Checking...";
 
+    /// <summary>What Windows Pen Pointer costs on a Windows where it works only through the older pointer call
+    /// (Windows 10), in the one sentence the Health card and the tablet's basics tab share
+    /// (docs/dev/WINDOWS-PEN-POINTER.md).</summary>
+    /// <param name="version">" (22H2 (build 19045.7807))" style text, or "" to leave the version out.</param>
+    public static string LowResolutionNote(string version = "") =>
+        $"On this version of Windows{version}, Windows Pen Pointer can't send high-resolution pen positions, " +
+        "so strokes may look rougher in some apps.";
+
     /// <summary>Both blocks from the health check, so the page and the Health cards read the same facts. A null
     /// snapshot (no report yet) reads as checking throughout.</summary>
     /// <param name="s">The snapshot with live observations merged in (<see cref="HealthService.EffectiveSnapshot"/>),

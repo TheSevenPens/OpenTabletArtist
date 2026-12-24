@@ -307,7 +307,7 @@ public class TabletBasicsViewTests
         var (window, view) = Show(vm);
         string[] Shown() => Pickers.Select(p => Picker(view, p).GetVisualDescendants().OfType<TextBlock>()
             .Single(t => t.IsEffectivelyVisible).Text!).ToArray();
-        Assert.Equal(["Normal (Absolute)", "Normal (Like a pen)", "Windows Ink (VMulti)"], Shown());
+        Assert.Equal(["Normal (Absolute)", "Normal (Pressure)", "Windows Ink (VMulti)"], Shown());
 
         vm.SelectMovementCommand.Execute("relative");
         Dispatcher.UIThread.RunJobs();
@@ -357,16 +357,28 @@ public class TabletBasicsViewTests
     public void TheResult_FollowsTheChoices()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var (window, view) = Show(Vm(PenOutput.WinInkAbsoluteModePath));
+        var vm = Vm(PenOutput.WinInkAbsoluteModePath);
+        var (window, view) = Show(vm);
         string[] Values() => view.FindControl<ItemsControl>("AppsGetRows")!.GetVisualDescendants().OfType<TextBlock>()
             .Where(t => Grid.GetColumn(t) == 2).Select(t => t.Text!).ToArray();
         Assert.Equal("Yes", Values()[0]);
 
+        WithPcStatus(vm);       // a PC where Windows Ink isn't set up: no matter once the tablet is on no method
         Pick(window, view, "PressLikeMouseCard");
 
         Assert.Equal(["No", "None", "No", "No", "No", "Mouse clicks only", "Yes", "Yes"], Values());
-        Assert.Equal("Pen output is off because pressing like a mouse sends clicks only.", view.FindControl<TextBlock>("Status")!.Text);
-        Assert.False(view.FindControl<StackPanel>("PluginsAndDrivers")!.IsEffectivelyVisible);     // no method, nothing it rests on
+        var status = view.FindControl<TextBlock>("Status")!;
+        Assert.Equal("Pen output is off because Pressing is set to Mouse-like (Click).", status.Text);
+        // Beside the choice it explains, not among the features.
+        Assert.Contains(status, view.FindControl<StackPanel>("Configuration")!.GetVisualDescendants());
+        // With no method lit, the closed dropdown says so; blank, it looked like it had failed to draw.
+        Assert.Equal("Off", Picker(view, "PenOutputPicker").SelectedTitle);
+        // No method, but the section stays, with nothing in use: gone, it looked like something had broken.
+        Assert.True(view.FindControl<StackPanel>("PluginsAndDrivers")!.IsEffectivelyVisible);
+        var setup = view.FindControl<ItemsControl>("SetupRows")!.GetVisualDescendants().OfType<TextBlock>().ToArray();
+        Assert.Equal(["Installed, not in use", "Not installed", "Not installed"],
+            setup.Where(t => t.Name == "Value").Select(t => t.Text!).ToArray());
+        Assert.DoesNotContain(setup, t => t.Classes.Contains("warning") && t.IsEffectivelyVisible);     // it needs none of them
 
         Pick(window, view, "MouseLikeMovementCard");
 

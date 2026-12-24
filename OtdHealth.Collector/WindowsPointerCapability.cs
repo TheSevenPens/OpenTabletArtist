@@ -6,17 +6,51 @@ namespace OtdHealth.Collector;
 /// <summary>
 /// Whether this Windows PC can run the Windows Pen Pointer plugin, and which Windows it is.
 /// </summary>
+/// <remarks>
+/// The plugin picks one of two Windows calls by build number, with no fallback from either, so this follows the
+/// same rule (docs/dev/WINDOWS-PEN-POINTER.md):
+/// <list type="bullet">
+/// <item>build 22000 and later (Windows 11): <c>CreateSyntheticPointerDevice2</c>, which carries high-resolution
+/// pen positions. Microsoft added it for Windows 11 24H2 and later through a 2026 update, so an older Windows 11
+/// has no working call at all;</item>
+/// <item>below build 22000 (Windows 10): <c>CreateSyntheticPointerDevice</c>, there since version 1809, which
+/// carries whole-pixel positions only.</item>
+/// </list>
+/// </remarks>
 /// <param name="SyntheticPointerDevice2">Whether <c>user32.dll</c> exports
-/// <c>CreateSyntheticPointerDevice2</c>, the call the plugin depends on (with no fallback) on Windows 11.
-/// Microsoft added it for Windows 11 24H2 and later through a 2026 update, so the export, not the version
-/// number, is the test. Null when it could not be determined.</param>
+/// <c>CreateSyntheticPointerDevice2</c>. Null when it could not be determined.</param>
 /// <param name="DisplayVersion">The Windows version name, such as "26H2". For display only.</param>
-/// <param name="Build">The OS build, such as 26300. For display only.</param>
+/// <param name="Build">The OS build, such as 26300. It decides which call the plugin makes.</param>
 /// <param name="Ubr">The update build revision, such as 10075. For display only.</param>
 public sealed record WindowsPointerCapability(bool? SyntheticPointerDevice2, string? DisplayVersion, int? Build, int? Ubr)
 {
-    /// <summary>Whether the Windows Pen Pointer plugin can work here. Null when unknown.</summary>
-    public bool? PenPointerSupported => SyntheticPointerDevice2;
+    /// <summary>The first build on which the plugin makes the newer call: Windows 11. The plugin's own number
+    /// (<c>PointerDevice.UseModernPointer</c> in VoiDPlugins).</summary>
+    public const int ModernPointerBuild = 22000;
+
+    /// <summary>Whether <c>user32.dll</c> exports <c>CreateSyntheticPointerDevice</c>, the older call. Null when
+    /// it could not be determined.</summary>
+    public bool? SyntheticPointerDevice { get; init; }
+
+    /// <summary>Whether the plugin makes the older call here. Null when the build is unknown.</summary>
+    public bool? UsesOlderCall => Build is { } build ? build < ModernPointerBuild : null;
+
+    /// <summary>Whether the Windows Pen Pointer plugin can work here: whether Windows has the call the plugin
+    /// makes on this build. Null when unknown.</summary>
+    public bool? PenPointerSupported => UsesOlderCall switch
+    {
+        true => SyntheticPointerDevice,
+        false => SyntheticPointerDevice2,
+        // Build unknown. Only Windows 11 has the newer call, so finding it settles the matter; finding neither
+        // does too. The older call alone could be Windows 10 (works) or an older Windows 11 (doesn't).
+        null => SyntheticPointerDevice2 == true ? true
+            : SyntheticPointerDevice2 == false && SyntheticPointerDevice == false ? false
+            : null,
+    };
+
+    /// <summary>The plugin works here, but through the older call: pen positions are whole pixels, so strokes may
+    /// look rougher in some apps than on a Windows with the newer call.</summary>
+    public bool PenPointerLowResolution => UsesOlderCall == true && SyntheticPointerDevice == true;
 
     /// <summary>The build as Windows shows it, such as "26300.10075", or null when unknown.</summary>
     public string? BuildText => Build is { } b ? (Ubr is { } u ? $"{b}.{u}" : b.ToString()) : null;
@@ -27,12 +61,15 @@ public sealed record WindowsPointerCapability(bool? SyntheticPointerDevice2, str
         : (BuildText is { } build ? $"build {build}" : "");
 }
 
-/// <summary>Reads <see cref="WindowsPointerCapability"/>. Read-only: it looks up an export and reads two
+/// <summary>Reads <see cref="WindowsPointerCapability"/>. Read-only: it looks up two exports and reads a few
 /// registry values. Nothing is created and no elevation is needed.</summary>
 public static class WindowsPointerCapabilityProbe
 {
     /// <summary>The export the Windows Pen Pointer plugin calls on Windows 11.</summary>
     public const string RequiredExport = "CreateSyntheticPointerDevice2";
+
+    /// <summary>The export it calls on Windows 10.</summary>
+    public const string OlderExport = "CreateSyntheticPointerDevice";
 
     private const string CurrentVersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
@@ -48,14 +85,17 @@ public static class WindowsPointerCapabilityProbe
     public static WindowsPointerCapability Build(Func<string, bool> hasUser32Export,
         Func<string, object?> readCurrentVersionValue)
     {
-        bool? export;
-        try { export = hasUser32Export(RequiredExport); }
-        catch { export = null; }
+        bool? Export(string name)
+        {
+            try { return hasUser32Export(name); }
+            catch { return null; }
+        }
 
-        return new(export,
+        return new(Export(RequiredExport),
             Read(readCurrentVersionValue, "DisplayVersion") as string,
             ParseInt(Read(readCurrentVersionValue, "CurrentBuildNumber") ?? Read(readCurrentVersionValue, "CurrentBuild")),
-            ParseInt(Read(readCurrentVersionValue, "UBR")));
+            ParseInt(Read(readCurrentVersionValue, "UBR")))
+        { SyntheticPointerDevice = Export(OlderExport) };
     }
 
     private static object? Read(Func<string, object?> read, string name)

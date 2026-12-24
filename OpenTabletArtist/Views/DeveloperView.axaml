@@ -63,6 +63,9 @@
                                          IsChecked="{Binding Settings.ForcePenPointerSupported}" />
                         <c:ToggleSetting Label="Pretend this PC can't run Windows Pen Pointer"
                                          IsChecked="{Binding Settings.ForcePenPointerUnsupported}" />
+                        <c:ToggleSetting Label="Windows Pen Pointer without high-resolution positions"
+                                         Description="Health is judged as if this were Windows 10. A note unless a tablet is on Windows Pen Pointer, then a suggestion."
+                                         IsChecked="{Binding Settings.ForcePenPointerLowResolution}" />
                         <c:ToggleSetting Label="Windows Pen Pointer plugin not installed"
                                          Description="A suggestion unless a tablet is on Windows Pen Pointer, then broken."
                                          IsChecked="{Binding Settings.ForcePenPointerNotInstalled}" />

@@ -49,6 +49,11 @@ public static class HealthEvaluator
                 Add(HealthCheckCodes.WindowsPenPointerUnsupported, HealthSeverity.Information, evidence: WindowsEvidence());
             else
             {
+                // It works, with a cost in stroke quality. A warning to a tablet that is on it; otherwise only
+                // worth knowing before picking it.
+                if (snapshot.PenPointerSupported == true && snapshot.PenPointerLowResolution)
+                    Add(HealthCheckCodes.WindowsPenPointerLowResolution,
+                        usesPenPointer ? HealthSeverity.Recommendation : HealthSeverity.Information, evidence: WindowsEvidence());
                 if (snapshot.PenPointerInstalled == false)
                     Add(HealthCheckCodes.PenPointerNotInstalled, usesPenPointer ? HealthSeverity.Broken : HealthSeverity.Recommendation);
                 else if (snapshot.PenPointerInstalled == true && snapshot.PenPointerVersionMismatch)

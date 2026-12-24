@@ -7,6 +7,9 @@ PC-wide method. Both plugins are always installed, each tablet picks its own met
 preference, `PenOutputChoice`, the picker and the health codes `vmulti.notNeeded`, `tablet.notPenPointer`
 and `tablet.legacyInk` described below no longer exist. The rest (the plugin, the capability probe,
 bundling, the evidence) still holds.
+**Superseded in part (2026-12-19):** which Windows versions are supported is now in the
+[support policy](../dev/WINDOWS-PEN-POINTER.md). Windows 10 from version 1809 is supported too, through the
+older call, with a warning about stroke quality.
 **Related:** [319-embed-windows-ink-plugin.md](319-embed-windows-ink-plugin.md), [317-remediation-model.md](317-remediation-model.md), [health-library.md](health-library.md), [136-bundling-binaries.md](136-bundling-binaries.md)
 
 ## Goal
@@ -69,6 +72,8 @@ Taken from the VoiDPlugins source and the OTD Plugin-Repository.
   - It first appears in Windows SDK 10.0.26100.8876 (July 2026). It reached users through a 2026
     monthly update; the exact KB is not confirmed.
   - In practice: Windows 11 24H2 or later, **with recent updates**.
+  - Below build 22000 (Windows 10) the plugin calls the older `CreateSyntheticPointerDevice` instead,
+    with whole-pixel positions. That works from Windows 10 version 1809.
 - **Side effect:** while the pen is in use, Windows shows its pen hover cursor (a small, fuzzy diamond)
   instead of the mouse arrow. This is normal Windows behaviour.
 
@@ -76,9 +81,10 @@ Taken from the VoiDPlugins source and the OTD Plugin-Repository.
 
 1. **Automatic by default.** OTA picks Windows Pen Pointer when the PC supports it, otherwise
    VMulti + Windows Ink.
-2. **Detect the feature, not the version.** "Supports Pen Pointer" means `user32.dll` exports
-   `CreateSyntheticPointerDevice2`. The Windows build (`CurrentBuild`.`UBR`, plus `DisplayVersion`) is
-   read only for display and diagnostics.
+2. **Detect the feature, not the version.** "Supports Pen Pointer" means `user32.dll` exports the call
+   the plugin makes on this build: `CreateSyntheticPointerDevice2` from build 22000, and
+   `CreateSyntheticPointerDevice` below it. The build picks which export counts, and is otherwise
+   for display and diagnostics.
 3. **Existing VMulti setups are not switched silently.** A PC that supports Pen Pointer but has tablets
    on Windows Ink gets a **Recommendation** with a one-click **Fix** that switches them. After that, a
    second Recommendation offers to remove VMulti.
