@@ -773,6 +773,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (_deviceData != null)
         {
             _deviceData.DataLoaded += RefreshDetectionStatus;
+            _deviceData.DataLoaded += RefreshButtonGate;       // another daemon may not have the filter (#471)
+            _deviceData.PropertyChanged += OnDeviceDataChanged;
             _deviceData.DataLoaded += RefreshConfigOverride;   // config dir + files arrive/change on reload (#467)
         }
 
@@ -1194,7 +1196,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
         // Bindings — pen switches (tip, eraser, barrel buttons)
         var bindings = _profile.BindingSettings;
-        GateButton = ButtonGateProfile.Read(_profile);
+        RefreshButtonGate();
         RefreshPenSwitchRows();
 
         // Pen input toggles (#469) — load without re-persisting.
@@ -1275,11 +1277,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         var buttons = new List<PenButtonRowViewModel>();
         for (int i = 0; i < bindings.PenButtons.Count; i++)
             buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], output, canEdit,
-                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, gatesThePen: GateButton == i + 1));
+                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, gatesThePen: RunningGateButton == i + 1));
         PenButtonRows = buttons;
-        ButtonGateChoices = Enumerable.Range(0, buttons.Count + 1)
-            .Select(n => new ButtonGateChoice(n, n == GateButton, new AsyncRelayCommand(() => SetGateButtonAsync(n))))
-            .ToList();
 
         PenTipRow = tip;
         PenEraserRow = eraser;
@@ -1319,19 +1318,70 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// entry at the button's index, and ExpressKeys already unbind the same way.</summary>
     // ── Button gate (#471): the pen presses only while a pen button is held ──────────────
 
-    /// <summary>The button that has to be held for the pen to press, counted from 1, or 0 when it presses on its own.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ButtonGateNote))]
-    private int _gateButton;
+    /// <summary>The saved choice: the button that has to be held for the pen to press, counted from 1, or 0 for none.</summary>
+    [ObservableProperty] private int _gateButton;
 
-    partial void OnGateButtonChanged(int value) => Dynamics.GateButton = value;
+    /// <summary>The connected driver is known not to have the filter, so a saved gate does nothing.</summary>
+    [ObservableProperty] private bool _buttonGateUnavailable;
 
-    /// <summary>Said on the tip &amp; eraser tab while the gate is on, since a pen that ignores the tip looks
-    /// broken; null when it is off.</summary>
-    public string? ButtonGateNote => GateButton > 0
-        ? $"The pen clicks and draws only while button {GateButton} is held. Change this on the buttons tab." : null;
+    /// <summary>The button the pen is really waiting for: the saved one, unless the driver can't do it.</summary>
+    private int RunningGateButton => ButtonGateUnavailable ? 0 : GateButton;
 
-    /// <summary>Off, then each pen button. Rebuilt on every refresh, so the lit one is always the saved one.</summary>
+    private void OnDeviceDataChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IDeviceData.HasButtonGate)) RefreshButtonGate();
+    }
+
+    private void RefreshButtonGate()
+    {
+        var before = RunningGateButton;
+        GateButton = ButtonGateProfile.Read(_profile);
+        ButtonGateUnavailable = _deviceData?.HasButtonGate == false;
+        Dynamics.GateButton = RunningGateButton;
+
+        int buttons = _profile.BindingSettings.PenButtons.Count;
+        ButtonGateProblem = GateButton switch
+        {
+            0 when ButtonGateUnavailable => "The driver you're connected to doesn't have this feature, so it can't be turned on.",
+            0 => null,
+            _ when ButtonGateUnavailable =>
+                $"This is set to button {GateButton}, but the driver you're connected to doesn't have this feature. The pen clicks and draws without the button.",
+            _ when GateButton > buttons =>
+                $"The pen can't click or draw. It is set to do that only while button {GateButton} is held, and this pen has no button {GateButton}.",
+            _ => null,
+        };
+        ButtonGateNote = GateButton == 0 ? null : ButtonGateProblem
+            ?? $"The pen clicks and draws only while button {GateButton} is held. Change this on the buttons tab.";
+        CanClearButtonGate = GateButton > 0 && ButtonGateProblem != null;
+
+        if (ButtonGateChoices.Count != buttons + 1)
+            ButtonGateChoices = Enumerable.Range(0, buttons + 1)
+                .Select(n => new ButtonGateChoice(n, () => SetGateButtonAsync(n), () => n == 0 || !ButtonGateUnavailable))
+                .ToList();
+        // The lit one last: lighting it puts the others in its group out.
+        foreach (var choice in ButtonGateChoices.OrderBy(c => c.Button == GateButton))
+        {
+            choice.Show(choice.Button == GateButton);
+            choice.Select.NotifyCanExecuteChanged();
+        }
+        // The button rows say which one the gate has taken. A full refresh rebuilds them itself.
+        if (before != RunningGateButton && PenButtonRows.Count > 0) RefreshPenSwitchRows();
+    }
+
+    /// <summary>Said above the tabs where a pen that ignores the tip would look broken, while a gate is saved; null
+    /// when it is off.</summary>
+    [ObservableProperty] private string? _buttonGateNote;
+
+    /// <summary>Why the choice doesn't work as it reads, said beside it; null when it does.</summary>
+    [ObservableProperty] private string? _buttonGateProblem;
+
+    /// <summary>Offer to turn the gate off in the note itself: a pen with no buttons has no buttons tab to do it on.</summary>
+    [ObservableProperty] private bool _canClearButtonGate;
+
+    [RelayCommand]
+    private Task ClearButtonGate() => SetGateButtonAsync(0);
+
+    /// <summary>Off, then each pen button. The lit one is the saved one.</summary>
     [ObservableProperty] private IReadOnlyList<ButtonGateChoice> _buttonGateChoices = [];
 
     /// <summary>Where feedback on the experiment goes. Commenting there needs a GitHub account.</summary>
@@ -1731,7 +1781,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             LivePressure = raw;
             // Run the raw sample through the same curve+smoothing pipeline (#559) so the processed dot
             // reflects smoothing's lag, with the dynamics as the tab shows them now.
-            var processed = Dynamics.ProcessLive(s.PassesGate(GateButton) ? raw : 0);
+            var processed = Dynamics.ProcessLive(s.PassesGate(RunningGateButton) ? raw : 0);
             // Preview canvases get the raw position (RawX/RawY, mapped by the view), the RAW pressure in the
             // sample, and the SHAPED pressure alongside it.
             PreviewSample?.Invoke(s with { Pressure = raw }, processed);
@@ -1829,6 +1879,8 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         if (_deviceData != null)
         {
             _deviceData.DataLoaded -= RefreshDetectionStatus;
+            _deviceData.DataLoaded -= RefreshButtonGate;
+            _deviceData.PropertyChanged -= OnDeviceDataChanged;
             _deviceData.DataLoaded -= RefreshConfigOverride;
         }
         DeveloperSettings.Instance.PropertyChanged -= OnDeveloperSettingsChanged;

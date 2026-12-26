@@ -198,6 +198,8 @@ public interface IDeviceData : INotifyPropertyChanged
     bool HasWindowsInk { get; }
     string PresetDirectory { get; }
     string PluginDirectory { get; }
+    /// <summary>Whether the connected daemon has the button-gate filter (#471); null while that isn't known.</summary>
+    bool? HasButtonGate { get; }
     /// <summary>The daemon's tablet-configuration override folder (from AppInfo), or "" if unknown (#480/#467).</summary>
     string ConfigurationDirectory { get; }
     (float Width, float Height)? GetTabletDigitizer(string tabletName);
@@ -251,8 +253,8 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     public event Action? Disconnected;
 
     [ObservableProperty] private string _connectionStatus = "Disconnected";
-    [ObservableProperty] private bool _isConnected;
-    [ObservableProperty] private bool _bundledPluginsChecked;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasButtonGate))] private bool _isConnected;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasButtonGate))] private bool _bundledPluginsChecked;
     [ObservableProperty] private bool _isDaemonRunning;
     /// <summary>
     /// Whose daemon this is (#742). The single source of truth; <see cref="IsAppOwnedDaemon"/> and
@@ -1298,6 +1300,10 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     private static string LastSeenKey(string tabletName) => $"LastSeen:{tabletName.ToLowerInvariant()}";
 
     private bool _pluginsEnsured;
+
+    /// <inheritdoc />
+    /// <remarks>Not told until OTA has put its own plugins in place, so a daemon about to get it isn't reported.</remarks>
+    public bool? HasButtonGate => !IsConnected || !BundledPluginsChecked ? null : ButtonGatePlugin.IsIn(PluginDirectory);
 
     /// <summary>The connect step: install any missing bundled plugin and replace any the version policy says to,
     /// then let Health report on the plugins. On a daemon OTA didn't start, nothing is installed and Health

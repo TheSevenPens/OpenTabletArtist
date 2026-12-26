@@ -131,6 +131,111 @@ public class ButtonGateProfileTests
         Assert.Equal(0.5, processed, 3);
     }
 
+    [Fact]
+    public void AGateAfterDynamics_IsMovedAheadOfIt_WhenSettingsArePrepared()
+    {
+        var settings = NewSettings();
+        var profile = settings.Profiles.First();
+        ButtonGateProfile.Write(profile, 2);
+        var gate = profile.Filters[0];
+        profile.Filters.RemoveAt(0);
+        profile.Filters.Add(gate);
+
+        OtaSettingsPolicy.Prepare(settings, ownedDaemon: true);
+
+        Assert.Equal([ButtonGateProfile.FilterTypeName, PressureCurveProfile.FilterTypeName], Paths(profile));
+        Assert.Equal(2, ButtonGateProfile.Read(profile));
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("99999999999999")]
+    [InlineData(0)]
+    public void AButtonThatCantBeUsed_ReadsAsOff_AndIsRemovedWhenSettingsArePrepared(object stored)
+    {
+        var settings = NewSettings();
+        var profile = settings.Profiles.First();
+        ButtonGateProfile.Write(profile, 2);
+        profile.Filters[0]!.Settings.Single().SetValue(stored);
+
+        Assert.Equal(0, ButtonGateProfile.Read(profile));
+        OtaSettingsPolicy.Prepare(settings, ownedDaemon: true);
+        Assert.Equal([PressureCurveProfile.FilterTypeName], Paths(profile));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0)]
+    public async Task AButtonThePenLacks_IsExplained_AndCanBeTurnedOff(int buttons)
+    {
+        var settings = NewSettings();
+        var profile = settings.Profiles.First();
+        ButtonGateProfile.Write(profile, 2);
+        while (profile.BindingSettings.PenButtons.Count > buttons) profile.BindingSettings.PenButtons.RemoveAt(buttons);
+        var vm = new TabletDetailViewModel(profile, settings, applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live));
+
+        Assert.Contains("this pen has no button 2", vm.ButtonGateNote);
+        Assert.True(vm.CanClearButtonGate);
+
+        await vm.ClearButtonGateCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, ButtonGateProfile.Read(profile));
+        Assert.Null(vm.ButtonGateNote);
+        Assert.False(vm.CanClearButtonGate);
+    }
+
+    [Fact]
+    public void ADriverWithoutTheFilter_IsSaidToDrawFreely_AndThePreviewDoesToo()
+    {
+        var settings = NewSettings();
+        ButtonGateProfile.Write(settings.Profiles.First(), 1);
+        var data = new FakeDeviceData();
+        var vm = new TabletDetailViewModel(settings.Profiles.First(), settings,
+            applyAction: _ => Task.FromResult(SettingsApplyOutcome.Live), deviceData: data);
+        double processed = -1;
+        vm.PreviewSample += (_, p) => processed = p;
+        var press = new PenSample(0, 0, 0, 0, Pressure: 0.5, 0, 0, 0, IsDown: true);
+        vm.OnPenSample(press);
+        Assert.Equal(0, processed); // not known yet: taken as working
+        Assert.Null(vm.ButtonGateProblem);
+
+        data.HasButtonGate = false;
+        data.RaiseHasButtonGateChanged();
+
+        vm.OnPenSample(press);
+        Assert.Equal(0.5, processed, 3);
+        Assert.Contains("without the button", vm.ButtonGateNote);
+        Assert.False(vm.PenButtonRows[0].GatesThePen);
+        Assert.Equal([true, false, false], vm.ButtonGateChoices.Select(c => c.Select.CanExecute(null)));
+
+        data.HasButtonGate = true;
+        data.RaiseHasButtonGateChanged();
+        Assert.Null(vm.ButtonGateProblem);
+        Assert.True(vm.PenButtonRows[0].GatesThePen);
+        Assert.All(vm.ButtonGateChoices, c => Assert.True(c.Select.CanExecute(null)));
+    }
+
+    [Fact]
+    public void ThePluginFile_TellsWhetherTheDriverHasTheFilter()
+    {
+        var dir = System.IO.Directory.CreateTempSubdirectory("ota-gate-").FullName;
+        try
+        {
+            Assert.Null(ButtonGatePlugin.IsIn(""));
+            Assert.Null(ButtonGatePlugin.IsIn(System.IO.Path.Combine(dir, "gone")));
+            Assert.False(ButtonGatePlugin.IsIn(dir)); // no Dynamics plugin at all
+
+            var dll = System.IO.Path.Combine(System.IO.Directory.CreateDirectory(System.IO.Path.Combine(dir, "Any")).FullName,
+                PressurePluginPaths.DllName);
+            System.IO.File.Copy(typeof(OtdHealth.PenOutput).Assembly.Location, dll); // stands in for one from before the filter
+            Assert.False(ButtonGatePlugin.IsIn(dir));
+
+            System.IO.File.Copy(typeof(ButtonGateFilter).Assembly.Location, dll, overwrite: true); // compiled into these tests
+            Assert.True(ButtonGatePlugin.IsIn(dir));
+        }
+        finally { System.IO.Directory.Delete(dir, recursive: true); }
+    }
+
     [Theory]
     [InlineData("[true,false]", 1, true)]
     [InlineData("[true,false]", 2, false)]

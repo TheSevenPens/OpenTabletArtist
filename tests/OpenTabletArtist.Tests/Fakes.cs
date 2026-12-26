@@ -128,6 +128,7 @@ internal sealed class FakeDeviceData : IDeviceData
     public bool HasWindowsInk { get; set; }
     public string PresetDirectory { get; set; } = "";
     public string PluginDirectory { get; set; } = "";
+    public bool? HasButtonGate { get; set; }
     public string ConfigurationDirectory { get; set; } = "";
     public Dictionary<string, (float Width, float Height)> Digitizers { get; } = new();
     public (float Width, float Height)? GetTabletDigitizer(string tabletName) =>
@@ -140,6 +141,9 @@ internal sealed class FakeDeviceData : IDeviceData
     public void RaiseDataLoaded() => DataLoaded?.Invoke();
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public void RaiseHasButtonGateChanged() =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasButtonGate)));
 
     /// <summary>Switch the active tablet the way the shell's switcher does — set it, then notify. Pages
     /// that follow the app-wide selection subscribe to this rather than being told directly.</summary>

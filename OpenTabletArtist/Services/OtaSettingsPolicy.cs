@@ -9,7 +9,11 @@ public static class OtaSettingsPolicy
     {
         ProfileFilterMaintenance.CleanLegacyFilters(workingCopy);
         foreach (var profile in workingCopy.Profiles ?? [])
-            if (profile != null) Domain.DisplayMappingApplier.FillRelativeRotation(profile);
+        {
+            if (profile == null) continue;
+            Domain.DisplayMappingApplier.FillRelativeRotation(profile);
+            ButtonGateProfile.Repair(profile);
+        }
         if (ownedDaemon) ProfileFilterMaintenance.DisableUnapprovedFilters(workingCopy);
     }
 }

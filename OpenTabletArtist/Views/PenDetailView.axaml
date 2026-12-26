@@ -13,7 +13,7 @@
     <!-- A single tablet's PEN settings (#pen-split), DataContext is a TabletDetailViewModel (shared with the
          tablet page). Same toolbar structure as the tablet page: switcher · pivots · D/R/F, over the
          pivot-gated content. Only ever embedded in the PEN page, so the switcher/actions always show. -->
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
 
         <!-- The tabs. -->
         <Border Grid.Row="0" Classes="tabRow">
@@ -43,22 +43,35 @@
             </Grid>
         </Border>
 
+        <!-- The button gate is set on the buttons tab, and it decides what the tip does (#471). Said on the tabs where
+             a pen that draws nothing would look broken: the tip's own, and the two whose previews follow the gate. The
+             buttons tab says it beside the choice, and tilt and rotation work while hovering. -->
+        <Grid x:Name="GateNote" Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,16,0,12">
+            <Grid.IsVisible>
+                <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
+                    <Binding Path="ButtonGateNote" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                    <Binding Path="!#ButtonsTab.IsChecked" />
+                    <Binding Path="!#OrientationTab.IsChecked" />
+                </MultiBinding>
+            </Grid.IsVisible>
+            <PathIcon Data="{StaticResource IconAlert}" Width="15" Height="15" VerticalAlignment="Top"
+                      Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
+            <StackPanel Grid.Column="1" Spacing="8">
+                <TextBlock Text="{Binding ButtonGateNote}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <Button x:Name="ClearGate" Content="Turn off" Command="{Binding ClearButtonGateCommand}"
+                        IsVisible="{Binding CanClearButtonGate}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Grid>
+
         <!-- TIP & ERASER, and BUTTONS — the pen with a line from each part to what it does. -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #EndsTab.IsChecked}">
             <StackPanel Margin="0,12,0,0" Spacing="24">
-                <!-- The button gate is set on the buttons tab, and it decides what the tip does (#471). -->
-                <Grid x:Name="GateNote" ColumnDefinitions="Auto,*" ColumnSpacing="8"
-                      IsVisible="{Binding ButtonGateNote, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <PathIcon Data="{StaticResource IconAlert}" Width="15" Height="15" VerticalAlignment="Top"
-                              Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
-                    <TextBlock Grid.Column="1" Text="{Binding ButtonGateNote}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                </Grid>
                 <views:PenPartsView Shown="Ends" />
             </StackPanel>
         </ScrollViewer>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ButtonsTab.IsChecked}">
             <StackPanel Margin="0,12,0,0" Spacing="32">
                 <views:PenPartsView Shown="Buttons" />
@@ -70,19 +83,28 @@
                         <Border Classes="experimentalTag"><TextBlock Text="EXPERIMENTAL" /></Border>
                     </WrapPanel>
                     <ItemsControl ItemsSource="{Binding ButtonGateChoices}" HorizontalAlignment="Left"
+                                  AutomationProperties.Name="Hold a button to draw"
                                   IsEnabled="{Binding Dynamics.CanEditPressure}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ButtonGateChoice">
-                                <RadioButton Classes="segment" Content="{Binding Label}"
+                                <RadioButton Classes="segment" Content="{Binding Label}" GroupName="ButtonGate"
+                                             AutomationProperties.Name="{Binding AccessibleName}"
                                              IsChecked="{Binding IsSelected, Mode=OneWay}"
                                              Command="{Binding Select}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="The pen only moves the pointer, even when it touches the tablet, until you hold this button. Then it clicks and draws as usual."
+                    <Grid x:Name="GateProblem" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                          IsVisible="{Binding ButtonGateProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <PathIcon Data="{StaticResource IconAlert}" Width="15" Height="15" VerticalAlignment="Top"
+                                  Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ButtonGateProblem}" TextWrapping="Wrap" MaxWidth="640"
+                                   HorizontalAlignment="Left" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <TextBlock Text="Hold the button you choose to click, draw or erase. Until then the pen only moves the pointer, even when it touches the tablet. That button's own action isn't used; the other buttons work as usual."
                                TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                     <WrapPanel ItemSpacing="8" LineSpacing="4">
@@ -118,7 +140,7 @@
              The picture comes from the tablet's own reports, before the output stage, so it moves either way. Only the
              left column scrolls: the picture takes the height that is left, so it must not be given an endless one.
              The stream runs while this tab is showing (PenDetailView). -->
-        <Grid Grid.Row="1" ColumnDefinitions="240,*" ColumnSpacing="32" Margin="0,12,0,0"
+        <Grid Grid.Row="2" ColumnDefinitions="240,*" ColumnSpacing="32" Margin="0,12,0,0"
               IsVisible="{Binding #OrientationTab.IsChecked}">
 
             <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -232,13 +254,13 @@
         </Grid>
 
         <!-- PRESSURE — the switch, the curve and the pressure smoothing, with a canvas to try them on. -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #PressureTab.IsChecked}">
             <views:DynamicsView />
         </ScrollViewer>
 
         <!-- SMOOTHING — of the position: how much the line is steadied, with a canvas that shows it. -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #SmoothingTab.IsChecked}">
             <views:SmoothingView />
         </ScrollViewer>

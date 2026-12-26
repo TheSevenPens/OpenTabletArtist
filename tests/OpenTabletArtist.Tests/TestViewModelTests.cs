@@ -169,6 +169,7 @@ public class TestViewModelTests
     public void ButtonGate_DrawsNothingUntilTheButtonIsHeld_AndThePageSaysWhich()
     {
         var profile = DetectedProfileWithDynamics("Wacom", enabled: true);
+        profile.BindingSettings.PenButtons = new() { null };
         ButtonGateProfile.Write(profile, 1);
         var data = DetectedWith(profile);
         using var vm = NewVm(data);
@@ -178,6 +179,25 @@ public class TestViewModelTests
         Assert.Contains("button 1", vm.ButtonGateText);
         Assert.Equal(0, vm.ProcessPressure(press));
         Assert.Equal(0.5, vm.ProcessPressure(press with { PenButtons = 1 }), 3);
+
+        // A driver without the filter draws freely, so the canvas does too.
+        data.HasButtonGate = false;
+        data.RaiseHasButtonGateChanged();
+        Assert.Null(vm.ButtonGateText);
+        Assert.Equal(0.5, vm.ProcessPressure(press), 3);
+    }
+
+    [Fact]
+    public void ButtonGate_OnAButtonThePenLacks_SaysItCantDraw()
+    {
+        var profile = DetectedProfileWithDynamics("Wacom", enabled: true);
+        profile.BindingSettings.PenButtons = new() { null };
+        ButtonGateProfile.Write(profile, 2);
+        var data = DetectedWith(profile);
+        using var vm = NewVm(data);
+        data.RaiseDataLoaded();
+
+        Assert.Equal("Can't draw: this pen has no button 2", vm.ButtonGateText);
     }
 
     // --- #183: pointer-only mode hides dynamics ---

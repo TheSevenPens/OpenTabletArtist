@@ -116,6 +116,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
             RecomputeMapping();
             RefreshTabletStatus();
         }
+        else if (e.PropertyName == nameof(IDeviceData.HasButtonGate)) RefreshTabletStatus();
     }
 
     // --- Tablet status banner (#128/#129/#130) ---
@@ -161,8 +162,11 @@ public partial class TestViewModel : ObservableObject, IDisposable
         DynamicsActive = read is { Enabled: true };
         var d = DynamicsActive ? read!.Value.Dynamics : PenDynamicsSettings.Default;
         _dynamics = d;
-        _gateButton = ButtonGateProfile.Read(detected?.Profile);
-        ButtonGateText = _gateButton > 0 ? $"Hold button {_gateButton} to draw" : null;
+        // A driver without the filter draws freely whatever is saved, and so does this canvas.
+        _gateButton = _deviceData.HasButtonGate == false ? 0 : ButtonGateProfile.Read(detected?.Profile);
+        ButtonGateText = _gateButton == 0 ? null
+            : _gateButton > detected!.Profile.BindingSettings.PenButtons.Count ? $"Can't draw: this pen has no button {_gateButton}"
+            : $"Hold button {_gateButton} to draw";
         CurveActive = DynamicsActive && d.CurveShapesPressure;
         PressureSmoothingActive = DynamicsActive && d.HasPressureSmoothing;
         PositionSmoothingActive = DynamicsActive && d.HasPositionSmoothing;
