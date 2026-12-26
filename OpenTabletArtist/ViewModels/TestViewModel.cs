@@ -116,6 +116,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
             RecomputeMapping();
             RefreshTabletStatus();
         }
+        else if (e.PropertyName == nameof(IDeviceData.HasButtonGate)) RefreshTabletStatus();
     }
 
     // --- Tablet status banner (#128/#129/#130) ---
@@ -135,6 +136,10 @@ public partial class TestViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _pressureSmoothingActive;
     /// <summary>Position smoothing is on.</summary>
     [ObservableProperty] private bool _positionSmoothingActive;
+    /// <summary>The button gate is on (#471): which button to hold, or null when it is off. Without it on this
+    /// page, a pen that draws nothing looks broken.</summary>
+    [ObservableProperty] private string? _buttonGateText;
+    private int _gateButton;
     /// <summary>Dynamics is enabled but nothing actually changes the pen (linear curve, no smoothing).</summary>
     [ObservableProperty] private bool _dynamicsNoOp;
 
@@ -157,6 +162,11 @@ public partial class TestViewModel : ObservableObject, IDisposable
         DynamicsActive = read is { Enabled: true };
         var d = DynamicsActive ? read!.Value.Dynamics : PenDynamicsSettings.Default;
         _dynamics = d;
+        // A driver without the filter draws freely whatever is saved, and so does this canvas.
+        _gateButton = _deviceData.HasButtonGate == false ? 0 : ButtonGateProfile.Read(detected?.Profile);
+        ButtonGateText = _gateButton == 0 ? null
+            : _gateButton > detected!.Profile.BindingSettings.PenButtons.Count ? $"Can't draw: this pen has no button {_gateButton}"
+            : $"Hold button {_gateButton} to draw";
         CurveActive = DynamicsActive && d.CurveShapesPressure;
         PressureSmoothingActive = DynamicsActive && d.HasPressureSmoothing;
         PositionSmoothingActive = DynamicsActive && d.HasPositionSmoothing;
@@ -354,7 +364,7 @@ public partial class TestViewModel : ObservableObject, IDisposable
     internal double ProcessPressure(PenSample s)
     {
         _pressure.Settings = _dynamics;
-        return _pressure.ProcessSample(Math.Clamp(s.Pressure, 0, 1));
+        return _pressure.ProcessSample(s.PassesGate(_gateButton) ? Math.Clamp(s.Pressure, 0, 1) : 0);
     }
 
     // --- Pipeline counters ---

@@ -31,7 +31,15 @@ public readonly record struct PenSample(
     long Timestamp = 0,
     double RawPressure = 0,
     bool HasTilt = false,
-    bool HasTwist = false);
+    bool HasTwist = false,
+    uint PenButtons = 0)
+{
+    /// <summary>Whether this sample can press with the button gate set to <paramref name="gateButton"/> (#471):
+    /// always when it is 0 (off), else only while that button, counted from 1, is held. The daemon sends its
+    /// reports before any filter runs, so the app's previews apply the gate filter's rule themselves.</summary>
+    public bool PassesGate(int gateButton) =>
+        gateButton <= 0 || (gateButton <= 32 && (PenButtons >> (gateButton - 1) & 1) != 0);
+}
 
 /// <summary>Where the Test canvas gets its pen data.</summary>
 public enum PenInputSourceKind

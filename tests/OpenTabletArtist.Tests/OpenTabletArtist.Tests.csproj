@@ -72,10 +72,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The pen-dynamics filter itself, as source: the plugin is built but not referenced (below), so its
+    <!-- The filters themselves, as source: the plugin is built but not referenced (below), so its
          behaviour cannot be exercised through the assembly. It is plain code over the shared Domain types
          this project already sees. -->
     <Compile Include="..\..\plugins\OpenTabletArtist.Dynamics\DynamicsFilter.cs" Link="DynamicsFilter.cs" />
+    <Compile Include="..\..\plugins\OpenTabletArtist.Dynamics\ButtonGateFilter.cs" Link="ButtonGateFilter.cs" />
   </ItemGroup>
 
   <ItemGroup>

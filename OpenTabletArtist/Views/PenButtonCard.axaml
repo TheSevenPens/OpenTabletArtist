@@ -31,6 +31,10 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
+        <!-- The button gate has this button (#471): as faint as the segments above it, which are disabled. -->
+        <Style Selector="WrapPanel.takenOver">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
     </UserControl.Styles>
 
     <c:Section HorizontalAlignment="Stretch">
@@ -63,7 +67,8 @@
                        Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                        IsVisible="{Binding ShowTitle}" />
 
-            <WrapPanel ItemSpacing="14" LineSpacing="8" IsVisible="{Binding IsShortcut}">
+            <WrapPanel x:Name="Shortcut" ItemSpacing="14" LineSpacing="8" IsVisible="{Binding IsShortcut}"
+                       Classes.takenOver="{Binding GatesThePen}">
                 <ItemsControl ItemsSource="{Binding ShortcutKeys}" VerticalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>

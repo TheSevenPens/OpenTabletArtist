@@ -866,6 +866,21 @@
          and those roles own their own look. A grep guard in CI keeps the escape-hatch class from coming
          back. Since #debox only Alert still draws a box; the rest are hairlines and whitespace.) -->
 
+    <!-- Marks a feature people are invited to try but that may change or go away (#471). Sits beside the feature's
+         heading. Outlined and neutral on purpose: nothing is wrong, so it must not read as a warning. Put a
+         sentence saying what "experimental" means, and a way to send feedback, near it. -->
+    <Style Selector="Border.experimentalTag">
+        <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.experimentalTag > TextBlock">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+
     <!-- Base content text size (#fontstd): plain TextBlocks default to the one content size
          (ContentFontSize). The display layer (Display), card titles (CardTitle), section labels
          (SectionLabel), status dots and the nav themes set their own size and win (classed selector or

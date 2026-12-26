@@ -54,6 +54,7 @@ public sealed class FilterCardViewModel
         "DynamicsFilter" => "Pen Dynamics",
         "HoverFilter" => "Hover Limit",
         "CalibrationFilter" => "Calibration",
+        "ButtonGateFilter" => "Button Gate",
         _ => typeName,
     };
 }

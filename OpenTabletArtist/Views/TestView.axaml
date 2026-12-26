@@ -75,6 +75,10 @@
                         <WrapPanel x:Name="DynamicsChips" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
                             <!-- The specific-aspect chips spell out exactly what's altering the pen; a generic
                                  "Dynamics on" pill was redundant with them, so it was removed. -->
+                            <Border Classes="DynChip"
+                                    IsVisible="{Binding ButtonGateText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="{Binding ButtonGateText}" />
+                            </Border>
                             <Border Classes="DynChip" IsVisible="{Binding CurveActive}">
                                 <TextBlock Text="Pressure curve" />
                             </Border>

@@ -76,6 +76,8 @@ public partial class PenDetailView : UserControl, ITabbedContent
         switch (tab)
         {
             case TabletDetailTab.PenEnds: EndsTab.IsChecked = true; break;
+            // A pen with no buttons has no buttons tab; what is said about them is on the first one (#471).
+            case TabletDetailTab.PenButtons: (Vm?.HasPenButtons == true ? ButtonsTab : EndsTab).IsChecked = true; break;
             case TabletDetailTab.PenPressure: PressureTab.IsChecked = true; break;
             case TabletDetailTab.PenSmoothing: SmoothingTab.IsChecked = true; break;
             case TabletDetailTab.PenTilt: OrientationTab.IsChecked = true; break;

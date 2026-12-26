@@ -198,6 +198,8 @@ public interface IDeviceData : INotifyPropertyChanged
     bool HasWindowsInk { get; }
     string PresetDirectory { get; }
     string PluginDirectory { get; }
+    /// <summary>Whether the connected daemon has the button-gate filter (#471); null while that isn't known.</summary>
+    bool? HasButtonGate { get; }
     /// <summary>The daemon's tablet-configuration override folder (from AppInfo), or "" if unknown (#480/#467).</summary>
     string ConfigurationDirectory { get; }
     (float Width, float Height)? GetTabletDigitizer(string tabletName);
@@ -251,8 +253,8 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
     public event Action? Disconnected;
 
     [ObservableProperty] private string _connectionStatus = "Disconnected";
-    [ObservableProperty] private bool _isConnected;
-    [ObservableProperty] private bool _bundledPluginsChecked;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasButtonGate))] private bool _isConnected;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasButtonGate))] private bool _bundledPluginsChecked;
     [ObservableProperty] private bool _isDaemonRunning;
     /// <summary>
     /// Whose daemon this is (#742). The single source of truth; <see cref="IsAppOwnedDaemon"/> and
@@ -1299,6 +1301,10 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
 
     private bool _pluginsEnsured;
 
+    /// <inheritdoc />
+    /// <remarks>Not told until OTA has put its own plugins in place, so a daemon about to get it isn't reported.</remarks>
+    public bool? HasButtonGate => !IsConnected || !BundledPluginsChecked ? null : ButtonGatePlugin.IsIn(PluginDirectory);
+
     /// <summary>The connect step: install any missing bundled plugin and replace any the version policy says to,
     /// then let Health report on the plugins. On a daemon OTA didn't start, nothing is installed and Health
     /// reports at once. A replace restarts the daemon, and the reconnect runs this again and finds them current.</summary>
@@ -1525,6 +1531,16 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         }
 
         if (changed) await ApplySettingsAsync(settings);
+    }
+
+    /// <summary>Turns "hold a button to draw" off for a tablet (#471), so its pen draws on its own again.</summary>
+    public async Task TurnOffButtonGateAsync(string? tabletName)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (CurrentSettings is not { } settings || string.IsNullOrEmpty(tabletName)) return;
+        if (settings.Profiles.FirstOrDefault(p => p.Tablet == tabletName) is not { } profile) return;
+        ButtonGateProfile.Write(profile, 0);
+        await ApplySettingsAsync(settings);
     }
 
     /// <summary>Moves a tablet to <paramref name="backend"/> (the health "Use Windows Ink" for a tablet on Windows

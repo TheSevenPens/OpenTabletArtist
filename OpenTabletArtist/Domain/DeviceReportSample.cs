@@ -54,8 +54,19 @@ public static class DeviceReportSample
             HoverDistance: hover,
             RawPressure: rawPressure,
             HasTilt: tilt is { Type: not JTokenType.Null },
-            HasTwist: hasTwist);
+            HasTwist: hasTwist,
+            PenButtons: ButtonBits(report?["PenButtons"]));
         return true;
+    }
+
+    /// <summary>The held pen buttons as bits, button 1 lowest. 0 when the report carries none.</summary>
+    private static uint ButtonBits(JToken? buttons)
+    {
+        if (buttons is not JArray array) return 0;
+        uint bits = 0;
+        for (int i = 0; i < array.Count && i < 32; i++)
+            if (array[i] is { Type: JTokenType.Boolean } held && held.Value<bool>()) bits |= 1u << i;
+        return bits;
     }
 
     /// <summary>
