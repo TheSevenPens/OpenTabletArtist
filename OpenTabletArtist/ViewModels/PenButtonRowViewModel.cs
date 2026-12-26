@@ -48,7 +48,7 @@ public partial class PenButtonRowViewModel : ObservableObject
         _output = output;
         _applyAsync = applyAsync;
         _editShortcut = editShortcut;
-        _canEdit = canEdit;
+        _canEdit = canEdit && !gatesThePen; // greyed out: a change would do nothing until the gate lets the button go
         GatesThePen = gatesThePen;
         Load(store);
     }
@@ -65,14 +65,16 @@ public partial class PenButtonRowViewModel : ObservableObject
         : _index == _buttonCount ? "Farthest from the tip."
         : "In the middle.";
 
-    /// <summary>The button gate uses this button (#471).</summary>
+    /// <summary>The button gate uses this button (#471). Its choices are greyed out, with the saved one still lit: that is
+    /// what comes back.</summary>
     public bool GatesThePen { get; }
 
     /// <summary>The line under the choices: which button this is, then what the saved choice means.</summary>
     public string Detail => string.Join(" ", new[]
     {
         PositionHint,
-        GatesThePen ? "Hold it to click and draw. The action chosen here is not used." : Action switch
+        GatesThePen ? "This is the button you hold to draw. Its own action"
+            + (IsOther ? $" ({Summary})" : "") + " comes back when you turn that off below." : Action switch
         {
             // Who decides what it does, under a pen mode: drawing software reads the Barrel Switch through its own
             // stylus settings. Under mouse output the title above already names the click.
@@ -106,8 +108,9 @@ public partial class PenButtonRowViewModel : ObservableObject
     /// already says "Default action" or "Disabled", and under Windows Ink the Default action is always the
     /// Barrel Switch, so a title there only repeats it. It stays where it says something the segments do not:
     /// a binding set elsewhere ("Currently: ..."), and the Default action outside Windows Ink, where it is a
-    /// particular mouse click.</summary>
-    public bool ShowTitle => Action == PenButtonAction.Other || (Action == PenButtonAction.Default && !OnPenOutput);
+    /// particular mouse click. Not while the button gate has the button: it says what the button does now.</summary>
+    public bool ShowTitle => !GatesThePen
+        && (Action == PenButtonAction.Other || (Action == PenButtonAction.Default && !OnPenOutput));
 
     public bool HasWarning => Warning != null;
 
@@ -171,7 +174,7 @@ public partial class PenButtonRowViewModel : ObservableObject
         var hazard = BindingSafety.Assess(store, _output);
         StateText = Action == PenButtonAction.Other ? $"Currently: {Summary}" : Summary;
         ShortcutParts = Action == PenButtonAction.Shortcut ? AuxKeyBinding.DescribeParts(PenButtonBinding.ReadShortcut(store)) : [];
-        Warning = BindingSafety.Message(hazard);
+        Warning = GatesThePen ? null : BindingSafety.Message(hazard); // an action that never runs does no harm
         _switchPossible = BindingSafety.IsMouseClickUnderPenMode(hazard)
             && BindingSafety.IsRightClick(store) && CanUseDefaultAction;
         NotifySwitchChanged();

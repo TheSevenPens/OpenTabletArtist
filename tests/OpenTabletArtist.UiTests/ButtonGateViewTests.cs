@@ -182,4 +182,63 @@ public class ButtonGateViewTests
         Assert.False(Segment(view, "Button 1").IsEffectivelyEnabled);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void TheButtonThatIsHeld_IsGreyedOutWithItsOwnActionStillLit_AndComesBack()
+    {
+        var (window, view, _, vm) = Show();
+        Open(view, "ButtonsTab");
+        vm.PenButtonRows[1].DisableCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Segment(view, "Button 2").Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        RadioButton[] Choices(int button) => view.GetVisualDescendants().OfType<PenButtonCard>()
+            .Single(c => c.IsEffectivelyVisible && ((PenButtonRowViewModel)c.DataContext!).Number == button)
+            .GetVisualDescendants().OfType<RadioButton>().ToArray();
+
+        Assert.All(Choices(1), c => Assert.True(c.IsEffectivelyEnabled));
+        Assert.All(Choices(2), c => Assert.False(c.IsEffectivelyEnabled));
+        Assert.Equal(["Disabled"], Choices(2).Where(c => c.IsChecked == true).Select(c => c.Content));
+        Assert.Contains("the button you hold to draw", vm.PenButtonRows[1].Detail);
+
+        Segment(view, "Off").Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.All(Choices(2), c => Assert.True(c.IsEffectivelyEnabled));
+        Assert.Equal(["Disabled"], Choices(2).Where(c => c.IsChecked == true).Select(c => c.Content));
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, 1.0)]
+    [InlineData(2, 0.5)]
+    public void ItsSavedShortcut_IsDimmedToo(int saved, double opacity)
+    {
+        var (window, view, profile, _) = Show();
+        profile.BindingSettings.PenButtons[1] = AuxKeyBinding.MakeBinding(new AuxCombo(true, false, false, "Z"));
+        Open(view, "ButtonsTab");
+        Segment(view, "Button 1").Command!.Execute(null); // any change reloads the page from the profile
+        Dispatcher.UIThread.RunJobs();
+        Segment(view, saved == 0 ? "Off" : $"Button {saved}").Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var keys = view.GetVisualDescendants().OfType<WrapPanel>().Single(p => p.Name == "Shortcut" && p.IsEffectivelyVisible);
+        Assert.Equal(opacity, keys.Opacity);
+        window.Close();
+    }
+
+    [Fact]
+    public void TheButtonThatIsHeld_DoesntWarnAboutOrTitleAnActionThatNeverRuns()
+    {
+        var click = AuxKeyBinding.MakeMouseBinding("Right");
+        PenButtonRowViewModel Row(bool held) => new(1, click, OtdHealth.PenOutputBackend.VMultiWindowsInk, canEdit: true,
+            (_, _) => Task.CompletedTask, null, gatesThePen: held);
+
+        Assert.True(Row(false).HasWarning);
+        Assert.True(Row(false).ShowTitle);
+        Assert.False(Row(true).HasWarning);
+        Assert.False(Row(true).ShowTitle);
+        Assert.False(Row(true).CanSwitchToBarrel);
+        Assert.Contains(Row(true).Summary, Row(true).Detail); // no choice is lit for it, so the line names it
+    }
 }
