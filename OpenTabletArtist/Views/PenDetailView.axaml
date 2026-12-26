@@ -5,6 +5,7 @@
              xmlns:c="using:OpenTabletArtist.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
              xmlns:otac="using:OpenTabletArtist.Converters"
+             xmlns:vm="using:OpenTabletArtist.ViewModels"
              xmlns:views="using:OpenTabletArtist.Views">
 
     <!-- The switcher/detection statusDot + statusSquare styles moved into TabletSwitcherBar (#580). -->
@@ -45,12 +46,43 @@
         <!-- TIP & ERASER, and BUTTONS — the pen with a line from each part to what it does. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #EndsTab.IsChecked}">
-            <views:PenPartsView Shown="Ends" Margin="0,12,0,0" />
+            <StackPanel Margin="0,12,0,0" Spacing="24">
+                <!-- The button gate is set on the buttons tab, and it decides what the tip does (#471). -->
+                <Grid x:Name="GateNote" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+                      IsVisible="{Binding ButtonGateNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <PathIcon Data="{StaticResource IconAlert}" Width="15" Height="15" VerticalAlignment="Top"
+                              Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding ButtonGateNote}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Grid>
+                <views:PenPartsView Shown="Ends" />
+            </StackPanel>
         </ScrollViewer>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                       IsVisible="{Binding #ButtonsTab.IsChecked}">
             <StackPanel Margin="0,12,0,0" Spacing="32">
                 <views:PenPartsView Shown="Buttons" />
+
+                <!-- The button gate (#471): the tip only hovers until the chosen button is held. -->
+                <StackPanel x:Name="ButtonGate" Spacing="12">
+                    <TextBlock Text="hold a button to draw" Classes="Display section" />
+                    <ItemsControl ItemsSource="{Binding ButtonGateChoices}" HorizontalAlignment="Left"
+                                  IsEnabled="{Binding Dynamics.CanEditPressure}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ButtonGateChoice">
+                                <RadioButton Classes="segment" Content="{Binding Label}"
+                                             IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                             Command="{Binding Select}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="The pen only moves the pointer, even when it touches the tablet, until you hold this button. Then it clicks and draws as usual."
+                               TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
 
                 <!-- Drag bindings hidden for now (#492); the binding + apply wiring stays. -->
                 <ctrl:ToggleSetting Label="Drag bindings" IsVisible="False"

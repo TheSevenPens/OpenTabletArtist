@@ -25,6 +25,7 @@ public static class ProfileFilterMaintenance
         PressureCurveProfile.FilterTypeName, // OpenTabletArtist.Dynamics.DynamicsFilter
         HoverProfile.FilterTypeName,         // OpenTabletArtist.Dynamics.HoverFilter
         CalibrationProfile.FilterTypeName,   // OpenTabletArtist.Dynamics.CalibrationFilter
+        ButtonGateProfile.FilterTypeName,    // OpenTabletArtist.Dynamics.ButtonGateFilter
     };
 
     /// <summary>Class names (last path segment) of filters this app has ever shipped, including
@@ -32,7 +33,7 @@ public static class ProfileFilterMaintenance
     /// to recognize a store as ours so we never delete an unrelated third-party filter.</summary>
     private static readonly HashSet<string> OurClassNames = new(StringComparer.Ordinal)
     {
-        "DynamicsFilter", "HoverFilter", "CalibrationFilter", "PressureCurveFilter",
+        "DynamicsFilter", "HoverFilter", "CalibrationFilter", "PressureCurveFilter", "ButtonGateFilter",
     };
 
     /// <summary>Namespace prefixes this app's plugin has used across renames. Anything we write has
@@ -111,7 +112,7 @@ public static class ProfileFilterMaintenance
     /// Enforces "only approved filters run" (#465): disables any enabled filter store that isn't one of
     /// this app's approved filters — i.e. a third-party / driver-built-in filter (<see cref="FilterOrigin.Unknown"/>).
     /// The store is left in place but inert, so the pen behaves consistently regardless of what was
-    /// enabled elsewhere (e.g. the OTD UX). Approved filters (Pen Dynamics / Calibration / Hover) are
+    /// enabled elsewhere (e.g. the OTD UX). Approved filters (Pen Dynamics / Calibration / Hover / Button Gate) are
     /// untouched, as are rename orphans (which <see cref="CleanLegacyFilters"/> removes). Callers apply
     /// this only for the app-owned daemon, never a foreign one. Mutates <paramref name="settings"/>;
     /// returns true if any filter was disabled.

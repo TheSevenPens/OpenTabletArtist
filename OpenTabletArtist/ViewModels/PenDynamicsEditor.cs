@@ -170,7 +170,13 @@ public partial class PenDynamicsEditor : ObservableObject, IDisposable
     public string LiveProcessedText => LiveProcessed is { } v ? v.ToString("0.0000") : "—";
 
     /// <summary>Whether pen dynamics actually change the pressure, so the bar shows a processed dot.</summary>
-    public bool ShowLiveProcessed => Current.CurveShapesPressure || Current.HasPressureSmoothing;
+    public bool ShowLiveProcessed => Current.CurveShapesPressure || Current.HasPressureSmoothing || GateButton > 0;
+
+    /// <summary>The pen button that has to be held for the pen to press, or 0 (#471). The tablet editor sets it;
+    /// here it only decides what the live preview shows, as the gate filter runs before the dynamics.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowLiveProcessed))]
+    private int _gateButton;
 
     /// <summary>Run one pen-down sample's raw pressure (0..1) through the dynamics as they are now, and return the
     /// processed value. Settings are refreshed each sample to track live edits. Same rule as the daemon's filter:

@@ -1194,6 +1194,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
         // Bindings — pen switches (tip, eraser, barrel buttons)
         var bindings = _profile.BindingSettings;
+        GateButton = ButtonGateProfile.Read(_profile);
         RefreshPenSwitchRows();
 
         // Pen input toggles (#469) — load without re-persisting.
@@ -1274,8 +1275,11 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
         var buttons = new List<PenButtonRowViewModel>();
         for (int i = 0; i < bindings.PenButtons.Count; i++)
             buttons.Add(new PenButtonRowViewModel(i + 1, bindings.PenButtons[i], output, canEdit,
-                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count));
+                ApplyPenButtonAsync, _editBinding, bindings.PenButtons.Count, gatesThePen: GateButton == i + 1));
         PenButtonRows = buttons;
+        ButtonGateChoices = Enumerable.Range(0, buttons.Count + 1)
+            .Select(n => new ButtonGateChoice(n, n == GateButton, new AsyncRelayCommand(() => SetGateButtonAsync(n))))
+            .ToList();
 
         PenTipRow = tip;
         PenEraserRow = eraser;
@@ -1313,6 +1317,27 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
 
     /// <summary>Write a barrel button's binding. A null store is Disabled: OTD's own "nothing bound" is a null
     /// entry at the button's index, and ExpressKeys already unbind the same way.</summary>
+    // ── Button gate (#471): the pen presses only while a pen button is held ──────────────
+
+    /// <summary>The button that has to be held for the pen to press, counted from 1, or 0 when it presses on its own.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ButtonGateNote))]
+    private int _gateButton;
+
+    partial void OnGateButtonChanged(int value) => Dynamics.GateButton = value;
+
+    /// <summary>Said on the tip &amp; eraser tab while the gate is on, since a pen that ignores the tip looks
+    /// broken; null when it is off.</summary>
+    public string? ButtonGateNote => GateButton > 0
+        ? $"The pen clicks and draws only while button {GateButton} is held. Change this on the buttons tab." : null;
+
+    /// <summary>Off, then each pen button. Rebuilt on every refresh, so the lit one is always the saved one.</summary>
+    [ObservableProperty] private IReadOnlyList<ButtonGateChoice> _buttonGateChoices = [];
+
+    private Task SetGateButtonAsync(int button) => _applyAction == null || button == GateButton
+        ? Task.CompletedTask
+        : ApplySettingsChange(p => ButtonGateProfile.Write(p, button));
+
     private async Task ApplyPenButtonAsync(int penButtonIndex, PluginSettingStore? store)
     {
         await ApplySettingsChange(p =>
@@ -1700,7 +1725,7 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
             LivePressure = raw;
             // Run the raw sample through the same curve+smoothing pipeline (#559) so the processed dot
             // reflects smoothing's lag, with the dynamics as the tab shows them now.
-            var processed = Dynamics.ProcessLive(raw);
+            var processed = Dynamics.ProcessLive(s.PassesGate(GateButton) ? raw : 0);
             // Preview canvases get the raw position (RawX/RawY, mapped by the view), the RAW pressure in the
             // sample, and the SHAPED pressure alongside it.
             PreviewSample?.Invoke(s with { Pressure = raw }, processed);

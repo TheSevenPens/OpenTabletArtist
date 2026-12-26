@@ -163,6 +163,23 @@ public class TestViewModelTests
         Assert.False(vm.DynamicsNoOp);
     }
 
+    // --- #471: the button gate ---
+
+    [Fact]
+    public void ButtonGate_DrawsNothingUntilTheButtonIsHeld_AndThePageSaysWhich()
+    {
+        var profile = DetectedProfileWithDynamics("Wacom", enabled: true);
+        ButtonGateProfile.Write(profile, 1);
+        var data = DetectedWith(profile);
+        using var vm = NewVm(data);
+        data.RaiseDataLoaded();
+        var press = new PenSample(0, 0, 0, 0, Pressure: 0.5, 0, 0, 0, IsDown: true);
+
+        Assert.Contains("button 1", vm.ButtonGateText);
+        Assert.Equal(0, vm.ProcessPressure(press));
+        Assert.Equal(0.5, vm.ProcessPressure(press with { PenButtons = 1 }), 3);
+    }
+
     // --- #183: pointer-only mode hides dynamics ---
 
     [Fact]

@@ -30,6 +30,7 @@ public partial class PenButtonRowViewModel : ObservableObject
     private PluginSettingStore? _store;
 
     /// <param name="output">The tablet's pen-output method, or null for a mouse-like mode.</param>
+    /// <param name="gatesThePen">The pen presses only while this button is held (#471), so its own action never runs.</param>
     /// <param name="buttonCount">How many barrel buttons the pen has, so a card can say where its button is
     /// (closest to the tip, middle, farthest). Defaults to three, the most any pen has.</param>
     public PenButtonRowViewModel(
@@ -39,7 +40,8 @@ public partial class PenButtonRowViewModel : ObservableObject
         bool canEdit,
         Func<int, PluginSettingStore?, Task> applyAsync,
         Func<AuxBinding, string, BindingEditorOptions, Task<AuxBinding?>>? editShortcut,
-        int buttonCount = 3)
+        int buttonCount = 3,
+        bool gatesThePen = false)
     {
         _index = index;
         _buttonCount = Math.Max(buttonCount, index);
@@ -47,6 +49,7 @@ public partial class PenButtonRowViewModel : ObservableObject
         _applyAsync = applyAsync;
         _editShortcut = editShortcut;
         _canEdit = canEdit;
+        GatesThePen = gatesThePen;
         Load(store);
     }
 
@@ -62,11 +65,14 @@ public partial class PenButtonRowViewModel : ObservableObject
         : _index == _buttonCount ? "Farthest from the tip."
         : "In the middle.";
 
+    /// <summary>The button gate uses this button (#471).</summary>
+    public bool GatesThePen { get; }
+
     /// <summary>The line under the choices: which button this is, then what the saved choice means.</summary>
     public string Detail => string.Join(" ", new[]
     {
         PositionHint,
-        Action switch
+        GatesThePen ? "Hold it to click and draw. The action chosen here is not used." : Action switch
         {
             // Who decides what it does, under a pen mode: drawing software reads the Barrel Switch through its own
             // stylus settings. Under mouse output the title above already names the click.

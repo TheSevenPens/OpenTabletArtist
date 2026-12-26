@@ -58,6 +58,18 @@ public class PluginTypeNameGuardTests
         Assert.Contains(type!.GetInterfaces(), i => i.Name.StartsWith("IPositionedPipelineElement"));
     }
 
+    [Fact]
+    public void ButtonGateFilterTypeName_ResolvesToABuiltPluginPipelineElement()
+    {
+        var dll = FindPluginDll();
+        Assert.True(dll != null, "Plugin DLL not found — build the solution (it compiles the plugin).");
+
+        var type = Assembly.LoadFrom(dll!).GetType(ButtonGateProfile.FilterTypeName);
+        Assert.True(type != null, $"'{ButtonGateProfile.FilterTypeName}' matches no type in the plugin assembly (#471).");
+        Assert.Contains(type!.GetInterfaces(), i => i.Name.StartsWith("IPositionedPipelineElement"));
+        Assert.NotNull(type.GetProperty(ButtonGateProfile.PenButtonProperty));
+    }
+
     private const string PluginDll = "OpenTabletArtist.Dynamics.dll";
 
     // Walk up from the test output dir and locate the built plugin DLL (the test project doesn't
