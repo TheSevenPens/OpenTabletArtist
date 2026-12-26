@@ -142,6 +142,13 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
                 if (!string.IsNullOrEmpty(r.TabletName))
                     _ = _session.SwitchTabletToPenOutputAsync(r.TabletName, OtdHealth.PenOutputBackend.VMultiWindowsInk);
                 break;
+            case RemediationArea.TurnOffButtonGate:
+                _ = _session.TurnOffButtonGateAsync(r.TabletName);
+                break;
+            case RemediationArea.TabletPenButtons:
+                if (!string.IsNullOrEmpty(r.TabletName))
+                    (_navigateToPen ?? _navigateToTablet)(r.TabletName, TabFor(r.Area));
+                break;
             case RemediationArea.TabletOutput:
                 if (!string.IsNullOrEmpty(r.TabletName)) _navigateToTablet(r.TabletName, TabletDetailTab.Basics);
                 break;
@@ -251,6 +258,7 @@ public partial class HealthPageViewModel : ObservableObject, IDisposable
         RemediationArea.TabletPenInputs => TabletDetailTab.PenEnds,        // pen › tip & eraser
         RemediationArea.TabletPenTilt => TabletDetailTab.PenTilt,          // pen › orientation
         RemediationArea.TabletPenPressure => TabletDetailTab.PenPressure,  // pen › pressure
+        RemediationArea.TabletPenButtons => TabletDetailTab.PenButtons,    // pen › buttons
         _ => TabletDetailTab.Basics,                                       // tablet › basics
     };
 

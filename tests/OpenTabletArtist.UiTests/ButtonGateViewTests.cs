@@ -210,6 +210,21 @@ public class ButtonGateViewTests
     }
 
     [AvaloniaTheory]
+    [InlineData(2, "ButtonsTab")]
+    [InlineData(0, "EndsTab")] // no buttons tab: its first tab has the note and Turn off
+    public void TheHealthCardsReview_OpensTheTabThatHasIt(int buttons, string tab)
+    {
+        var (window, view, _, vm) = Show(saved: 2, buttons: buttons);
+        Open(view, "PressureTab");
+
+        vm.RequestTab(TabletDetailTab.PenButtons);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(view.FindControl<RadioButton>(tab)!.IsChecked);
+        window.Close();
+    }
+
+    [AvaloniaTheory]
     [InlineData(0, 1.0)]
     [InlineData(2, 0.5)]
     public void ItsSavedShortcut_IsDimmedToo(int saved, double opacity)

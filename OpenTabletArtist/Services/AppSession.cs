@@ -1533,6 +1533,16 @@ public partial class AppSession : ObservableObject, IConnectionState, ISettingsC
         if (changed) await ApplySettingsAsync(settings);
     }
 
+    /// <summary>Turns "hold a button to draw" off for a tablet (#471), so its pen draws on its own again.</summary>
+    public async Task TurnOffButtonGateAsync(string? tabletName)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (CurrentSettings is not { } settings || string.IsNullOrEmpty(tabletName)) return;
+        if (settings.Profiles.FirstOrDefault(p => p.Tablet == tabletName) is not { } profile) return;
+        ButtonGateProfile.Write(profile, 0);
+        await ApplySettingsAsync(settings);
+    }
+
     /// <summary>Moves a tablet to <paramref name="backend"/> (the health "Use Windows Ink" for a tablet on Windows
     /// Pen Pointer that this Windows can't run): sets the tablet's output mode to that method's absolute mode
     /// and nothing else. No-op when the

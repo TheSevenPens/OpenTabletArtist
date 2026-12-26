@@ -317,6 +317,16 @@ public sealed partial class HealthService : ObservableObject, IDisposable
         HasIssues = Issues.Count > 0;
     }
 
+    /// <summary>The connected tablets whose pen waits for a button (#471). None on a driver without the filter:
+    /// the pen draws normally there, whatever is saved.</summary>
+    private IReadOnlyList<ButtonGateInput> ButtonGates() => _device.HasButtonGate == false ? [] :
+        _device.Profiles.Where(p => p.IsDetected)
+            .Select(p => (p.Profile, Button: ButtonGateProfile.Read(p.Profile)))
+            .Where(p => p.Button > 0)
+            .Select(p => new ButtonGateInput(p.Profile.Tablet, p.Button,
+                PenLacksButton: p.Button > p.Profile.BindingSettings.PenButtons.Count))
+            .ToList();
+
     // applyDeveloper=false yields the catalog from real state only (used to tell which shown issues are
     // synthetic); true layers the Developer-tab induce/force overrides on top.
     private HealthInputs GatherInputs(bool applyDeveloper)
@@ -338,6 +348,7 @@ public sealed partial class HealthService : ObservableObject, IDisposable
             // Re-read live as well as settled: a tablet that has just appeared must not wait for the timer's
             // own cancellation to take the card down.
             NoTabletDetected = _noTabletSettled && _connection.IsConnected && _device.DetectedTablets.Count == 0,
+            ButtonGates = ButtonGates(),
             IgnoredDaemonPath = LegacyDaemonPath(),
             LegacyPathNoticeAcknowledged = AppSettings.Get(LegacyPathNoticeAcknowledgedKey) == "true",
             ConnectedDaemonPath = _connection.DaemonSourcePath,

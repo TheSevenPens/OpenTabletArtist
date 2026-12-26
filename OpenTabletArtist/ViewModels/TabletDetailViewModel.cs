@@ -30,6 +30,8 @@ public enum TabletDetailTab
     // The pen page's tabs, targeted by the artist-pen-behavior health links (#artist-pen-health).
     /// <summary>pen › tip &amp; eraser.</summary>
     PenEnds,
+    /// <summary>pen › buttons, or tip &amp; eraser for a pen with none.</summary>
+    PenButtons,
     /// <summary>pen › pressure.</summary>
     PenPressure,
     /// <summary>pen › smoothing.</summary>

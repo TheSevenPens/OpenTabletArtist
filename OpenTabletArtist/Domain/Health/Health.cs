@@ -71,6 +71,10 @@ public enum RemediationArea
     TabletPenPressure,
     /// <summary>Deep-link to a tablet's Pen page › orientation tab (the tilt Enabled / Disabled choice).</summary>
     TabletPenTilt,
+    /// <summary>Deep-link to a tablet's Pen page › buttons tab, which holds "hold a button to draw" (#471).</summary>
+    TabletPenButtons,
+    /// <summary>Turn "hold a button to draw" off for a tablet, so its pen draws on its own again (#471).</summary>
+    TurnOffButtonGate,
     /// <summary>One-click fix for an off-screen (or custom) tablet mapping (#629): re-map the active area
     /// cleanly to the primary display (whole-monitor, undistorted 1:1). Paired with a "Review" secondary
     /// that opens the Display Mapping tab instead of changing anything.</summary>
@@ -157,6 +161,10 @@ public sealed record TabletHealthInput(
     bool PressureDisabled = false,   // BindingSettings.DisablePressure — flat, pressure-less strokes (#494)
     bool TiltDisabled = false, string? Id = null,      // BindingSettings.DisableTilt — apps receive no tilt
     bool OutputModeIsPenPointer = false);  // the mode is Windows Pen Pointer (OutputModeIsWinInk covers only Windows Ink's)
+
+/// <summary>A connected tablet whose pen draws only while a button is held (#471).</summary>
+/// <param name="PenLacksButton">The pen has no such button, so it can't draw at all.</param>
+public sealed record ButtonGateInput(string TabletName, int Button, bool PenLacksButton = false);
 
 /// <summary>
 /// Snapshot of everything the health checks read. The Dashboard already holds all of this state, so it
@@ -303,6 +311,8 @@ public sealed record HealthInputs
     /// <summary>Linux: those modules are not blacklisted, so they will be back after a reboot.</summary>
     public bool LinuxConflictingModulesNotBlacklisted { get; init; }
 
+    /// <summary>The connected tablets with "hold a button to draw" on (#471).</summary>
+    public IReadOnlyList<ButtonGateInput> ButtonGates { get; init; } = [];
     public IReadOnlyList<TabletHealthInput> Tablets { get; init; } = new List<TabletHealthInput>();
     /// <summary>Synthetic warnings to emit, one per severity, induced from the Developer tab so the
     /// "Needs attention" UI can be reviewed/screenshotted. Empty in normal use.</summary>
@@ -359,6 +369,23 @@ public static class HealthEvaluator
                 "configure how it works with OpenTabletArtist.",
                 Remediation: null));
         }
+
+        // --- "Hold a button to draw" is on (#471): a pen that ignores its tip looks broken to someone who has
+        //     forgotten turning that on. A deliberate choice, so Information, except when the pen has no such
+        //     button: then it can't draw at all. ---
+        if (i.DaemonConnected)
+            foreach (var gate in i.ButtonGates)
+                issues.Add(new HealthIssue($"experimental.buttonGate:{gate.TabletName}",
+                    gate.PenLacksButton ? HealthSeverity.Misconfigured : HealthSeverity.Information,
+                    "Experimental feature is on: hold a button to draw",
+                    (gate.PenLacksButton
+                        ? $"On {gate.TabletName}, the pen can't click or draw. It is set to do that only while button " +
+                          $"{gate.Button} is held, and this pen has no button {gate.Button}."
+                        : $"On {gate.TabletName}, the pen clicks and draws only while you hold button {gate.Button}. " +
+                          "Until then it only moves the pointer, even when it touches the tablet.") +
+                    " This is an experiment, and may change or be removed in a later version.",
+                    new Remediation("Turn off", RemediationArea.TurnOffButtonGate, gate.TabletName),
+                    Secondary: new Remediation("Review", RemediationArea.TabletPenButtons, gate.TabletName)));
 
         // --- Tray host missing (Linux/GNOME with no StatusNotifierItem host): the tray icon is published
         //     to the bus but nothing renders it, so closing the window hides the app with no visible icon to
