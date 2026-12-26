@@ -24,6 +24,7 @@ the current app, start with the [user documentation](../README.md#using-the-app)
 ## Pen input and diagnostics
 
 - [Pointer calibration](127-pointer-calibration.md)
+- [Button-gated pen (hold a button to draw)](471-button-gated-pen.md)
 - [Artist pen health check](artist-pen-health-check.md)
 - [Health diagnostics library](health-library.md)
 - [Health collection and analyzer](health-collection.md)
