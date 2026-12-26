@@ -46,7 +46,7 @@ public class ButtonGateProfileTests
         saved.ApplySettings(filter);
 
         Assert.Equal(2, filter.PenButton);
-        Assert.Equal(typeof(ButtonGateFilter).FullName, ButtonGateProfile.FilterTypeName);
+        Assert.Equal(ButtonGateProfile.FilterTypeName, typeof(ButtonGateFilter).FullName);
         Assert.Equal(2, ButtonGateProfile.Read(profile));
     }
 
@@ -79,12 +79,13 @@ public class ButtonGateProfileTests
     }
 
     [Fact]
-    public void TheUnapprovedFilterSweep_LeavesTheGateOn()
+    public void TheFilterSweeps_LeaveTheGateOn()
     {
         var settings = NewSettings();
         ButtonGateProfile.Write(settings.Profiles.First(), 1);
 
         Assert.False(ProfileFilterMaintenance.DisableUnapprovedFilters(settings));
+        Assert.False(ProfileFilterMaintenance.CleanLegacyFilters(settings)); // unlisted, it would be deleted as a rename leftover
         Assert.Equal(1, ButtonGateProfile.Read(settings.Profiles.First()));
     }
 
