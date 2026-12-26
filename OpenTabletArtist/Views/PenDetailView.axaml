@@ -65,7 +65,10 @@
 
                 <!-- The button gate (#471): the tip only hovers until the chosen button is held. -->
                 <StackPanel x:Name="ButtonGate" Spacing="12">
-                    <TextBlock Text="hold a button to draw" Classes="Display section" />
+                    <WrapPanel ItemSpacing="10">
+                        <TextBlock Text="hold a button to draw" Classes="Display section" />
+                        <Border Classes="experimentalTag"><TextBlock Text="EXPERIMENTAL" /></Border>
+                    </WrapPanel>
                     <ItemsControl ItemsSource="{Binding ButtonGateChoices}" HorizontalAlignment="Left"
                                   IsEnabled="{Binding Dynamics.CanEditPressure}">
                         <ItemsControl.ItemsPanel>
@@ -82,6 +85,16 @@
                     <TextBlock Text="The pen only moves the pointer, even when it touches the tablet, until you hold this button. Then it clicks and draws as usual."
                                TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="4">
+                        <TextBlock Text="This is an experiment. Try it and tell us what you think. It may change or be removed in a later version."
+                                   TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <Button x:Name="GateFeedbackLink" Theme="{StaticResource LinkButton}"
+                                Command="{Binding SendGateFeedbackCommand}" VerticalAlignment="Center"
+                                ToolTip.Tip="Opens this feature's page on GitHub in your browser">
+                            <TextBlock Text="Send feedback" Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline" />
+                        </Button>
+                    </WrapPanel>
                 </StackPanel>
 
                 <!-- Drag bindings hidden for now (#492); the binding + apply wiring stays. -->

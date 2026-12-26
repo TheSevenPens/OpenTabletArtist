@@ -45,6 +45,13 @@ public class ButtonGateViewTests
         RadioButton[] Segments() => view.FindControl<StackPanel>("ButtonGate")!.GetVisualDescendants().OfType<RadioButton>().ToArray();
         Assert.Equal(["Off"], Segments().Where(s => s.IsChecked == true).Select(s => s.Content));
 
+        // It says it is an experiment, and where to send feedback, before anyone turns it on.
+        var gate = view.FindControl<StackPanel>("ButtonGate")!;
+        Assert.Contains(gate.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "EXPERIMENTAL");
+        var feedback = view.FindControl<Button>("GateFeedbackLink")!;
+        Assert.True(feedback.IsEffectivelyVisible);
+        Assert.Same(vm.SendGateFeedbackCommand, feedback.Command);
+
         var target = Segments().Single(s => (string?)s.Content == "Button 2");
         var at = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
         window.MouseDown(at, MouseButton.Left);

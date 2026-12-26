@@ -1334,6 +1334,12 @@ public partial class TabletDetailViewModel : ObservableObject, IDisposable
     /// <summary>Off, then each pen button. Rebuilt on every refresh, so the lit one is always the saved one.</summary>
     [ObservableProperty] private IReadOnlyList<ButtonGateChoice> _buttonGateChoices = [];
 
+    /// <summary>Where feedback on the experiment goes. Commenting there needs a GitHub account.</summary>
+    internal const string GateFeedbackUrl = "https://github.com/TheSevenPens/OpenTabletArtist/issues/471";
+
+    [RelayCommand]
+    private void SendGateFeedback() => PlatformShell.OpenUrl(GateFeedbackUrl);
+
     private Task SetGateButtonAsync(int button) => _applyAction == null || button == GateButton
         ? Task.CompletedTask
         : ApplySettingsChange(p => ButtonGateProfile.Write(p, button));
